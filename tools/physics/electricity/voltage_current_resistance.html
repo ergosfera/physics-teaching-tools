@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voltage, Current &amp; Resistance — circuit model</title>
+<style>
+  :root{
+    --bg:#eef2f6; --card:#ffffff; --ink:#1d2733; --muted:#5b6876; --line:#d6dde5;
+    --accent:#e8901c; --accent-ink:#8a4d00; --conv:#d63a2a; --real:#2563eb;
+    --btn:#f7f9fb; --btn-hover:#eef2f6; --soft:#f4f6f9; --track:#e6eaef;
+  }
+  body.dark{
+    --bg:#0d1117; --card:#161b22; --ink:#e6edf3; --muted:#8b949e; --line:#30363d;
+    --accent-ink:#fbbf6a; --btn:#21262d; --btn-hover:#30363d; --soft:#1c2129; --track:#30363d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{display:flex;align-items:center;gap:16px;padding:12px 20px;flex-wrap:wrap}
+  header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:-.01em}
+  header p{margin:0;color:var(--muted);font-size:14px;flex:1;min-width:220px}
+  main{display:flex;flex-direction:column;gap:14px;padding:0 20px 12px}
+  .stagewrap{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .stage{position:relative;width:100%;aspect-ratio:2.1;max-height:66vh;min-height:300px}
+  .stage canvas{position:absolute;inset:0;display:block}
+  .bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--btn);border-radius:8px;padding:7px 12px;cursor:pointer;font:inherit;font-weight:600;color:var(--ink)}
+  .btn:hover{background:var(--btn-hover)}
+  .btn.big{padding:8px 16px}
+  .btn.sw-on{background:#16a34a;border-color:#15803d;color:#fff}
+  .btn.sw-off{background:#dc2626;border-color:#b91c1c;color:#fff}
+  .spacer{flex:1}
+  .hint{color:var(--muted);font-size:13px}
+  aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--btn);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+  .stepper button:disabled{opacity:.35;cursor:default}
+  .stepper output{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{flex:1;border:0;background:var(--btn);padding:7px 8px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--muted)}
+  .seg button + button{border-left:1px solid var(--line)}
+  .seg button.on.conv{background:var(--conv);color:#fff}
+  .seg button.on.real{background:var(--real);color:#fff}
+  label.chk{display:flex;align-items:center;gap:8px;margin:5px 0;cursor:pointer}
+  #schem{display:block;width:100%;height:auto;cursor:default;background:#fff;border-radius:8px}
+  .read{font-variant-numeric:tabular-nums}
+  .read .row{margin:3px 0}
+  .read b{font-weight:700}
+  .formula{background:var(--soft);border-radius:8px;padding:6px 10px;margin:8px 0 4px;font-size:14px}
+  .bulbbar{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin-top:4px}
+  .bulbbar i{display:block;height:100%;background:linear-gradient(90deg,#f6d365,#fda085)}
+  .note{font-size:13.5px;color:var(--ink)}
+  .note p{margin:0 0 6px}
+  .note .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:4px;color:#fff;margin-right:4px;vertical-align:1px}
+  footer{padding:4px 20px 20px;color:var(--muted);font-size:13px}
+  footer a{color:var(--accent-ink)}
+  #theme-toggle{position:fixed;bottom:10px;right:10px;z-index:50;background:var(--card);border:1px solid var(--line);
+    border-radius:20px;padding:5px 12px;cursor:pointer;font-size:.8rem;font-weight:600;color:var(--muted);user-select:none}
+  #theme-toggle:hover{border-color:var(--accent);color:var(--accent-ink)}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <p data-t="subtitle"></p>
+</header>
+
+<main>
+  <div class="stagewrap">
+    <div class="stage"><canvas id="sim"></canvas></div>
+    <div class="bar">
+      <button class="btn big" id="swBtn"></button>
+      <button class="btn" id="playBtn"></button>
+      <button class="btn" id="stepBtn" data-t="step"></button>
+      <span class="spacer"></span>
+      <span class="hint" data-t="hint"></span>
+    </div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h2 data-t="h_circuit"></h2>
+      <canvas id="schem" width="290" height="170"></canvas>
+      <div class="row"><span data-t="cells"></span>
+        <div class="stepper" data-key="cells"><button>−</button><output></output><button>+</button></div></div>
+      <div class="row"><span data-t="parallel"></span>
+        <div class="stepper" data-key="parallel"><button>−</button><output></output><button>+</button></div></div>
+      <div class="row brrow"><span class="brlab"></span>
+        <div class="stepper" data-key="s0"><button>−</button><output></output><button>+</button></div></div>
+      <div class="row brrow"><span class="brlab"></span>
+        <div class="stepper" data-key="s1"><button>−</button><output></output><button>+</button></div></div>
+      <div class="row brrow"><span class="brlab"></span>
+        <div class="stepper" data-key="s2"><button>−</button><output></output><button>+</button></div></div>
+    </div>
+
+    <div class="card">
+      <h2 data-t="h_current"></h2>
+      <div class="seg" id="modeSeg">
+        <button class="conv" data-mode="conv" data-t="conv"></button>
+        <button class="real" data-mode="real" data-t="real"></button>
+      </div>
+      <label class="chk"><input type="checkbox" id="chkH"> <span data-t="heights"></span></label>
+      <label class="chk"><input type="checkbox" id="chkL"> <span data-t="labels"></span></label>
+      <label class="chk"><input type="checkbox" id="chkV"> <span data-t="values"></span></label>
+    </div>
+
+    <div class="card read" id="readout"></div>
+    <div class="card note" id="note"></div>
+  </aside>
+</main>
+
+<footer id="credit"></footer>
+<button id="theme-toggle">🌙</button>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------
+   Voltage, Current & Resistance — an ad-free circuit model.
+   Concept inspired by Vladimír Vašák, "Voltage, current and resistance",
+   Physics at School (https://www.vascak.cz). Original code and graphics.
+------------------------------------------------------------------- */
+
+const T = {
+  en:{
+    title:"Voltage, Current & Resistance",
+    subtitle:"Build a circuit with cells and bulbs, close the switch, and watch the charges move.",
+    step:"Step ▸", play:"▶ Play", pause:"❚❚ Pause",
+    sw_closed:"Switch: ON (closed)", sw_open:"Switch: OFF (open)",
+    hint:"Tip: click the switch in the picture or in the diagram.",
+    h_circuit:"Circuit", cells:"Cells (1.5 V each)", series:"Bulbs (R) in branch", parallel:"Parallel branches",
+    h_current:"Display", conv:"Conventional current", real:"Real (electron flow)",
+    heights:"Show potential as height", labels:"Show U, I, R labels", values:"Show values",
+    h_read:"Measurements",
+    r_U:"Voltage U", r_branch:"Branch", r_each:"each bulb", r_R:"Total resistance R", r_I:"Current I", r_bulb:"Each bulb",
+    r_bulbI:"current", r_bulbU:"voltage", r_bulbP:"power", r_bright:"brightness",
+    off:"no current",
+    n_open:"<b>Switch open.</b> The loop is broken, so no current flows. The charges are still in the wires — they just stop. In “height” view you can see the whole battery voltage sitting across the gap in the switch.",
+    n_closed:"<b>Switch closed.</b> The circuit is a complete loop, so charges flow all the way round. The current is the same everywhere in one branch and splits at junctions.",
+    n_conv:"<span class='tag' style='background:var(--conv)'>I</span> <b>Conventional current</b> is drawn from <b>+</b> through the circuit to <b>−</b>, as if positive charges were moving. Circuit rules and formulas use this direction.",
+    n_real:"<span class='tag' style='background:var(--real)'>e⁻</span> <b>Real current:</b> in metal wires the moving charges are <b>electrons</b>. They drift from <b>−</b> through the circuit to <b>+</b>, opposite to the conventional arrow.",
+    n_height:"<b>Height = electric potential.</b> The battery lifts the charges up by U. Each bulb is a drop where they hand over energy. Bulbs in series share the drop; every parallel branch gets the full drop, so a branch with fewer bulbs has steeper drops and brighter bulbs.",
+    credit:"Concept and visual model inspired by <a href='https://www.vascak.cz/data/android/physicsatschool/template.php?s=ele_uir&l=en' target='_blank' rel='noopener'>“Voltage, current and resistance”</a> from <i>Physics at School</i> by <b>Vladimír Vašák</b> (<a href='https://www.vascak.cz' target='_blank' rel='noopener'>vascak.cz</a>). This is an independent, ad-free re-implementation for classroom use, with original code and graphics. Please visit his site; it has hundreds of excellent simulations.",
+    l_switch:"switch", l_gap:"across gap"
+  }
+};
+
+/* ---------------- state & physics ---------------- */
+const CELL_V = 1.5, R_BULB = 10;          // volts per cell, ohms per bulb
+const ZK = 0.62;                           // world height units per volt
+const VK = 6;                              // dot speed (world units/s per ampere)
+const DOT_SP = 0.42;                       // dot spacing (world units)
+const P_REF = (CELL_V/R_BULB)**2*R_BULB;   // 1 cell, 1 bulb -> reference brightness
+
+const state = {cells:2, series:[1,2,3], parallel:2, closed:true, mode:"conv",
+               heights:true, labels:true, values:true, playing:true};
+const tr = k => T.en[k];
+
+function physics(){
+  const U = state.cells*CELL_V;
+  const ns = state.series.slice(0, state.parallel);
+  const Rt = 1/ns.reduce((g,n)=>g+1/(n*R_BULB), 0);
+  const br = ns.map(n=>{ const Ib = state.closed ? U/(n*R_BULB) : 0;
+                         return {n, Rb:n*R_BULB, Ib, Ub:Ib*R_BULB, P:Ib*Ib*R_BULB}; });
+  const I = br.reduce((a,b)=>a+b.Ib, 0);
+  return {U, Rt, I, br};
+}
+const fmt = (v,d=2) => v.toFixed(d);
+
+/* ---------------- geometry (world: x right, y back, z up) ---------------- */
+const BX=1.2, BY=1, SWX=3.2, TOPY=5, BOTY=1;
+const branchXs = n => n===1 ? [7] : n===2 ? [5.6,8.4] : [5,7,9];
+
+function mkEdge(key, pts, I, opt={}){
+  const segs=[]; let L=0;
+  for(let i=0;i<pts.length-1;i++){
+    const a=pts[i], b=pts[i+1];
+    const l=Math.hypot(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
+    segs.push({a,b,l,s0:L,i}); L+=l;
+  }
+  return {key, pts, segs, L, I, skip:opt.skip||[], bulbSegs:opt.bulbSegs||[]};
+}
+function at(e, s){
+  const segs=e.segs;
+  for(const g of segs){
+    if(s <= g.s0+g.l || g===segs[segs.length-1]){
+      const t = g.l ? Math.max(0,Math.min(1,(s-g.s0)/g.l)) : 0;
+      return {p:[g.a[0]+(g.b[0]-g.a[0])*t, g.a[1]+(g.b[1]-g.a[1])*t, g.a[2]+(g.b[2]-g.a[2])*t], seg:g.i};
+    }
+  }
+}
+
+let model = null;
+function build(){
+  const ph=physics(), U=ph.U, Hb=U*ZK;
+  const z = V => state.heights ? V*ZK : 0;
+  const Va = state.closed ? U : 0;
+  const xs = branchXs(state.parallel), np=state.parallel;
+  const after = k => ph.br.slice(k).reduce((a,b)=>a+b.Ib,0);   // current carried past junction k
+  const E=[], bulbs=[];
+  E.push(mkEdge("bat", [[BX,BY,0],[BX,BY,Hb]], ph.I));
+  E.push(mkEdge("top", [[BX,BY,Hb],[BX,BY+0.8,z(U)],[BX,TOPY,z(U)],
+                        [SWX-0.4,TOPY,z(U)],[SWX+0.4,TOPY,z(Va)],[xs[0],TOPY,z(Va)]], ph.I, {skip:[3]}));
+  for(let k=1;k<np;k++)
+    E.push(mkEdge("tb"+k, [[xs[k-1],TOPY,z(Va)],[xs[k],TOPY,z(Va)]], after(k)));
+  for(let k=0;k<np;k++){
+    const pts=[[xs[k],TOPY,z(Va)]], bs=[], b=ph.br[k], ns=b.n;
+    for(let i=0;i<ns;i++){
+      const yc = TOPY-(TOPY-BOTY)*(i+1)/(ns+1);
+      const Vin = Va - i*b.Ub, Vout = Va-(i+1)*b.Ub;
+      pts.push([xs[k],yc+0.32,z(Vin)]); bs.push(pts.length-1);
+      pts.push([xs[k],yc-0.32,z(Vout)]);
+      bulbs.push({x:xs[k], y:yc, z:(z(Vin)+z(Vout))/2, P:b.P});
+    }
+    pts.push([xs[k],BOTY,0]);
+    E.push(mkEdge("br"+k, pts, b.Ib, {bulbSegs:bs}));
+  }
+  for(let k=np-1;k>=1;k--)
+    E.push(mkEdge("bb"+k, [[xs[k],BOTY,0],[xs[k-1],BOTY,0]], after(k)));
+  E.push(mkEdge("bot", [[xs[0],BOTY,0],[BX,BY,0]], ph.I));
+  model = {E, bulbs, ph, Hb, xs, Va, z};
+}
+
+/* ---------------- canvas & projection ---------------- */
+const cv=document.getElementById("sim"), ctx=cv.getContext("2d");
+let W=0,H=0,S=40,OX=0,OY=0;
+function resize(){
+  const r=cv.parentElement.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+  W=r.width; H=r.height;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const spanX=14.3, spanY=7.8;
+  S=Math.min((W-24)/spanX,(H-24)/spanY);
+  OX=(W-spanX*S)/2 + 1.15*S;
+  OY=H-(H-spanY*S)/2 - 0.5*S;
+  drawSchem();
+}
+const P = (x,y,z) => [OX+(x+y*0.45)*S, OY-(y*0.52+z)*S];
+const Pp = p => P(p[0],p[1],p[2]);
+
+function poly(pts, fill, stroke, lw=1){
+  ctx.beginPath(); pts.forEach((p,i)=> i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); ctx.closePath();
+  if(fill){ctx.fillStyle=fill; ctx.fill();}
+  if(stroke){ctx.strokeStyle=stroke; ctx.lineWidth=lw; ctx.stroke();}
+}
+function line(a,b,color,lw,dash){
+  ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]);
+  ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash(dash||[]); ctx.stroke(); ctx.setLineDash([]);
+}
+function text(str, x, y, {size=0.32, color="#1d2733", align="center", weight=700, halo=true}={}){
+  ctx.font=`${weight} ${Math.max(11,size*S)}px system-ui,"Segoe UI",sans-serif`;
+  ctx.textAlign=align; ctx.textBaseline="middle";
+  if(halo){ctx.lineWidth=4; ctx.strokeStyle="rgba(255,255,255,.85)"; ctx.lineJoin="round"; ctx.strokeText(str,x,y);}
+  ctx.fillStyle=color; ctx.fillText(str,x,y);
+}
+
+/* ---------------- scene drawing ---------------- */
+const ZWALL = 4.5*ZK + 0.45, X0=-0.4, X1=10.2, Y0=-0.3, Y1=6;
+
+function drawRoom(){
+  // left & back walls
+  const lw=[P(X0,Y0,0),P(X0,Y1,0),P(X0,Y1,ZWALL),P(X0,Y0,ZWALL)];
+  const g1=ctx.createLinearGradient(0,lw[2][1],0,lw[0][1]); g1.addColorStop(0,"#5fb0ea"); g1.addColorStop(1,"#a6d6f7");
+  poly(lw,g1);
+  const bw=[P(X0,Y1,0),P(X1,Y1,0),P(X1,Y1,ZWALL),P(X0,Y1,ZWALL)];
+  const g2=ctx.createLinearGradient(0,bw[2][1],0,bw[0][1]); g2.addColorStop(0,"#4aa3e3"); g2.addColorStop(1,"#8fcdf5");
+  poly(bw,g2);
+  line(P(X0,Y1,0),P(X0,Y1,ZWALL),"rgba(0,40,80,.25)",1);
+  // floor
+  const fl=[P(X0,Y0,0),P(X1,Y0,0),P(X1,Y1,0),P(X0,Y1,0)];
+  const g3=ctx.createLinearGradient(0,fl[2][1],0,fl[0][1]); g3.addColorStop(0,"#a9b0b7"); g3.addColorStop(1,"#8d959d");
+  poly(fl,g3);
+  ctx.globalAlpha=.18;
+  for(let x=0;x<=10;x++) line(P(x,Y0,0),P(x,Y1,0),"#fff",1);
+  for(let y=0;y<=6;y++) line(P(X0,y,0),P(X1,y,0),"#fff",1);
+  ctx.globalAlpha=1;
+  // front edge thickness
+  poly([P(X0,Y0,0),P(X1,Y0,0),[P(X1,Y0,0)[0],P(X1,Y0,0)[1]+0.22*S],[P(X0,Y0,0)[0],P(X0,Y0,0)[1]+0.22*S]],"#6b737b");
+  // potential grid on the walls
+  if(state.heights){
+    for(let v=1; v<=4; v++){
+      const zz=v*ZK;
+      line(P(X0,Y0,zz),P(X0,Y1,zz),"rgba(255,255,255,.45)",1,[4,4]);
+      line(P(X0,Y1,zz),P(X1,Y1,zz),"rgba(255,255,255,.45)",1,[4,4]);
+      const q=P(X0,Y1,zz);
+      text(v+" V", q[0]+0.32*S, q[1]-0.16*S, {size:.24, color:"#fff", halo:false, weight:600});
+    }
+    // dashed level of U
+    const zz=model.ph.U*ZK;
+    line(P(X0,Y1,zz),P(X1,Y1,zz),"rgba(214,58,42,.55)",1.5,[7,5]);
+  }
+}
+
+function drawTracks(){
+  const w=0.2*S;
+  // order: back first (larger y)
+  const segs=[];
+  for(const e of model.E) for(const g of e.segs){
+    if(e.skip.includes(g.i)) continue;
+    segs.push({e,g,bulb:e.bulbSegs.includes(g.i), d:Math.max(g.a[1],g.b[1])});
+  }
+  segs.sort((A,B)=>B.d-A.d);
+  for(const {e,g,bulb} of segs){
+    if(e.key==="bat") continue;
+    const a=Pp(g.a), b=Pp(g.b);
+    // "curtain" under raised wire — shows its height above the floor
+    if(state.heights && (g.a[2]>0.01 || g.b[2]>0.01)){
+      poly([a,b,P(g.b[0],g.b[1],0),P(g.a[0],g.a[1],0)],"rgba(232,144,28,.13)");
+      line(b,P(g.b[0],g.b[1],0),"rgba(138,77,0,.25)",1,[3,3]);
+      line(a,P(g.a[0],g.a[1],0),"rgba(138,77,0,.25)",1,[3,3]);
+    }
+    if(bulb){ line(a,b,"#3c3c3c",0.06*S); continue; }
+    ctx.lineCap="round";
+    line(a,b,"#9a5a0d",w+3);
+    line(a,b,"#f4a62a",w);
+    line([a[0],a[1]-w*0.2],[b[0],b[1]-w*0.2],"rgba(255,230,170,.6)",w*0.25);
+    ctx.lineCap="butt";
+  }
+}
+
+function drawBattery(){
+  const Hb=model.Hb, cellH=CELL_V*ZK, w=0.78*S;
+  const base=P(BX,BY,0); const cx=base[0];
+  // shadow
+  ctx.fillStyle="rgba(0,0,0,.25)"; ctx.beginPath();
+  ctx.ellipse(cx+0.15*S, base[1]+0.02*S, w*0.75, w*0.2, 0, 0, Math.PI*2); ctx.fill();
+  for(let c=0;c<state.cells;c++){
+    const y0=P(BX,BY,c*cellH)[1], y1=P(BX,BY,(c+1)*cellH)[1];
+    const g=ctx.createLinearGradient(cx-w/2,0,cx+w/2,0);
+    g.addColorStop(0,"#1b1b1b"); g.addColorStop(.35,"#4a4a4a"); g.addColorStop(1,"#121212");
+    ctx.fillStyle=g; ctx.fillRect(cx-w/2,y1,w,y0-y1);
+    // copper top band
+    const gb=ctx.createLinearGradient(cx-w/2,0,cx+w/2,0);
+    gb.addColorStop(0,"#b85f00"); gb.addColorStop(.35,"#ffb04a"); gb.addColorStop(1,"#a24f00");
+    ctx.fillStyle=gb; ctx.fillRect(cx-w/2,y1,w,(y0-y1)*0.42);
+    // bottom rim
+    ctx.fillStyle="#8a8a8a";
+    ctx.beginPath(); ctx.ellipse(cx,y0,w/2,w*0.16,0,0,Math.PI); ctx.fill();
+    // labels
+    ctx.save(); ctx.translate(cx,(y0+y1)/2);
+    text("+", 0, -(y0-y1)*0.3, {size:.34, color:"#3a1d00", halo:false, weight:800});
+    text(fmt(CELL_V,1)+" V", 0, (y0-y1)*0.18, {size:.2, color:"#ddd", halo:false, weight:700});
+    ctx.restore();
+    line([cx-w/2,y1],[cx+w/2,y1],"rgba(0,0,0,.5)",1);
+  }
+  const top=P(BX,BY,Hb);
+  ctx.fillStyle="#d9d9d9"; ctx.beginPath(); ctx.ellipse(top[0],top[1],w/2,w*0.16,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#bfbfbf"; ctx.fillRect(top[0]-w*0.14,top[1]-w*0.2,w*0.28,w*0.2);
+  ctx.fillStyle="#e8e8e8"; ctx.beginPath(); ctx.ellipse(top[0],top[1]-w*0.2,w*0.14,w*0.05,0,0,Math.PI*2); ctx.fill();
+}
+
+function drawBulb(b){
+  const r=0.27*S, bright=Math.min(3, Math.sqrt(b.P/P_REF));
+  // holder slab
+  const h=0.36, zt=b.z+0.12;
+  if(b.z>0.02){
+    line(P(b.x,b.y,0),P(b.x,b.y,b.z),"rgba(40,40,40,.55)",2,[4,3]);
+    ctx.fillStyle="rgba(0,0,0,.2)"; const g=P(b.x,b.y,0);
+    ctx.beginPath(); ctx.ellipse(g[0],g[1],0.35*S,0.1*S,0,0,Math.PI*2); ctx.fill();
+  }
+  const top=[P(b.x-h,b.y-h,zt),P(b.x+h,b.y-h,zt),P(b.x+h,b.y+h,zt),P(b.x-h,b.y+h,zt)];
+  const front=[P(b.x-h,b.y-h,zt),P(b.x+h,b.y-h,zt),P(b.x+h,b.y-h,b.z),P(b.x-h,b.y-h,b.z)];
+  const side=[P(b.x+h,b.y-h,zt),P(b.x+h,b.y+h,zt),P(b.x+h,b.y+h,b.z),P(b.x+h,b.y-h,b.z)];
+  poly(front,"#1f2328"); poly(side,"#2c3138"); poly(top,"#3a4048","#15181c",1);
+  text("R", P(b.x+0.2,b.y-0.1,zt)[0], P(b.x+0.2,b.y-0.1,zt)[1], {size:.24,color:"#7fb8ff",halo:false});
+  // socket + glass
+  const c=P(b.x,b.y,zt);
+  ctx.fillStyle="#b9b9b9"; ctx.fillRect(c[0]-r*0.5,c[1]-r*0.75,r,r*0.75);
+  ctx.strokeStyle="#7a7a7a"; ctx.lineWidth=1;
+  for(let k=1;k<4;k++){ctx.beginPath(); ctx.moveTo(c[0]-r*0.5,c[1]-r*0.75*k/4); ctx.lineTo(c[0]+r*0.5,c[1]-r*0.75*k/4); ctx.stroke();}
+  const gc=[c[0], c[1]-r*0.75-r*0.85];
+  if(bright>0.01){
+    ctx.save(); ctx.globalCompositeOperation="lighter";
+    const R=r*(1.3+1.4*bright), gl=ctx.createRadialGradient(gc[0],gc[1],r*0.2,gc[0],gc[1],R);
+    gl.addColorStop(0,`rgba(255,240,170,${Math.min(.95,.35+.22*bright)})`);
+    gl.addColorStop(.5,`rgba(255,210,90,${Math.min(.5,.12+.13*bright)})`);
+    gl.addColorStop(1,"rgba(255,200,80,0)");
+    ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(gc[0],gc[1],R,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  const on=Math.min(1,bright);
+  const gg=ctx.createRadialGradient(gc[0]-r*0.3,gc[1]-r*0.3,r*0.1,gc[0],gc[1],r);
+  gg.addColorStop(0, on? "#fffef0":"#ffffff");
+  gg.addColorStop(1, on? `rgb(255,${Math.round(225-25*on)},${Math.round(150-60*on)})` : "#cfd6dd");
+  ctx.fillStyle=gg; ctx.beginPath(); ctx.arc(gc[0],gc[1],r,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.35)"; ctx.lineWidth=1; ctx.stroke();
+  // filament
+  ctx.strokeStyle= on? "#ff8a00" : "#666"; ctx.lineWidth=1.6; ctx.beginPath();
+  ctx.moveTo(gc[0]-r*0.3,gc[1]+r*0.55); ctx.lineTo(gc[0]-r*0.25,gc[1]);
+  for(let k=0;k<4;k++) ctx.lineTo(gc[0]-r*0.25+r*0.5*(k+1)/4, gc[1]+(k%2? 0:-r*0.15));
+  ctx.lineTo(gc[0]+r*0.3,gc[1]+r*0.55); ctx.stroke();
+  b.screen=gc;
+}
+
+function swPoints(){
+  const z=model.z, U=model.ph.U;
+  const A=[SWX-0.4,TOPY,z(U)], B=[SWX+0.4,TOPY,z(model.Va)];
+  let E;
+  if(state.closed) E=B;
+  else { const ang=40*Math.PI/180; E=[A[0]+0.8*Math.cos(ang), TOPY, A[2]+0.8*Math.sin(ang)]; }
+  return {A,B,E};
+}
+let swHover=false;
+function drawSwitch(){
+  const {A,B,E}=swPoints(), a=Pp(A), b=Pp(B), e=Pp(E);
+  // base plate
+  const zb=Math.min(A[2],B[2]);
+  poly([P(SWX-0.6,TOPY-0.3,zb),P(SWX+0.6,TOPY-0.3,zb),P(SWX+0.6,TOPY+0.3,zb),P(SWX-0.6,TOPY+0.3,zb)],
+       "rgba(40,45,52,.55)");
+  if(!state.closed && state.heights && A[2]-B[2]>0.05){
+    line(a,b,"rgba(214,58,42,.8)",1.5,[5,4]);
+  }
+  // contacts
+  for(const p of [a,b]){ ctx.fillStyle="#3b3f45"; ctx.beginPath(); ctx.arc(p[0],p[1],0.12*S,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#c9ced4"; ctx.beginPath(); ctx.arc(p[0],p[1]-1,0.06*S,0,Math.PI*2); ctx.fill(); }
+  // lever
+  ctx.lineCap="round";
+  line(a,e,swHover?"#111":"#2b2f35",0.13*S+3);
+  line(a,e,state.closed?"#d7dde3":"#e9b4ae",0.13*S);
+  ctx.lineCap="butt";
+  ctx.fillStyle=state.closed?"#16a34a":"#dc2626";
+  ctx.beginPath(); ctx.arc(e[0]+(e[0]-a[0])*0.08,e[1]+(e[1]-a[1])*0.08,0.15*S,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle="#111"; ctx.lineWidth=1; ctx.stroke();
+  if(state.labels){
+    const m=P(SWX,TOPY-0.75,zb); m[1]+=0.1*S;
+    text(tr("l_switch")+(state.closed?" ON":" OFF"), m[0], m[1], {size:.24, color:state.closed?"#15803d":"#b91c1c"});
+    if(!state.closed && state.values){
+      const q=P(SWX+0.9,TOPY,(A[2]+B[2])/2);
+      text("U = "+fmt(model.ph.U,1)+" V "+tr("l_gap"), q[0]+0.2*S, q[1], {size:.22, color:"#b91c1c", align:"left"});
+    }
+  }
+}
+function swHit(mx,my){
+  const {A,B,E}=swPoints(); const pts=[Pp(A),Pp(B),Pp(E)];
+  const cx=(pts[0][0]+pts[1][0]+pts[2][0])/3, cy=(pts[0][1]+pts[1][1]+pts[2][1])/3;
+  return Math.hypot(mx-cx,my-cy) < Math.max(28,0.75*S);
+}
+
+/* ---------------- moving charges ---------------- */
+const offsets={};
+function advance(dt){
+  const dir = state.mode==="conv" ? 1 : -1;
+  for(const e of model.E) offsets[e.key]=(offsets[e.key]||0)+dir*e.I*VK*dt;
+}
+function drawCharges(){
+  const conv=state.mode==="conv", r=Math.max(4,0.12*S);
+  for(const e of model.E){
+    if(e.L<0.05) continue;
+    const n=Math.max(1,Math.round(e.L/DOT_SP)), sp=e.L/n;
+    const off=(((offsets[e.key]||0)%sp)+sp)%sp;
+    for(let j=0;j<n;j++){
+      const {p,seg}=at(e, off+j*sp);
+      if(!state.closed && e.skip.includes(seg)) continue;
+      const q=Pp(p);
+      let x=q[0], y=q[1];
+      if(e.key==="bat") x+=0; // charges ride up the front of the cell stack
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+      const g=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.1,x,y,r);
+      if(conv){g.addColorStop(0,"#ffb3a8"); g.addColorStop(1,"#c8281a");}
+      else {g.addColorStop(0,"#b9d3ff"); g.addColorStop(1,"#1d4ed8");}
+      ctx.fillStyle=g; ctx.fill();
+      ctx.strokeStyle="#fff"; ctx.lineWidth=Math.max(1.2,r*0.28);
+      ctx.beginPath(); ctx.moveTo(x-r*.5,y); ctx.lineTo(x+r*.5,y);
+      if(conv){ctx.moveTo(x,y-r*.5); ctx.lineTo(x,y+r*.5);}
+      ctx.stroke();
+    }
+  }
+}
+
+/* ---------------- labels ---------------- */
+function arrowAlong(e, s, label, color){
+  const A=at(e,s).p, B=at(e,s+0.25).p;
+  const a=Pp(A), b=Pp(B);
+  let dx=b[0]-a[0], dy=b[1]-a[1]; const L=Math.hypot(dx,dy)||1; dx/=L; dy/=L;
+  if(state.mode==="real"){dx=-dx; dy=-dy;}
+  let nx=-dy, ny=dx; if(ny>0||(Math.abs(ny)<1e-6&&nx<0)){nx=-nx; ny=-ny;}
+  const off=0.5*S, cx=a[0]+nx*off, cy=a[1]+ny*off, half=0.38*S;
+  const t0=[cx-dx*half,cy-dy*half], t1=[cx+dx*half,cy+dy*half];
+  line(t0,t1,"#fff",6); line(t0,t1,color,3);
+  const hs=0.2*S;
+  ctx.beginPath(); ctx.moveTo(t1[0]+dx*4,t1[1]+dy*4);
+  ctx.lineTo(t1[0]-dx*hs+nx*hs*0.6, t1[1]-dy*hs+ny*hs*0.6);
+  ctx.lineTo(t1[0]-dx*hs-nx*hs*0.6, t1[1]-dy*hs-ny*hs*0.6); ctx.closePath();
+  ctx.fillStyle=color; ctx.fill(); ctx.strokeStyle="#fff"; ctx.lineWidth=1.5; ctx.stroke();
+  text(label, cx+nx*0.38*S, cy+ny*0.38*S, {size:.27, color});
+}
+function drawLabels(){
+  if(!state.labels) return;
+  const ph=model.ph, Hb=model.Hb;
+  // U arrow beside the battery
+  const ux=BX-0.62, a=P(ux,BY,0), b=P(ux,BY,Hb), col="#d62a1e";
+  line(a,b,"#fff",6); line(a,b,col,3);
+  for(const [p,s] of [[b,1],[a,-1]]){
+    ctx.beginPath(); ctx.moveTo(p[0],p[1]-s*3); ctx.lineTo(p[0]-0.13*S,p[1]+s*0.22*S); ctx.lineTo(p[0]+0.13*S,p[1]+s*0.22*S);
+    ctx.closePath(); ctx.fillStyle=col; ctx.fill();
+  }
+  text(state.values? "U = "+fmt(ph.U,1)+" V" : "U", a[0]-0.2*S, (a[1]+b[1])/2, {size:.32, color:col, align:"right"});
+  // current arrows
+  if(state.closed){
+    const conv=state.mode==="conv", color=conv?"#c8281a":"#1d4ed8";
+    const lab = (sub, I) => (conv? "I"+sub : "e⁻") + (state.values? (conv?" = ":" ")+(conv?"":"(")+fmt(I)+" A"+(conv?"":")") : "");
+    const top=model.E.find(e=>e.key==="top");
+    arrowAlong(top, top.segs[2].s0+top.segs[2].l*0.45, lab("",ph.I), color);
+    const bot=model.E.find(e=>e.key==="bot");
+    arrowAlong(bot, bot.L*0.45, lab("",ph.I), color);
+    if(state.parallel>1){
+      const subs=["₁","₂","₃"];
+      model.E.filter(e=>e.key.startsWith("br")).forEach((e,k)=>arrowAlong(e, 0.12, lab(subs[k],ph.br[k].Ib), color));
+    }
+  }
+  // R labels
+  if(state.values){
+    for(const b of model.bulbs){
+      const q=P(b.x+0.45,b.y-0.35,b.z+0.1);
+      text(R_BULB+" Ω", q[0]+0.12*S, q[1], {size:.22, color:"#1e3a8a", align:"left"});
+    }
+  }
+}
+
+/* ---------------- main loop ---------------- */
+let last=performance.now(), pendingStep=0;
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(state.playing) advance(dt);
+  if(pendingStep){ advance(pendingStep); pendingStep=0; }
+  ctx.clearRect(0,0,W,H);
+  drawRoom();
+  drawTracks();
+  [...model.bulbs].sort((a,b)=>b.y-a.y).forEach(drawBulb);
+  drawSwitch();
+  drawBattery();
+  drawCharges();
+  drawLabels();
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- schematic ---------------- */
+const sc=document.getElementById("schem"), sx=sc.getContext("2d");
+const SCH={L:34,T:22,B:150,s0:70,s1:108};
+function drawSchem(){
+  const dpr=window.devicePixelRatio||1, w=290, h=170;
+  sc.width=w*dpr; sc.height=h*dpr; sx.setTransform(dpr,0,0,dpr,0,0);
+  sx.clearRect(0,0,w,h);
+  const {L,T:Tp,B,s0,s1}=SCH, np=state.parallel;
+  const xs = np===1?[200]: np===2?[170,240]:[150,200,250];
+  const live = state.closed ? "#e8901c" : "#333";
+  sx.lineWidth=2; sx.lineCap="round";
+  const ln=(x1,y1,x2,y2,c)=>{sx.strokeStyle=c||"#333"; sx.beginPath(); sx.moveTo(x1,y1); sx.lineTo(x2,y2); sx.stroke();};
+  // battery
+  const ch=16, tot=state.cells*ch, yb0=(Tp+B)/2-tot/2;
+  ln(L,Tp,L,yb0, live); ln(L,yb0+tot,L,B, live);
+  for(let c=0;c<state.cells;c++){
+    const y=yb0+c*ch+4;
+    sx.lineWidth=2; ln(L-13,y,L+13,y,"#111");
+    sx.lineWidth=5; ln(L-7,y+7,L+7,y+7,"#111"); sx.lineWidth=2;
+    if(c<state.cells-1) ln(L,y+7,L,y+ch+4,"#111");
+  }
+  sx.fillStyle="#d62a1e"; sx.font="700 14px system-ui"; sx.textAlign="right"; sx.fillText("+",L-15,yb0+9);
+  sx.fillStyle="#111"; sx.fillText("−",L-15,yb0+tot+2);
+  // top wire + switch
+  ln(L,Tp,s0,Tp, live); ln(s1,Tp,xs[np-1],Tp, live);
+  sx.fillStyle="#111";
+  for(const x of [s0,s1]){ sx.beginPath(); sx.arc(x,Tp,3.2,0,Math.PI*2); sx.fill(); }
+  sx.lineWidth=2.5;
+  if(state.closed) ln(s0,Tp,s1-1,Tp-3,"#111"); else ln(s0,Tp,s1-6,Tp-20,"#111");
+  sx.lineWidth=2;
+  sx.fillStyle=state.closed?"#15803d":"#b91c1c"; sx.font="600 11px system-ui"; sx.textAlign="center";
+  sx.fillText(state.closed?"ON":"OFF",(s0+s1)/2,Tp+16);
+  // bottom wire
+  ln(L,B,xs[np-1],B, live);
+  // branches
+  for(const [k,x] of xs.entries()){
+    const ns=state.series[k];
+    ln(x,Tp,x,B, live);
+    for(let i=0;i<ns;i++){
+      const y=Tp+(B-Tp)*(i+1)/(ns+1), r=9;
+      sx.fillStyle="#fff"; sx.beginPath(); sx.arc(x,y,r,0,Math.PI*2); sx.fill();
+      sx.strokeStyle="#111"; sx.stroke();
+      const d=r*0.7; ln(x-d,y-d,x+d,y+d,"#111"); ln(x-d,y+d,x+d,y-d,"#111");
+    }
+    if(np>1 && x!==xs[np-1]){ sx.fillStyle="#111";
+      sx.beginPath(); sx.arc(x,Tp,3.2,0,Math.PI*2); sx.fill();
+      sx.beginPath(); sx.arc(x,B,3.2,0,Math.PI*2); sx.fill(); }
+  }
+}
+function schemHit(e){
+  const r=sc.getBoundingClientRect(), x=(e.clientX-r.left)*290/r.width, y=(e.clientY-r.top)*170/r.height;
+  return x>SCH.s0-8 && x<SCH.s1+8 && y>SCH.T-28 && y<SCH.T+20;
+}
+
+/* ---------------- UI wiring ---------------- */
+const LIMITS={cells:[1,3],parallel:[1,3],s0:[1,3],s1:[1,3],s2:[1,3]};
+const getV = k => /^s\d$/.test(k) ? state.series[+k[1]] : state[k];
+const setV = (k,v) => { if(/^s\d$/.test(k)) state.series[+k[1]]=v; else state[k]=v; };
+function refresh(){
+  build(); drawSchem(); updateUI();
+}
+function toggleSwitch(){ state.closed=!state.closed; refresh(); }
+
+function updateUI(){
+  document.querySelectorAll("[data-t]").forEach(el=>{el.innerHTML=tr(el.dataset.t);});
+  const sw=document.getElementById("swBtn");
+  sw.textContent=state.closed?tr("sw_closed"):tr("sw_open");
+  sw.className="btn big "+(state.closed?"sw-on":"sw-off");
+  document.getElementById("playBtn").textContent=state.playing?tr("pause"):tr("play");
+  document.querySelectorAll(".stepper").forEach(st=>{
+    const k=st.dataset.key, [lo,hi]=LIMITS[k], bs=st.querySelectorAll("button");
+    st.querySelector("output").textContent=getV(k);
+    bs[0].disabled=getV(k)<=lo; bs[1].disabled=getV(k)>=hi;
+  });
+  document.querySelectorAll(".brrow").forEach((row,k)=>{
+    row.style.display = k<state.parallel ? "" : "none";
+    row.querySelector(".brlab").textContent = tr("series")+(state.parallel>1 ? " "+(k+1) : "");
+  });
+  document.querySelectorAll("#modeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.mode===state.mode));
+  document.getElementById("chkH").checked=state.heights;
+  document.getElementById("chkL").checked=state.labels;
+  document.getElementById("chkV").checked=state.values;
+  document.getElementById("chkV").disabled=!state.labels;
+
+  const ph=physics(), np=state.parallel, subs=["₁","₂","₃"];
+  const rLine = np===1 ? `R = ${ph.br[0].n} × ${R_BULB} Ω = ${fmt(ph.Rt,1)} Ω`
+    : `1/R = ${ph.br.map(b=>"1/"+b.Rb).join(" + ")} &nbsp;→&nbsp; R = ${fmt(ph.Rt,1)} Ω`;
+  const brHTML = ph.br.map((b,k)=>{
+    const bright=Math.sqrt(b.P/P_REF), sub = np>1 ? subs[k] : "";
+    return `<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line)">
+      <div class="row"><span>${np>1?tr("r_branch")+" "+(k+1):tr("r_bulb")} <span style="color:var(--muted)">(${b.n} × ${R_BULB} Ω = ${b.Rb} Ω)</span></span><b>I${sub} = ${fmt(b.Ib)} A</b></div>
+      <div class="row"><span style="color:var(--muted)">${tr("r_each")}</span><span>${fmt(b.Ub,1)} V · ${fmt(b.P)} W</span></div>
+      <div class="bulbbar"><i style="width:${Math.min(100,bright/3*100)}%"></i></div></div>`;
+  }).join("");
+  document.getElementById("readout").innerHTML=`
+    <h2>${tr("h_read")}</h2>
+    <div class="row"><span>${tr("r_U")}</span><b>${fmt(ph.U,1)} V</b></div>
+    <div class="row"><span>${tr("r_R")}</span><b>${fmt(ph.Rt,1)} Ω</b></div>
+    <div class="row"><span>${tr("r_I")}</span><b>${state.closed?fmt(ph.I)+" A":tr("off")}</b></div>
+    <div class="formula">${rLine}<br>I = U / R = ${fmt(ph.U,1)} V / ${fmt(ph.Rt,1)} Ω = ${state.closed?fmt(ph.U/ph.Rt)+" A":"— ("+tr("off")+")"}</div>
+    ${brHTML}`;
+  document.getElementById("note").innerHTML =
+    `<p>${state.closed?tr("n_closed"):tr("n_open")}</p><p>${state.mode==="conv"?tr("n_conv"):tr("n_real")}</p>`+
+    (state.heights?`<p>${tr("n_height")}</p>`:"");
+  document.getElementById("credit").innerHTML=tr("credit");
+}
+
+document.querySelectorAll(".stepper").forEach(st=>{
+  const k=st.dataset.key, [lo,hi]=LIMITS[k], bs=st.querySelectorAll("button");
+  bs[0].onclick=()=>{ if(getV(k)>lo){setV(k,getV(k)-1); refresh();} };
+  bs[1].onclick=()=>{ if(getV(k)<hi){setV(k,getV(k)+1); refresh();} };
+});
+document.querySelectorAll("#modeSeg button").forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode; refresh();});
+document.getElementById("chkH").onchange=e=>{state.heights=e.target.checked; refresh();};
+document.getElementById("chkL").onchange=e=>{state.labels=e.target.checked; refresh();};
+document.getElementById("chkV").onchange=e=>{state.values=e.target.checked; refresh();};
+document.getElementById("swBtn").onclick=toggleSwitch;
+document.getElementById("playBtn").onclick=()=>{state.playing=!state.playing; updateUI();};
+document.getElementById("stepBtn").onclick=()=>{state.playing=false; pendingStep=0.12; updateUI();};
+cv.addEventListener("mousemove",e=>{
+  const r=cv.getBoundingClientRect(); swHover=swHit(e.clientX-r.left,e.clientY-r.top);
+  cv.style.cursor=swHover?"pointer":"default";
+});
+cv.addEventListener("click",e=>{
+  const r=cv.getBoundingClientRect(); if(swHit(e.clientX-r.left,e.clientY-r.top)) toggleSwitch();
+});
+sc.addEventListener("mousemove",e=>{ sc.style.cursor=schemHit(e)?"pointer":"default"; });
+sc.addEventListener("click",e=>{ if(schemHit(e)) toggleSwitch(); });
+window.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT") return;
+  if(e.key===" "){e.preventDefault(); state.playing=!state.playing; updateUI();}
+  if(e.key==="s"||e.key==="S") toggleSwitch();
+});
+new ResizeObserver(resize).observe(cv.parentElement);
+
+// dark / light mode (same "theme" setting as the other sims)
+(function(){
+  const btn=document.getElementById("theme-toggle");
+  let saved=null; try{ saved=localStorage.getItem("theme"); }catch(e){}
+  if(saved==="dark"){ document.body.classList.add("dark"); btn.textContent="☀"; }
+  btn.addEventListener("click",()=>{
+    const isDark=document.body.classList.toggle("dark");
+    btn.textContent=isDark?"☀":"🌙";
+    try{ localStorage.setItem("theme", isDark?"dark":"light"); }catch(e){}
+  });
+})();
+refresh(); resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

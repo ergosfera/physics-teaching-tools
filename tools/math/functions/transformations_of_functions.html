@@ -29,6 +29,9 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+#theme-toggle{position:fixed;bottom:10px;right:10px;z-index:50;background:var(--panel);border:1px solid var(--line);
+  border-radius:20px;padding:5px 12px;cursor:pointer;font-size:.8rem;font-weight:600;color:var(--muted);user-select:none}
+#theme-toggle:hover{border-color:var(--accent);color:var(--accent)}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5}
 .wrap{max-width:1220px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:18px}
@@ -188,11 +191,27 @@ footer{font-size:.82rem;color:var(--muted)}
   <footer>Gray labels with a subscript o (A<sub>o</sub>) mark key points of f; red labels (A) mark where those same points land on g. Open rings are holes. Drag the graph to pan; drag any slider to pause the animation.</footer>
 </div>
 
+<button id="theme-toggle" title="Dark / light mode"></button>
 <script>
 (function(){
 "use strict";
 var qs=new URLSearchParams(location.search);
 if(qs.get("theme")==="dark") document.documentElement.setAttribute("data-theme","dark");
+/* dark / light switch: ?theme= in the URL wins; otherwise the shared "theme" setting,
+   except when embedded in another site, where it starts light as designed */
+(function(){
+  var btn=document.getElementById("theme-toggle"), root=document.documentElement;
+  var saved=null; try{ saved=localStorage.getItem("theme"); }catch(e){}
+  if(!qs.get("theme") && saved==="dark" && window.self===window.top) root.setAttribute("data-theme","dark");
+  function label(){ btn.textContent = root.getAttribute("data-theme")==="dark" ? "☀" : "🌙"; }
+  label();
+  btn.addEventListener("click",function(){
+    var dark = root.getAttribute("data-theme")!=="dark";
+    if(dark) root.setAttribute("data-theme","dark"); else root.removeAttribute("data-theme");
+    try{ localStorage.setItem("theme", dark?"dark":"light"); }catch(e){}
+    label(); draw();
+  });
+})();
 var INF=Infinity;
 
 /* ================= polynomial arithmetic (coefficients low → high) ================= */

@@ -19,6 +19,33 @@
     --gx:#800000;
     --gy:#000080;
     --gt:#006400;
+    --text:#000000;      /* body text */
+    --text2:#404040;     /* secondary text */
+    --red:#800000;       /* warnings, marks */
+    --tip:#FFFFE1;       /* tooltip yellow */
+    --missing:#ffffc0;
+    --veil:rgba(192,192,192,0.95);
+  }
+  /* "Steel Night" — dark Win95 skin (same palette as Image Measure) */
+  body.dark{
+    --desktop:#086060;
+    --face:#3b3b3b;
+    --hi:#6e6e6e;
+    --light:#545454;
+    --shadow:#1c1c1c;
+    --dark:#000000;
+    --title:#163a70;
+    --sel:#1e3a6e;
+    --field:#1a1a1a;
+    --gx:#ff8a80;
+    --gy:#82b1ff;
+    --gt:#7bd88f;
+    --text:#e8e8e8;
+    --text2:#b0b0b0;
+    --red:#ff8a80;
+    --tip:#3a3a24;
+    --missing:#4a4520;
+    --veil:rgba(40,40,40,0.95);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html{touch-action:manipulation;-webkit-text-size-adjust:100%}
@@ -26,7 +53,7 @@
   @supports (height:100dvh){ body{height:100dvh} }
   body{
     background:var(--desktop);
-    font-family:var(--ui);font-size:14px;color:#000;
+    font-family:var(--ui);font-size:14px;color:var(--text);
     -webkit-font-smoothing:none;
     display:flex;flex-direction:column;
     padding:4px 4px calc(48px + env(safe-area-inset-bottom)) 4px;
@@ -64,7 +91,7 @@
     width:24px;height:22px;padding:0;flex:none;
     display:flex;align-items:center;justify-content:center;
     font-family:var(--ui);font-size:13px;font-weight:700;line-height:1;
-    background:var(--face);border:0;color:#000;cursor:pointer;
+    background:var(--face);border:0;color:var(--text);cursor:pointer;
     box-shadow:inset -1px -1px 0 var(--dark),inset 1px 1px 0 var(--hi),
                inset -2px -2px 0 var(--shadow),inset 2px 2px 0 var(--light);
   }
@@ -72,7 +99,7 @@
 
   /* ---- buttons ---- */
   button.b95{
-    font-family:var(--ui);font-size:12px;color:#000;background:var(--face);
+    font-family:var(--ui);font-size:12px;color:var(--text);background:var(--face);
     border:0;padding:5px 10px;min-height:26px;cursor:pointer;white-space:nowrap;
     box-shadow:inset -1px -1px 0 var(--dark),inset 1px 1px 0 var(--hi),
                inset -2px -2px 0 var(--shadow),inset 2px 2px 0 var(--light);
@@ -82,6 +109,7 @@
     padding:6px 9px 4px 11px;
   }
   button.b95:disabled{color:var(--shadow);text-shadow:1px 1px 0 var(--hi);cursor:default}
+  body.dark button.b95:disabled{color:#8a8a8a;text-shadow:none}
 
   /* ---- toolbar ---- */
   #toolbar{
@@ -92,7 +120,7 @@
   }
   .tb-sep{width:1px;height:22px;background:var(--shadow);box-shadow:1px 0 0 var(--hi);margin:0 1px;flex-shrink:0}
   .tb-group{display:flex;align-items:center;gap:4px;flex-shrink:0}
-  label.tb-label{font-size:11px;color:#000;white-space:nowrap}
+  label.tb-label{font-size:11px;color:var(--text);white-space:nowrap}
 
   /* ---- step panels ---- */
   /* Steps are tabs: the active step gets the whole width for its controls,
@@ -108,7 +136,7 @@
   .step-panel:not(.step-active){flex:0 0 auto;padding:0;justify-content:center;cursor:pointer}
   .step-panel:not(.step-active) .step-body{display:none}
   .step-panel:not(.step-active) .step-head{position:static;padding:4px 8px;height:100%}
-  .step-sum{font-weight:400;color:#404040;font-size:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+  .step-sum{font-weight:400;color:var(--text2);font-size:10px;max-width:130px;overflow:hidden;text-overflow:ellipsis}
   .step-sum:empty,.step-active .step-sum{display:none}
   .step-head{
     position:absolute;top:-8px;left:6px;
@@ -140,7 +168,7 @@
 
   /* sunken field inputs */
   input[type=number],select{
-    font-family:var(--fixed);font-size:12px;color:#000;
+    font-family:var(--fixed);font-size:12px;color:var(--text);
     background:var(--field);border:0;padding:3px 4px;
     box-shadow:inset -1px -1px 0 var(--hi),inset 1px 1px 0 var(--shadow),
                inset -2px -2px 0 var(--light),inset 2px 2px 0 var(--dark);
@@ -203,7 +231,7 @@
            box-shadow:inset -1px -1px 0 var(--hi),inset 1px 1px 0 var(--shadow)}
 
   #fps-warning{flex-shrink:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-               margin:0 3px 2px;padding:4px 6px;font-size:12px;background:#FFFFE1;border:1px solid #000}
+               margin:0 3px 2px;padding:4px 6px;font-size:12px;background:var(--tip);color:var(--text);border:1px solid var(--dark)}
   #fps-warning[hidden],#fps-warning button[hidden]{display:none}
   #fps-warning span:nth-child(2){flex:1 1 220px}
 
@@ -242,13 +270,13 @@
 
   #format-error{
     display:none;position:absolute;inset:0;
-    background:rgba(192,192,192,0.95);
+    background:var(--veil);
     flex-direction:column;align-items:center;justify-content:center;
     gap:10px;text-align:center;padding:20px;z-index:10;
   }
   #format-error .fe-icon{font-size:36px}
-  #format-error .fe-title{font-size:16px;color:#800000;font-weight:700}
-  #format-error .fe-msg{font-size:13px;color:#000;line-height:1.6;max-width:480px}
+  #format-error .fe-title{font-size:16px;color:var(--red);font-weight:700}
+  #format-error .fe-msg{font-size:13px;color:var(--text);line-height:1.6;max-width:480px}
   #format-error .fe-close{font-size:12px;color:var(--sel);cursor:pointer;margin-top:4px}
   #format-error .fe-close:hover{text-decoration:underline}
 
@@ -270,7 +298,7 @@
   #btn-add-object{font-size:11px;padding:3px 8px;min-height:0;flex-shrink:0}
   .obj-chip{
     display:inline-flex;align-items:center;gap:4px;
-    font-family:var(--ui);font-size:11px;color:#000;background:var(--face);
+    font-family:var(--ui);font-size:11px;color:var(--text);background:var(--face);
     border:0;padding:3px 6px;cursor:pointer;white-space:nowrap;
     box-shadow:inset -1px -1px 0 var(--dark),inset 1px 1px 0 var(--hi),
                inset -2px -2px 0 var(--shadow),inset 2px 2px 0 var(--light);
@@ -281,7 +309,7 @@
   }
   .chip-dot{width:8px;height:8px;flex-shrink:0;border:1px solid rgba(0,0,0,.45)}
   .chip-del{margin-left:1px;color:var(--shadow);font-weight:700;padding:0 1px}
-  .chip-del:hover{color:#800000}
+  .chip-del:hover{color:var(--red)}
   .obj-label{font-size:10px;color:var(--shadow);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .graph-section{
@@ -293,7 +321,7 @@
   .graph-section.collapsed{flex:0 0 auto}
   .graph-section:last-child{border-bottom:none;box-shadow:none}
   .graph-section-header{
-    padding:2px 6px;font-size:13px;color:#000;
+    padding:2px 6px;font-size:13px;color:var(--text);
     flex-shrink:0;background:var(--face);
     border-bottom:1px solid var(--shadow);
     display:flex;align-items:center;gap:2px 4px;flex-wrap:wrap;
@@ -317,7 +345,7 @@
   .fit-sel{
     margin-left:auto;font-family:var(--ui);font-size:10px;
     padding:1px 2px;
-    background:var(--field);border:0;color:#000;
+    background:var(--field);border:0;color:var(--text);
     box-shadow:inset -1px -1px 0 var(--hi),inset 1px 1px 0 var(--shadow),
                inset -2px -2px 0 var(--light),inset 2px 2px 0 var(--dark);
     flex-shrink:0;
@@ -333,21 +361,21 @@
   .mass-box{display:none;align-items:center;gap:2px;font-size:11px;white-space:nowrap;flex-shrink:0}
   .mass-box.on{display:inline-flex}
   .mass-box input{width:56px;font-size:11px;padding:1px 3px}
-  .mass-box.missing input{background:#ffffc0}
+  .mass-box.missing input{background:var(--missing)}
 
   /* Data table / notes tabs */
   .sec-tab{
-    font-size:12px;padding:1px 8px;cursor:pointer;color:#000;
+    font-size:12px;padding:1px 8px;cursor:pointer;color:var(--text);
     border:1px solid transparent;border-bottom:0;margin-bottom:-3px;
   }
   .sec-tab.on{background:var(--face);border-color:var(--hi) var(--shadow) transparent var(--hi);font-weight:700}
-  .note-dot{display:inline-block;width:6px;height:6px;background:#800000;margin-left:3px;vertical-align:middle}
+  .note-dot{display:inline-block;width:6px;height:6px;background:var(--red);margin-left:3px;vertical-align:middle}
   .note-dot[hidden]{display:none}
   #notes-wrap{flex:1;min-height:0;display:flex;flex-direction:column;margin:2px}
   #notes-wrap[hidden]{display:none}
   #notes{
     flex:1;min-height:0;resize:none;width:100%;
-    font-family:var(--ui);font-size:13px;line-height:1.4;padding:6px;color:#000;
+    font-family:var(--ui);font-size:13px;line-height:1.4;padding:6px;color:var(--text);
     background:var(--field);border:0;user-select:text;-webkit-user-select:text;
     box-shadow:inset -1px -1px 0 var(--hi),inset 1px 1px 0 var(--shadow),
                inset -2px -2px 0 var(--light),inset 2px 2px 0 var(--dark);
@@ -364,7 +392,7 @@
   .graph-section.collapsed #table-footer{display:none}
   .student-box{margin-right:auto;display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
   #student-name{
-    font-family:var(--ui);font-size:12px;color:#000;width:140px;padding:3px 5px;
+    font-family:var(--ui);font-size:12px;color:var(--text);width:140px;padding:3px 5px;
     background:var(--field);border:0;user-select:text;-webkit-user-select:text;
     box-shadow:inset -1px -1px 0 var(--hi),inset 1px 1px 0 var(--shadow),
                inset -2px -2px 0 var(--light),inset 2px 2px 0 var(--dark);
@@ -385,12 +413,12 @@
   table{width:100%;border-collapse:collapse;font-size:13px;font-family:var(--fixed)}
   thead th{
     background:var(--face);padding:2px 6px;
-    text-align:right;color:#000;font-weight:700;
+    text-align:right;color:var(--text);font-weight:700;
     position:sticky;top:0;z-index:1;
     border-bottom:1px solid var(--shadow);
   }
   thead th:first-child{text-align:left}
-  tbody td{padding:2px 6px;text-align:right;border-bottom:1px solid var(--light);color:#000}
+  tbody td{padding:2px 6px;text-align:right;border-bottom:1px solid var(--light);color:var(--text)}
   tbody td:first-child{text-align:left}
   tbody tr:hover{background:var(--light)}
   thead th.bnc-h{text-align:center;cursor:help}
@@ -418,14 +446,14 @@
   .dlg .dlgbody p{font-size:13px;line-height:1.4}
   #modal-input{
     font-family:var(--fixed);font-size:14px;width:100%;padding:5px 6px;
-    background:var(--field);border:0;color:#000;
+    background:var(--field);border:0;color:var(--text);
     box-shadow:inset -1px -1px 0 var(--hi),inset 1px 1px 0 var(--shadow),
                inset -2px -2px 0 var(--light),inset 2px 2px 0 var(--dark);
   }
   .modal-buttons{display:flex;gap:6px;justify-content:flex-end}
   .save-opt{display:flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.35;cursor:pointer}
   .save-opt input{margin-top:3px}
-  .save-opt small{color:#404040;font-size:11px}
+  .save-opt small{color:var(--text2);font-size:11px}
   #save-overlay .dlg{max-width:400px}
   #export-overlay .dlg{max-width:440px}
   .exp-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px}
@@ -563,6 +591,7 @@
       <rect x="8" y="6" width="1" height="1" fill="#FF0000"/>
     </svg>
     <span class="t">Video Tracker</span>
+    <button class="tbtn" id="btn-theme" title="Dark / light mode" style="width:auto;padding:0 6px;font-weight:400">&#9790; Dark</button>
     <button class="tbtn" title="Minimize">_</button>
     <button class="tbtn" title="Maximize">&#9633;</button>
     <button class="tbtn" title="Close">&#10005;</button>
@@ -896,9 +925,9 @@
         <label><input type="checkbox" id="exp-px"> Pixel x</label>
         <label><input type="checkbox" id="exp-py"> Pixel y</label>
       </div>
-      <p style="font-size:11px;color:#404040">* needs the object's mass (kg)</p>
+      <p style="font-size:11px;color:var(--text2)">* needs the object's mass (kg)</p>
       <label style="font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="exp-notes"> Add notes at the end</label>
-      <p style="font-size:11px;color:#404040">Only points between In and Out are exported. Time starts at 0 on the In frame.</p>
+      <p style="font-size:11px;color:var(--text2)">Only points between In and Out are exported. Time starts at 0 on the In frame.</p>
       <div class="modal-buttons">
         <button class="b95" onclick="closeExportDialog()">Cancel</button>
         <button class="b95" onclick="doExportCSV()">Export</button>
@@ -3093,6 +3122,8 @@ function fmtC(v) {
 //  GRAPHS
 // ═══════════════════════════════════════════════════════
 const GRAPH_COLORS = ['#800000', '#000080'];
+const GRAPH_COLORS_DARK = ['#ff8a80', '#82b1ff'];
+const isDark = () => document.body.classList.contains('dark');
 
 function drawGraphs() { drawGraph(0); drawGraph(1); }
 
@@ -3118,11 +3149,16 @@ function renderGraph(ctx, W, H, gi, opts) {
     const pad = { t: big ? 46 : 16, r: big ? 24 : 12, b: big ? 46 : 32, l: big ? 80 : 56 };
     const pw  = W - pad.l - pad.r;
     const ph  = H - pad.t - pad.b;
-    const col = GRAPH_COLORS[gi];
+    const dk  = !big && isDark();                       // exported PNGs stay white
+    const col = (dk ? GRAPH_COLORS_DARK : GRAPH_COLORS)[gi];
+    const C = dk ? { bg:'#1a1a1a', ink:'#e8e8e8', muted:'#9a9a9a', grid:'#2c2c2c', axis:'#7a7a7a',
+                     bounce:'rgba(255,255,255,0.35)', box:'rgba(26,26,26,0.92)' }
+                 : { bg:'#FFFFFF', ink:'#000', muted:'#808080', grid:'#E4E4E4', axis:'#808080',
+                     bounce:'rgba(0,0,0,0.35)', box:'rgba(255,255,255,0.92)' };
     const V   = VARS[g.v], Hv = VARS[g.h];
 
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = C.bg;
     ctx.fillRect(0, 0, W, H);
     if (big) {
         ctx.fillStyle = '#000'; ctx.font = `bold ${fs + 3}px sans-serif`;
@@ -3131,7 +3167,7 @@ function renderGraph(ctx, W, H, gi, opts) {
     }
 
     const message = txt => {
-        ctx.fillStyle = '#808080'; ctx.font = `${fs + 1}px sans-serif`;
+        ctx.fillStyle = C.muted; ctx.font = `${fs + 1}px sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(txt, W/2, H/2);
         return [];
@@ -3167,22 +3203,22 @@ function renderGraph(ctx, W, H, gi, opts) {
     // Grid and tick labels at round values
     const xTicks = niceTicks(x0, x1, Math.max(3, Math.floor(pw / (big ? 90 : 60))));
     const vTicks = niceTicks(v0, v1, Math.max(3, Math.floor(ph / (big ? 50 : 35))));
-    ctx.strokeStyle = '#E4E4E4'; ctx.lineWidth = 1;
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
     xTicks.forEach(x => { ctx.beginPath(); ctx.moveTo(tx(x), pad.t); ctx.lineTo(tx(x), pad.t+ph); ctx.stroke(); });
     vTicks.forEach(v => { ctx.beginPath(); ctx.moveTo(pad.l, ty(v)); ctx.lineTo(pad.l+pw, ty(v)); ctx.stroke(); });
 
     // Zero lines
-    ctx.strokeStyle = '#808080'; ctx.setLineDash([3,3]);
+    ctx.strokeStyle = C.axis; ctx.setLineDash([3,3]);
     if (v0 < 0 && v1 > 0) { ctx.beginPath(); ctx.moveTo(pad.l, ty(0)); ctx.lineTo(pad.l+pw, ty(0)); ctx.stroke(); }
     if (g.h !== 't' && x0 < 0 && x1 > 0) { ctx.beginPath(); ctx.moveTo(tx(0), pad.t); ctx.lineTo(tx(0), pad.t+ph); ctx.stroke(); }
     ctx.setLineDash([]);
 
     // Border
-    ctx.strokeStyle = '#808080'; ctx.lineWidth = 1;
+    ctx.strokeStyle = C.axis; ctx.lineWidth = 1;
     ctx.strokeRect(pad.l, pad.t, pw, ph);
 
     // Tick labels
-    ctx.fillStyle = '#000'; ctx.font = `${fs}px sans-serif`;
+    ctx.fillStyle = C.ink; ctx.font = `${fs}px sans-serif`;
     ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
     vTicks.forEach(v => ctx.fillText(fmtTick(v, vTicks), pad.l-4, ty(v)));
     ctx.textBaseline = 'top'; ctx.textAlign = 'center';
@@ -3219,7 +3255,7 @@ function renderGraph(ctx, W, H, gi, opts) {
 
     // Bounces (time graphs): nothing is differentiated across these lines
     if (g.h === 't' && rows.bounceTimes) {
-        ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1; ctx.setLineDash([2,3]);
+        ctx.strokeStyle = C.bounce; ctx.lineWidth = 1; ctx.setLineDash([2,3]);
         rows.bounceTimes.forEach(tb => {
             if (tb < x0 || tb > x1) return;
             ctx.beginPath(); ctx.moveTo(tx(tb), pad.t); ctx.lineTo(tx(tb), pad.t+ph); ctx.stroke();
@@ -3304,7 +3340,7 @@ function renderGraph(ctx, W, H, gi, opts) {
         ctx.font = `${fs + 1}px sans-serif`;
         ctx.textAlign = 'right'; ctx.textBaseline = 'top';
         const tw = Math.min(pw, ctx.measureText(lbl).width + 10);
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillStyle = C.box;
         ctx.fillRect(pad.l + pw - tw, pad.t + 2, tw, fs + 7);
         ctx.fillStyle = col;
         ctx.fillText(lbl, pad.l + pw - 3, pad.t + 5, pw - 6);
@@ -3321,11 +3357,11 @@ function renderGraph(ctx, W, H, gi, opts) {
         if (bx + bw > pad.l + pw) bx = cx - 9 - bw;         // …left of it near the right edge
         if (by < pad.t) by = cy + 9;                        // …below it near the top
         bx = Math.max(pad.l, bx); by = Math.min(pad.t + ph - bh, by);
-        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillStyle = C.box;
         ctx.fillRect(bx, by, bw, bh);
         ctx.strokeStyle = '#ff0000'; ctx.lineWidth = 1;
         ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
-        ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         lines.forEach((l, j) => ctx.fillText(l, bx + 5, by + 4 + j * lh));
     }
     return hits;
@@ -3440,7 +3476,7 @@ function updateDataTable(opts = {}) {
             `<td class="bnc${r.bounce ? ' on' : ''}" onclick="toggleBounce(${i})" ` +
             `title="${r.bounce ? (r.autoBounce && r.pt.bounce !== true ? 'Bounce found automatically' : 'Bounce marked by hand') + ' — click to remove' : 'Click to mark a bounce here'}">${r.bounce ? '↯' : '·'}</td>` +
             `<td style="text-align:center;padding:0 4px"><span class="del-pt" onclick="removePoint(${i})" ` +
-            `style="cursor:pointer;color:#800000;font-size:13px;line-height:1" title="Remove point">×</span></td>`;
+            `style="cursor:pointer;color:var(--red);font-size:13px;line-height:1" title="Remove point">×</span></td>`;
         if (r.pt === opts.reveal) revealTr = tr;
         tbody.appendChild(tr);
     });
@@ -3508,4 +3544,21 @@ function fmtTick(v, ticks) {
 if (TOUCH) document.getElementById('cal-hint').textContent = 'Tap 2 points on video';
 renderObjectsBar(); updateTrackButtons(); syncGraphControls();
 refreshData(); updateScrubber();
+
+// ── Dark / light mode ─────────────────────────────────────────────
+(function(){
+    const btn = document.getElementById('btn-theme');
+    const apply = dark => {
+        document.body.classList.toggle('dark', dark);
+        btn.innerHTML = dark ? '&#9728; Light' : '&#9790; Dark';
+        drawGraphs();
+    };
+    let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
+    apply(saved === 'dark');
+    btn.addEventListener('click', () => {
+        const dark = !isDark();
+        try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+        apply(dark);
+    });
+})();
 </script>

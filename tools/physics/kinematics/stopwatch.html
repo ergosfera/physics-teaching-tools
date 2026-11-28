@@ -6,11 +6,29 @@
   <title>Interval Stopwatch</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⏱️</text></svg>">
   <style>
+    :root {
+      --bg:#0d1117; --surface:#161b22; --raised:#21262d; --border:#30363d;
+      --text:#e6edf3; --muted:#8b949e; --faint:#484f58;
+      --accent:#58a6ff; --accent2:#1f6feb; --green:#3fb950;
+    }
+    body.light {
+      --bg:#f6f8fa; --surface:#ffffff; --raised:#eaeef2; --border:#d0d7de;
+      --text:#1f2328; --muted:#59636e; --faint:#8c959f;
+      --accent:#0969da; --accent2:#0969da; --green:#1a7f37;
+    }
+    #theme-toggle {
+      position: fixed; bottom: 10px; right: 10px; z-index: 50;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 12px; cursor: pointer;
+      font-size: 0.8rem; font-weight: 600; color: var(--muted); user-select: none;
+    }
+    #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      background: #0d1117;
-      color: #e6edf3;
+      background: var(--bg);
+      color: var(--text);
       font-family: 'Segoe UI', system-ui, sans-serif;
       height: 100vh;
       display: flex;
@@ -31,7 +49,7 @@
       padding: 18px 32px 10px;
       flex-wrap: wrap;
     }
-    #top-bar label { font-size: 1.1rem; color: #8b949e; white-space: nowrap; }
+    #top-bar label { font-size: 1.1rem; color: var(--muted); white-space: nowrap; }
 
     #interval-input {
       width: 90px;
@@ -39,14 +57,14 @@
       font-size: 1.3rem;
       font-weight: 700;
       text-align: center;
-      background: #161b22;
-      border: 2px solid #30363d;
+      background: var(--surface);
+      border: 2px solid var(--border);
       border-radius: 10px;
-      color: #58a6ff;
+      color: var(--accent);
       outline: none;
       transition: border-color .2s;
     }
-    #interval-input:focus { border-color: #58a6ff; }
+    #interval-input:focus { border-color: var(--accent); }
 
     /* ── CLOCK ── */
     #clock-wrap {
@@ -61,25 +79,25 @@
       font-weight: 800;
       letter-spacing: 0.04em;
       font-variant-numeric: tabular-nums;
-      color: #e6edf3;
+      color: var(--text);
       line-height: 1;
       text-shadow: 0 0 40px rgba(88,166,255,.25);
       transition: color .1s;
     }
-    #clock.flash { color: #58a6ff; }
+    #clock.flash { color: var(--accent); }
 
     #next-pip {
       margin-top: 6px;
       font-size: 1.15rem;
-      color: #8b949e;
+      color: var(--muted);
       min-height: 1.6rem;
     }
-    #next-pip span { color: #58a6ff; font-weight: 700; }
+    #next-pip span { color: var(--accent); font-weight: 700; }
 
     #progress-track {
       width: min(700px, 90vw);
       height: 8px;
-      background: #21262d;
+      background: var(--raised);
       border-radius: 99px;
       margin-top: 10px;
       overflow: hidden;
@@ -87,7 +105,7 @@
     #progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #1f6feb, #58a6ff);
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
       border-radius: 99px;
       transition: width .05s linear;
     }
@@ -118,16 +136,16 @@
     #btn-stop   { background: #da3633; color: #fff; display: none; }
     #btn-stop:hover  { filter: brightness(1.15); }
 
-    #btn-reset  { background: #21262d; color: #e6edf3; border: 2px solid #30363d; }
-    #btn-reset:hover { border-color: #58a6ff; }
+    #btn-reset  { background: var(--raised); color: var(--text); border: 2px solid var(--border); }
+    #btn-reset:hover { border-color: var(--accent); }
 
     #btn-export {
-      background: #21262d;
-      color: #3fb950;
-      border: 2px solid #3fb950;
+      background: var(--raised);
+      color: var(--green);
+      border: 2px solid var(--green);
       display: none;
     }
-    #btn-export:hover { background: #3fb950; color: #0d1117; }
+    #btn-export:hover { background: var(--green); color: var(--bg); }
 
     /* ── PIPS LOG ── */
     #pips-section {
@@ -135,23 +153,23 @@
       flex: 1;
       overflow-y: auto;
       border-radius: 14px;
-      background: #161b22;
-      border: 1px solid #21262d;
+      background: var(--surface);
+      border: 1px solid var(--raised);
     }
     #pips-section::-webkit-scrollbar { width: 6px; }
     #pips-section::-webkit-scrollbar-track { background: transparent; }
-    #pips-section::-webkit-scrollbar-thumb { background: #30363d; border-radius: 99px; }
+    #pips-section::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 
     table { width: 100%; border-collapse: collapse; font-size: 1.05rem; }
 
-    thead tr { background: #21262d; position: sticky; top: 0; z-index: 1; }
+    thead tr { background: var(--raised); position: sticky; top: 0; z-index: 1; }
 
     th, td { padding: 10px 20px; text-align: left; }
-    th { color: #8b949e; font-weight: 600; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; }
+    th { color: var(--muted); font-weight: 600; font-size: .95rem; letter-spacing: .04em; text-transform: uppercase; }
 
-    tbody tr { border-top: 1px solid #21262d; }
+    tbody tr { border-top: 1px solid var(--raised); }
 
-    .pip-num  { color: #58a6ff; font-weight: 800; font-size: 1.2rem; width: 90px; }
+    .pip-num  { color: var(--accent); font-weight: 800; font-size: 1.2rem; width: 90px; }
     .pip-time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 1.1rem; width: 110px; }
     .pip-laps { width: 100%; }
 
@@ -161,17 +179,17 @@
       font-size: 1.1rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      background: #0d1117;
-      border: 2px solid #30363d;
+      background: var(--bg);
+      border: 2px solid var(--border);
       border-radius: 8px;
-      color: #e6edf3;
+      color: var(--text);
       outline: none;
       transition: border-color .2s, background .2s;
       user-select: text;
       -webkit-user-select: text;
     }
-    .laps-input:focus { border-color: #58a6ff; background: #161b22; }
-    .laps-input::placeholder { color: #484f58; font-weight: 400; }
+    .laps-input:focus { border-color: var(--accent); background: var(--surface); }
+    .laps-input::placeholder { color: var(--faint); font-weight: 400; }
 
     @keyframes flash-row {
       0%   { background: rgba(88,166,255,.3); }
@@ -179,7 +197,7 @@
     }
     .new-pip { animation: flash-row .9s ease-out forwards; }
 
-    #empty-msg { text-align: center; color: #484f58; padding: 30px; font-size: 1rem; }
+    #empty-msg { text-align: center; color: var(--faint); padding: 30px; font-size: 1rem; }
   </style>
 </head>
 <body>
@@ -436,6 +454,22 @@
   intervalIn.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !running) doStart();
   });
+</script>
+<button id="theme-toggle" title="Dark / light mode"></button>
+<script>
+// Dark / light mode (shared "theme" setting). The stopwatch was designed dark,
+// so it stays dark unless light was chosen.
+(function(){
+  const btn = document.getElementById('theme-toggle');
+  const apply = light => { document.body.classList.toggle('light', light); btn.textContent = light ? '🌙' : '☀'; };
+  let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
+  apply(saved === 'light');
+  btn.addEventListener('click', () => {
+    const light = !document.body.classList.contains('light');
+    try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+    apply(light);
+  });
+})();
 </script>
 </body>
 </html>

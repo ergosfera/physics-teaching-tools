@@ -652,6 +652,36 @@
             color: #00ffff;
             border-color: #00ffff;
         }
+
+        /* ── Light mode: the panels go light; outer space (top left) stays black ── */
+        body.light .main-container, body.light .left-zone, body.light .lower-left { background: #dfe6ee; }
+        body.light .upper-left { border-color: #0b6bcb; }
+        body.light .lower-left-sub, body.light .right-zone { background: #ffffff; border-color: #0b6bcb; color: #0b6bcb; }
+        body.light .obs-name, body.light .obs-data-val, body.light .slider-value,
+        body.light .info-title, body.light .info-term, body.light .section-label { color: #0a6f7d; }
+        body.light .obs-name { border-bottom-color: #0b6bcb33; }
+        body.light .obs-data, body.light .obs-z-full { color: #0b6bcbcc; }
+        body.light .obs-z-full { border-top-color: #0b6bcb33; }
+        body.light .obs-data-label { color: #0b6bcb99; border-right-color: #0b6bcb33; }
+        body.light .info-text { color: #0b6bcbdd; }
+        body.light .scale-mark-freq, body.light .marker { color: #0b6bcb; }
+        body.light .info-section, body.light .section-divider, body.light .btn-section { border-color: #0b6bcb33; }
+        body.light .shift-sign { background: #f1f4f8; border-color: #d5dde6; color: #b3bdc9; }
+        body.light .shift-sign.on-red  { background: #ffe9e3; border-color: #e0401a; color: #c42d0a; text-shadow: none; box-shadow: 0 0 0 1px #e0401a33; }
+        body.light .shift-sign.on-none { background: #fff9cc; border-color: #c9a800; color: #8a6d00; text-shadow: none; box-shadow: 0 0 0 1px #c9a80033; }
+        body.light .shift-sign.on-blue { background: #e3f0ff; border-color: #0b6bcb; color: #0b6bcb; text-shadow: none; box-shadow: 0 0 0 1px #0b6bcb33; }
+        body.light .ctrl-btn { border-color: #0b6bcb; color: #0b6bcb; }
+        body.light .ctrl-btn:hover, body.light .ctrl-btn.active { background: #0b6bcb18; color: #0a6f7d; border-color: #0a6f7d; }
+        body.light input[type="range"] { background: #0b6bcb; }
+
+        #theme-toggle {
+            position: fixed; top: 10px; left: 10px; z-index: 50;   /* bottom right would cover Reset */
+            background: #000; border: 1px solid #0099ff; color: #0099ff;
+            border-radius: 20px; padding: 5px 12px; cursor: pointer;
+            font-size: 0.8rem; font-weight: 600; user-select: none;
+        }
+        #theme-toggle:hover { color: #00ffff; border-color: #00ffff; }
+        body.light #theme-toggle { background: #fff; border-color: #0b6bcb; color: #0b6bcb; }
     </style>
 </head>
 <body>
@@ -1299,5 +1329,20 @@
             }
         });
     </script>
+<button id="theme-toggle" title="Dark / light mode"></button>
+<script>
+// Dark / light mode (shared "theme" setting). Designed dark, so it stays dark unless light was chosen.
+(function(){
+    const btn = document.getElementById('theme-toggle');
+    const apply = light => { document.body.classList.toggle('light', light); btn.textContent = light ? '🌙' : '☀'; };
+    let saved = null; try { saved = localStorage.getItem('theme'); } catch (e) {}
+    apply(saved === 'light');
+    btn.addEventListener('click', () => {
+        const light = !document.body.classList.contains('light');
+        try { localStorage.setItem('theme', light ? 'light' : 'dark'); } catch (e) {}
+        apply(light);
+    });
+})();
+</script>
 </body>
 </html>
