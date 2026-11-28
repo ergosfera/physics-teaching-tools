@@ -386,6 +386,7 @@
 <script src="practice_sets.js"></script>
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
 <script>
 // ── Which practice set: from the link (?set=1.7) ────────────
 const params = new URLSearchParams(location.search);
@@ -573,7 +574,7 @@ document.querySelectorAll('.chk[data-q]').forEach(renderQ);
 // ── Submit ──────────────────────────────────────────────────
 function payload() {
   const { unlocked, sent, guideSeen, ...data } = S;
-  return { ...data, submittedAt: new Date().toISOString(), client: 'practice_lab/1' };
+  return labHistory.seal({ ...data, submittedAt: new Date().toISOString(), client: 'practice_lab/1' });
 }
 function refreshSummary() {
   const names = ['Who are you', 'Questions 1 to 5', 'Questions 6 to 10', 'Explain and reflect'];
@@ -705,6 +706,7 @@ document.getElementById('arch-list').addEventListener('click', e => {
 renderArchive();
 
 refresh();
+labHistory.init({ state: () => S, save });
 labPrivacy.init({ api: API, live: false });
 labClosing.watch(API, LAB_ID, S.session);
 </script>

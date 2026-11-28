@@ -681,6 +681,7 @@
 
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
 <script src="capacitance_common.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
@@ -1072,12 +1073,12 @@ function refreshConclusion(a) {
 function payload() {
   const { unlocked, sent, guideSeen, ...data } = S;
   const a = A();
-  return {
+  return labHistory.seal({
     ...data, area_m2: a.A, t_m: a.t, C0_pF: a.C0,
     sep_fit: a.sepFit, eps_sep_pF_m: a.epsSep, area_fit: a.areaFit, eps_area_pF_m: a.epsArea,
     kappas: a.mats.filter(m => isFinite(m.kappa)).map(m => ({ mat: m.mat, name: m.name, kappa: m.kappa })),
     submittedAt: new Date().toISOString(), client: 'capacitance_lab/1',
-  };
+  });
 }
 function refreshSummary() {
   const names = ['Team and plates', 'Prediction', 'Plates, paper and leads', 'Separation', 'Area', 'Materials', 'Model test', 'Conclusion'];
@@ -1217,6 +1218,7 @@ renderArchive();
 
 sepT.render(); areaT.render(); matT.render();
 refresh();
+labHistory.init({ state: () => S, save });
 labPrivacy.init({ api: API, live: false });
 labClosing.watch(API, LAB_ID, S.session);
 </script>

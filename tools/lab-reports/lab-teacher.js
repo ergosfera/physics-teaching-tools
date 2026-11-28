@@ -95,6 +95,162 @@ function download(name, text, type) {
 }
 const $ = id => document.getElementById(id);
 
+// ── How each report was written (S.process, recorded by lab-history.js on the student pages) ──
+// Hints for the teacher, never proof and never on the projector: who pasted most of the answers,
+// the same computer or the same pasted text in reports of different groups, a computer in another
+// time zone, a downloaded file edited by hand. SEAL_SALT and phash() must match lab-history.js.
+const SEAL_SALT = 'lab-reports/seal/1';
+const SEAL_SKIP = ['seal', 'receivedAt', 'computed', 'teacherKey'];
+const SCHOOL_HOURS = [6, 18];   // device clock: work outside these hours is "after school"
+const LATE_HOURS = [22, 5];     // from 22:00 to 5:00: "late at night"
+function phash(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0, ch; i < str.length; i++) {
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+const SEALED = new WeakMap();   // report → true (intact), false (edited by hand), null (no seal)
+function sealState(s) {
+  if (!s.seal) return null;
+  const rest = {};
+  Object.keys(s).forEach(k => { if (!SEAL_SKIP.includes(k)) rest[k] = s[k]; });
+  return s.seal === 'v1.' + phash(SEAL_SALT + JSON.stringify(rest));
+}
+const TEACHER_TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
+function hourIn(iso, tz) {
+  try { return +new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: tz || undefined }).format(new Date(iso)); }
+  catch (e) { return new Date(iso).getHours(); }
+}
+const outsideSchool = (iso, tz) => { const h = hourIn(iso, tz); return h < SCHOOL_HOURS[0] || h >= SCHOOL_HOURS[1]; };
+const lateNight = (iso, tz) => { const h = hourIn(iso, tz); return h >= LATE_HOURS[0] || h < LATE_HOURS[1]; };
+const minutes = sec => sec < 60 ? '<1 min' : sec < 5400 ? Math.round(sec / 60) + ' min' : (sec / 3600).toFixed(1) + ' h';
+const shortTime = iso => iso ? new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const OUTSIDE = p => !['self', 'page', 'short'].includes(p.src);
+
+// One report on its own: totals per device, pasted share of the written answers, active time
+function processOf(s) {
+  const P = s.process;
+  if (!P || P.v !== 1) return null;
+  const fields = P.fields || {}, sessions = P.sessions || [], devices = P.devices || [], pastes = P.pastes || [];
+  const isTextField = k => fields[k]?.kind === 'text';
+  const typed = Object.values(fields).filter(f => f.kind === 'text').reduce((a, f) => a + (f.typed || 0), 0);
+  const outside = pastes.filter(p => OUTSIDE(p) && isTextField(p.f));
+  const pastedOut = outside.reduce((a, p) => a + (p.n || 0), 0);
+  const chars = devices.map(() => 0), act = devices.map(() => 0);
+  sessions.forEach(x => { if (x.d in chars) { chars[x.d] += (x.typed || 0) + (x.pasted || 0); act[x.d] += x.active || 0; } });
+  const main = chars.length ? chars.indexOf(Math.max(...chars)) : -1;
+  const active = sessions.reduce((a, x) => a + (x.active || 0), 0);
+  const tzOf = x => devices[x.d]?.tz;
+  const late = sessions.filter(x => lateNight(x.start, tzOf(x))).reduce((a, x) => a + (x.active || 0), 0);
+  // Work per device outside school hours (for the shared-computer check)
+  const afterSchool = devices.map((d, i) => {
+    const mine = sessions.filter(x => x.d === i), tot = mine.reduce((a, x) => a + (x.active || 0) + 1, 0);
+    return tot ? mine.filter(x => outsideSchool(x.start, d.tz)).reduce((a, x) => a + (x.active || 0) + 1, 0) / tot > 0.5 : false;
+  });
+  return {
+    P, typed, outside, pastedOut, pct: pastedOut / Math.max(1, typed + pastedOut), active, chars, act, main, afterSchool,
+    lateShare: active ? late / active : 0,
+    first: sessions[0]?.start, last: sessions[sessions.length - 1]?.end,
+  };
+}
+
+// Every group: its own record, then what it shares with the other reports of this lab (any session)
+function buildProcess() {
+  const all = new Map();   // latest version of every report of this lab, whatever session is shown
+  [...RAW.values()].forEach(s => {
+    const key = s.id ? 'id|' + s.id : whoKey(s), cur = all.get(key);
+    if (!cur || String(s.submittedAt) > String(cur.submittedAt)) all.set(key, s);
+  });
+  const reports = [...all.values()].map(s => ({ s, pr: processOf(s) })).filter(r => r.pr);
+  const byDevice = new Map(), byPaste = new Map();
+  reports.forEach(r => {
+    r.pr.P.devices.forEach((d, i) => { if (r.pr.chars[i] > 0) (byDevice.get(d.id) || byDevice.set(d.id, []).get(d.id)).push({ ...r, i }); });
+    r.pr.outside.forEach(p => { if (p.h) { const l = byPaste.get(p.h) || byPaste.set(p.h, []).get(p.h); if (!l.some(x => x.s === r.s)) l.push(r); } });
+  });
+  const otherName = s => (solo(s) && !String(s.group || '').trim() ? initials(s.students?.[0]) : 'Group ' + (s.group || '?') + (solo(s) ? ' · ' + initials(s.students?.[0]) : ''))
+    + (norm(s.session) !== norm(CFG.session) || !CFG.session ? ` (${s.session || '—'})` : '');
+  const sameGroup = (a, b) => a === b || (a.id && a.id === b.id) || whoKey(a) === whoKey(b);
+
+  GROUPS.forEach(G => {
+    const pr = G.pr = processOf(G.s);
+    const sealed = SEALED.has(G.s) ? SEALED.get(G.s) : sealState(G.s);
+    const flags = G.pflags = [];
+    if (sealed === false) flags.push(['File edited by hand', 'red', 'The seal of this report does not match its content: someone changed the downloaded file.']);
+    if (!pr) return;
+    G.shared = pr.P.devices.map((d, i) => (byDevice.get(d.id) || []).filter(o => !sameGroup(o.s, G.s))
+      .map(o => ({ name: otherName(o.s), s: o.s, late: o.pr.afterSchool[o.i] && pr.afterSchool[i], main: o.i === o.pr.main && i === pr.main })));
+    G.pasteTwins = new Map(pr.outside.filter(p => p.h).map(p => [p.h, (byPaste.get(p.h) || []).filter(o => !sameGroup(o.s, G.s)).map(o => otherName(o.s))]));
+
+    const pc = Math.round(pr.pct * 100);
+    if (pr.pct >= 0.5 && pr.pastedOut >= 300) flags.push([`${pc}% of the answers pasted`, 'red', `${pr.pastedOut} characters pasted from outside the page, ${pr.typed} typed.`]);
+    else if (pr.pct >= 0.25 && pr.pastedOut >= 150) flags.push([`${pc}% of the answers pasted`, '', `${pr.pastedOut} characters pasted from outside the page, ${pr.typed} typed.`]);
+    const twins = [...new Set([...G.pasteTwins.values()].flat())];
+    if (twins.length) flags.push([`Same pasted text as ${twins.join(', ')}`, 'red', 'Identical text, pasted from outside the page, appears in these reports too.']);
+    const shared = G.shared.flat(), names = [...new Set(shared.map(o => o.name))];
+    if (names.length) {
+      const strong = shared.some(o => o.late && o.main);
+      flags.push([`Same computer as ${names.join(', ')}`, strong ? 'red' : '',
+        strong ? 'The same computer wrote most of these reports, outside school hours.'
+          : 'The same computer worked on these reports. In class this can be a shared school computer.']);
+    }
+    const foreign = [...new Set(pr.P.devices.filter((d, i) => pr.chars[i] > 0 && d.tz && TEACHER_TZ && d.tz !== TEACHER_TZ).map(d => d.tz))];
+    if (foreign.length) flags.push([`Computer in another time zone: ${foreign.join(', ')}`, 'red', `Your computer is set to ${TEACHER_TZ}.`]);
+    if (pr.lateShare >= 0.5 && pr.active >= 300) flags.push(['Mostly written late at night', '', `Between ${LATE_HOURS[0]}:00 and ${LATE_HOURS[1]}:00 on the computer's clock.`]);
+    const written = pr.typed + pr.pastedOut;
+    if (written >= 600 && pr.active < 600) flags.push([`${written} characters in ${minutes(pr.active)} of work`, '', 'Very little active time for this much text.']);
+  });
+}
+const pflagsHtml = G => (G.pflags || []).map(([t, c, tip]) => `<span class="flag ${c}" style="white-space:normal" title="${esc(tip || '')}">${esc(t)}</span>`).join('');
+const processCell = G => G.pflags?.length ? pflagsHtml(G) : G.pr ? '<span class="muted" title="A process record came with this report and shows nothing unusual">✓</span>' : '<span class="muted" title="No process record: sent from an older version of the page">—</span>';
+
+// The "How this report was written" part of the group dialog
+function processHtml(G) {
+  const head = '<h3 style="margin-top:6px">🕵️ How this report was written <span class="muted" style="font-weight:400;font-size:.8rem">· only on your screen, never on the projector</span></h3>';
+  const sealed = SEALED.has(G.s) ? SEALED.get(G.s) : sealState(G.s);
+  if (!G.pr) return `<div class="card">${head}<p class="muted">${sealed === false ? pflagsHtml(G) + ' ' : ''}No process record came with this report: it was sent from an older version of the page, or it is a demo report.</p></div>`;
+  const pr = G.pr, P = pr.P;
+  const field = k => esc(String(k).replace(/\./g, ' › '));
+  const src = p => p.how === 'insert' ? 'inserted at once (not a normal paste)' : p.src === 'self' ? 'from this report' : p.src === 'page' ? 'from the lab page' : p.src === 'short' ? 'short' : 'from outside the page';
+  const devName = i => { const d = P.devices[i]; return d ? `#${i + 1} ${esc(d.os)} · ${esc(d.br)}` : '?'; };
+  const tzNote = tz => tz && TEACHER_TZ && tz !== TEACHER_TZ ? ` <span class="flag red">${esc(tz)}</span>` : '';
+  const fields = Object.entries(P.fields || {}).sort((a, b) => (a[1].kind === b[1].kind ? 0 : a[1].kind === 'text' ? -1 : 1) || String(a[1].first).localeCompare(String(b[1].first)));
+  return `<div class="card" style="display:grid;gap:14px">${head}
+    <p class="note" style="margin:0">These are hints, not proof. If something looks wrong, ask the students to explain their answers or redo a calculation in class.</p>
+    ${G.pflags.length ? `<div>${pflagsHtml(G)}</div>` : '<div class="muted">Nothing unusual.</div>'}
+    <div class="tiles">
+      <div class="tile"><div class="k">Active work</div><div class="v">${minutes(pr.active)}</div><div class="s">${P.sessions.length} session${P.sessions.length === 1 ? '' : 's'}</div></div>
+      <div class="tile"><div class="k">First → last edit</div><div class="v" style="font-size:1rem">${shortTime(pr.first)}</div><div class="s">→ ${shortTime(pr.last)}</div></div>
+      <div class="tile"><div class="k">Written answers</div><div class="v">${Math.round(pr.pct * 100)}<small>% pasted</small></div><div class="s">${pr.typed} typed · ${pr.pastedOut} pasted from outside</div></div>
+      <div class="tile"><div class="k">Computers</div><div class="v">${P.devices.length}</div><div class="s">${sealed === true ? 'seal intact ✓' : sealed === false ? '⚠ seal broken: file edited' : 'no seal'}</div></div>
+    </div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Computer</th><th>Screen</th><th>Time zone · language</th><th>Code</th><th>Work</th><th>Also used for</th></tr></thead><tbody>
+      ${P.devices.map((d, i) => `<tr><td><b>${devName(i)}</b>${i === pr.main ? ' <span class="muted">(most of the work)</span>' : ''}</td><td>${esc(d.scr)}</td>
+        <td>${esc(d.tz || '—')}${tzNote(d.tz)} · ${esc(d.lang || '—')}</td><td class="mono">${esc(d.id)}</td>
+        <td>${minutes(pr.act[i])} · ${pr.chars[i]} chars</td>
+        <td>${(G.shared[i] || []).length ? G.shared[i].map(o => `<span class="flag ${o.late && o.main ? 'red' : ''}">${esc(o.name)}</span>`).join('') : '<span class="muted">no other report</span>'}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Session</th><th>Until</th><th>Computer</th><th>Active</th><th>Typed</th><th>Pasted</th></tr></thead><tbody>
+      ${P.sessions.map(x => `<tr><td>${shortTime(x.start)}${outsideSchool(x.start, P.devices[x.d]?.tz) ? ' <span class="muted" title="Outside school hours on the computer\'s clock">🌙</span>' : ''}</td>
+        <td>${new Date(x.end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td><td>${devName(x.d)}</td>
+        <td>${minutes(x.active)}</td><td>${x.typed}</td><td>${x.pasted}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Answer box</th><th>Typed</th><th>Pasted</th><th>Deleted</th><th>Edits</th><th>First edit</th><th>Last edit</th></tr></thead><tbody>
+      ${fields.map(([k, f]) => `<tr><td>${f.kind === 'text' ? '📝 ' : ''}${field(k)}</td><td>${f.typed}</td><td>${f.pasted ? `<b>${f.pasted}</b>` : 0}</td><td>${f.deleted}</td><td>${f.edits}</td>
+        <td>${shortTime(f.first)}</td><td>${shortTime(f.last)}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${P.pastes.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Pasted</th><th>Into</th><th>Chars</th><th>From</th><th>Starts with</th><th>Same text in</th></tr></thead><tbody>
+      ${P.pastes.map(p => { const tw = (p.h && G.pasteTwins.get(p.h)) || []; return `<tr><td>${shortTime(p.t)}</td><td>${field(p.f)}</td><td>${p.n}</td><td>${src(p)}</td>
+        <td style="max-width:340px"><span class="muted">“</span>${esc(p.txt)}${p.n > 120 ? '…' : ''}<span class="muted">”</span></td>
+        <td>${tw.length ? tw.map(n => `<span class="flag red">${esc(n)}</span>`).join('') : ''}</td></tr>`; }).join('')}
+    </tbody></table></div>` : '<p class="muted">Nothing was pasted.</p>'}
+  </div>`;
+}
+
 // ── Page skeleton ───────────────────────────────────────────
 function buildPage() {
   const board = LAB.board === 'math' ? { href: '../math_teacher.html', back: 'All math activities', name: 'Math Activities' }
@@ -238,6 +394,7 @@ function buildGroups() {
     if (n > 1) G.checks.unshift([`${n} reports with this ${solo(G.s) ? 'name' : 'group number'}`, '']);
   });
   HIDDEN = new Set([...RAW.values()].filter(s => sess && norm(s.session) !== sess).map(s => s.id || whoKey(s))).size;
+  buildProcess();
 }
 
 // ── Consolidated page ───────────────────────────────────────
@@ -267,13 +424,17 @@ function render() {
 function renderResults() {
   $('hidden-note').hidden = !HIDDEN;
   $('hidden-note').textContent = `${HIDDEN} more report${HIDDEN === 1 ? ' is' : 's are'} in other sessions. Clear the Session box at the top to see every report.`;
-  $('results').innerHTML = `<thead><tr>
-      <th>Group</th>${CFG.names ? '<th>Students</th>' : ''}${LAB.resultsHead}<th>Data checks</th>
+  $('results').innerHTML = resultsHtml(true);
+}
+// The results table; the projector gets it without the Process column
+function resultsHtml(withProcess) {
+  return `<thead><tr>
+      <th>Group</th>${CFG.names ? '<th>Students</th>' : ''}${LAB.resultsHead}<th>Data checks</th>${withProcess ? '<th title="How the report was written: only on your screen">Process</th>' : ''}
     </tr></thead><tbody>` + GROUPS.map((G, i) => `<tr class="click" data-i="${i}">
         <td><span class="dot" style="background:${G.color}"></span><b>${esc(label(G))}</b>${G.versions > 1 ? ` <span class="muted" title="Sent ${G.versions} times; showing the latest">×${G.versions}</span>` : ''}</td>
         ${CFG.names ? `<td>${esc(who(G))}</td>` : ''}
         ${LAB.resultsRow(G)}
-        <td>${flagsHtml(G)}</td></tr>`).join('') + '</tbody>';
+        <td>${flagsHtml(G)}</td>${withProcess ? `<td>${processCell(G)}</td>` : ''}</tr>`).join('') + '</tbody>';
 }
 
 function renderQuestions() {
@@ -315,7 +476,7 @@ function buildSlides() {
     <div class="sub">${CFG.session ? 'Session ' + esc(CFG.session) + ' · ' : ''}${GROUPS.length} group report${GROUPS.length === 1 ? '' : 's'}${LAB.titleExtra ? esc(LAB.titleExtra()) : ''}</div>
     <div class="sub">${esc(LAB.tagline)}</div>` },
     ...LAB.slides(on),
-    { html: `<h2>Results by group</h2><div class="table-wrap"><table class="t">${$('results').innerHTML}</table></div>` }];
+    { html: `<h2>Results by group</h2><div class="table-wrap"><table class="t">${resultsHtml(false)}</table></div>` }];
   LAB.questions.forEach((q, qi) => {
     const cards = GROUPS.map((G, i) => answerCard(q, G, i)).filter(Boolean);
     const chart = questionChart(q);
@@ -367,7 +528,7 @@ function openDetail(i) {
   DLG_I = (i + GROUPS.length) % GROUPS.length;
   const G = GROUPS[DLG_I];
   $('dlg-title').innerHTML = `<span class="dot" style="background:${G.color}"></span>${esc(label(G))}${CFG.names ? ' · ' + esc(who(G)) : ''}`;
-  $('dlg-body').innerHTML = LAB.detail(G);
+  $('dlg-body').innerHTML = LAB.detail(G) + processHtml(G);
   if (LAB.drawDetail) LAB.drawDetail(G);
   if (!$('dlg').open) $('dlg').showModal();
 }
@@ -404,7 +565,7 @@ async function load() {
   renderClosing();
   render();
 }
-function addRaw(s) { if (s && s.lab === LAB.id) RAW.set(rawKey(s), s); }
+function addRaw(s) { if (s && s.lab === LAB.id) { SEALED.set(s, sealState(s)); RAW.set(rawKey(s), s); } }
 function cacheRaw() { try { localStorage.setItem('labdash_cache_' + LAB.id, JSON.stringify([...RAW.values()])); } catch (e) {} }
 function saveCfg() { try { localStorage.setItem('labdash_' + LAB.id, JSON.stringify(CFG)); } catch (e) {} }
 
@@ -525,14 +686,14 @@ function exportJson() {
   buildGroups();
   const out = {
     lab: LAB.id, session: CFG.session || 'all', exportedAt: new Date().toISOString(),
-    reports: GROUPS.map(G => ({ ...G.s, computed: { ...LAB.computed(G), data_checks: G.checks.map(c => c[0]) } })),
+    reports: GROUPS.map(G => ({ ...G.s, computed: { ...LAB.computed(G), data_checks: G.checks.map(c => c[0]), process_flags: (G.pflags || []).map(c => c[0]) } })),
   };
   download(`${LAB.id}_reports${tag()}.json`, JSON.stringify(out, null, 2), 'application/json');
 }
 function exportCsv() {
   buildGroups();
-  const rows = GROUPS.flatMap(G => LAB.csv.rows(G).map(r => [...r, G.checks.map(x => x[0]).join('; ')]));
-  const csv = [[...LAB.csv.head, 'data_checks'], ...rows].map(r => r.map(v => {
+  const rows = GROUPS.flatMap(G => LAB.csv.rows(G).map(r => [...r, G.checks.map(x => x[0]).join('; '), (G.pflags || []).map(x => x[0]).join('; ')]));
+  const csv = [[...LAB.csv.head, 'data_checks', 'process_flags'], ...rows].map(r => r.map(v => {
     const t = typeof v === 'number' ? (isFinite(v) ? String(+v.toPrecision(6)) : '') : String(v ?? '');
     return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
   }).join(',')).join('\n');

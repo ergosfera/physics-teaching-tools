@@ -7,6 +7,8 @@
 const labPrivacy = {
   init({ api = '', live = false } = {}) {
     const intro = document.querySelector('main .intro');
+    // lab-history.js (the labs, not the class activities) also records how the report was written
+    const process = typeof labHistory !== 'undefined' && labHistory.on;
     const where = !api
       ? 'This link is not connected to your teacher, so your work <b>stays on this computer</b> unless you download it and hand in the file.'
       : live
@@ -15,7 +17,7 @@ const labPrivacy = {
     const note = document.createElement('div');
     note.className = 'note';
     note.style.marginBottom = '20px';
-    note.innerHTML = `🛡️ <b>Your data.</b> ${where} Nothing goes to anyone else. <a href="#" data-privacy style="color:var(--accent);font-weight:600">What exactly is saved and sent?</a>`;
+    note.innerHTML = `🛡️ <b>Your data.</b> ${where}${process ? ' Your teacher also sees <b>how</b> the report was written: when, on what kind of computer, and what was typed or pasted.' : ''} Nothing goes to anyone else. <a href="#" data-privacy style="color:var(--accent);font-weight:600">What exactly is saved and sent?</a>`;
     if (intro) intro.after(note); else document.querySelector('main').prepend(note);
 
     const status = document.getElementById('send-status');
@@ -34,7 +36,17 @@ const labPrivacy = {
         <section>
           <h3>What is saved</h3>
           <p>Only what you type or choose on this page: your names, group and session, your answers and measurements, any pictures you add when a step asks for them, and the time. Nothing else: no email, no account, no password, no location.</p>
-        </section>
+        </section>${process ? `
+        <section>
+          <h3>How the report was written</h3>
+          <p>With your report goes a short record of how it was made, so your teacher can see that it is your own work:</p>
+          <ul>
+            <li><b>When</b> you worked on it and for how long.</li>
+            <li>For each answer, how much was <b>typed</b> and how much was <b>pasted</b>, and the first words of anything pasted.</li>
+            <li><b>The kind of computer</b>: system and browser, screen size, time zone and language, and a random code this browser keeps so the same computer can be recognized. Not your name, account, address or location.</li>
+          </ul>
+          <p>A downloaded file also carries a seal: if the file is changed by hand, your teacher's page notices.</p>
+        </section>` : ''}
         <section>
           <h3>Where it goes</h3>
           <ol>

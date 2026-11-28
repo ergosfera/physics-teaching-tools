@@ -565,6 +565,7 @@
 
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'centripetal';
@@ -912,8 +913,8 @@ function refreshFinal() {
 function payload() {
   const { unlocked, guideSeen, ...data } = S;
   const ts = trials().map(x => ({ ...x, mv2_over_r: mKg() * x.v * x.v / x.r }));
-  return { ...data, stage: DONE[7]() ? 'final' : 'data', m_kg: mKg(), M_kg: MKg(), weight_N: weight(), trials: ts,
-    submittedAt: new Date().toISOString(), client: 'centripetal_lab/1' };
+  return labHistory.seal({ ...data, stage: DONE[7]() ? 'final' : 'data', m_kg: mKg(), M_kg: MKg(), weight_N: weight(), trials: ts,
+    submittedAt: new Date().toISOString(), client: 'centripetal_lab/1' });
 }
 function refreshSummary() {
   const names = ['Team', 'Prediction', 'Masses', 'Trials', 'Think it through', 'Data sent', 'After the discussion'];
@@ -1072,6 +1073,7 @@ renderArchive();
 bindAll();
 renderTable();
 refresh();
+labHistory.init({ state: () => S, save });
 labPrivacy.init({ api: API, live: false });
 labClosing.watch(API, LAB_ID, S.session);
 </script>

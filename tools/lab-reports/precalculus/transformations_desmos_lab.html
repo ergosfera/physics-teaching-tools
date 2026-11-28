@@ -295,6 +295,7 @@
 <script src="transformations_desmos.js"></script>
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = TD.id;
@@ -573,7 +574,7 @@ function hasWorkNow() { return Object.keys(S.ans).length > 0 || Object.values(S.
 function payload(live) {
   const { unlocked, sent, guideSeen, ...data } = S;
   // live first, so the sheet can find the live row of this report
-  return { live: !!live, ...data, submittedAt: new Date().toISOString(), client: 'transformations_desmos_lab/1' };
+  return labHistory.seal({ live: !!live, ...data, submittedAt: new Date().toISOString(), client: 'transformations_desmos_lab/1' });
 }
 function refreshSummary() {
   const names = ['Who are you', ...TD.steps.map(st => st.title)];
@@ -706,6 +707,7 @@ document.getElementById('arch-list').addEventListener('click', e => {
 renderArchive();
 
 refresh();
+labHistory.init({ state: () => S, save });
 labPrivacy.init({ api: API, live: true });
 labClosing.watch(API, LAB_ID, S.session);
 </script>

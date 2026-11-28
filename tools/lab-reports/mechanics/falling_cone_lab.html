@@ -582,6 +582,7 @@
 
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'falling-cone';
@@ -997,7 +998,7 @@ function refreshCompare() {
 // ── Step 9: submit ──────────────────────────────────────────
 function payload() {
   const { unlocked, sent, guideSeen, ...data } = S;
-  return { ...data, submittedAt: new Date().toISOString(), client: 'falling_cone_lab/1' };
+  return labHistory.seal({ ...data, submittedAt: new Date().toISOString(), client: 'falling_cone_lab/1' });
 }
 function refreshSummary() {
   const names = ['Team', 'Prediction', 'Video', 'Tracking data and screenshot', 'Method 1: slope', 'Method 2: Δy/Δt', 'Comparison', 'Conclusion'];
@@ -1148,6 +1149,7 @@ document.getElementById('arch-list').addEventListener('click', e => {
 renderArchive();
 
 refresh();
+labHistory.init({ state: () => S, save });
 labPrivacy.init({ api: API, live: false });
 labClosing.watch(API, LAB_ID, S.session);
 </script>

@@ -631,6 +631,7 @@
 
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'net-force-rest';
@@ -992,7 +993,7 @@ function refreshDiagrams() {
 // ── Step 9: submit ──────────────────────────────────────────
 function payload() {
   const { unlocked, sent, guideSeen, ...data } = S;
-  return { ...data, submittedAt: new Date().toISOString(), client: 'net_force_rest_lab/1' };
+  return labHistory.seal({ ...data, submittedAt: new Date().toISOString(), client: 'net_force_rest_lab/1' });
 }
 function refreshSummary() {
   const names = ['Team', 'Prediction', 'Setup and forces', 'Photo, angles and screenshot', 'The three forces', 'Components', 'Net force', 'Conclusion'];
@@ -1143,6 +1144,7 @@ document.getElementById('arch-list').addEventListener('click', e => {
 renderArchive();
 
 refresh();
+labHistory.init({ state: () => S, save });
 labPrivacy.init({ api: API, live: false });
 labClosing.watch(API, LAB_ID, S.session);
 </script>
