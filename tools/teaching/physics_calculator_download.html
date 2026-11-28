@@ -202,6 +202,9 @@
             The app isn't signed with a paid certificate, so the first time Windows may show “Windows protected your PC”. Click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
         <li><strong>macOS:</strong> open <code>PhysicsCalculator.dmg</code> and drag <strong>Physics Calculator</strong> into <strong>Applications</strong>.
             The app isn't signed with a paid Apple Developer ID, so the first time macOS may block it. Open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</li>
+        <li><strong>Android:</strong> download <code>PhysicsCalculator.apk</code> on the phone or tablet and open it.
+            The app isn't from Google Play, so Android asks you to allow installing apps from your browser or Files app the first time.
+            It has the notebook too: tap <strong>Notebook</strong> at the top to switch, and Back to return.</li>
       </ul>
 
       <h3>Disclaimer</h3>
@@ -257,6 +260,11 @@ SOFTWARE.</div>
         <span class="t">⬇ Download for macOS</span>
         <span class="d">PhysicsCalculator.dmg · about 0.7 MB · macOS 11 or later (Apple Silicon and Intel)</span>
       </a>
+      <a class="dl" id="dl-android" aria-disabled="true" role="link"
+         data-href="https://github.com/ergosfera/physics-teaching-tools/releases/download/physics-calculator/PhysicsCalculator.apk">
+        <span class="t">⬇ Download for Android</span>
+        <span class="d">PhysicsCalculator.apk · about 0.1 MB · Android 8 or later</span>
+      </a>
     </div>
     <p class="source">The source code is public:
       <a href="https://github.com/ergosfera/physics-teaching-tools/tree/main/desktop-apps" target="_blank" rel="noopener">desktop-apps on GitHub</a>.</p>
@@ -282,7 +290,7 @@ SOFTWARE.</div>
   const hint = document.getElementById('license-hint');
   const accept = document.getElementById('accept');
   const acceptLabel = document.getElementById('accept-label');
-  const links = [document.getElementById('dl-win'), document.getElementById('dl-mac')];
+  const links = [document.getElementById('dl-win'), document.getElementById('dl-mac'), document.getElementById('dl-android')];
 
   function licenseRead() {
     if (box.scrollTop + box.clientHeight < box.scrollHeight - 4) return;

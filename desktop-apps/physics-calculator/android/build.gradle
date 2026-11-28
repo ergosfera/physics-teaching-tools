@@ -1,0 +1,69 @@
+// Physics Calculator for Android: the web calculator (tools/teaching/notebook_calculator.html)
+// in a WebView, working offline. Built with ./build.sh (Gradle 8.10, JDK 17, Android SDK 35).
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+// The page is copied from the website at every build, so a fix to the web calculator
+// reaches the app at its next build. It is not kept in git twice.
+def calculatorPage = rootProject.file('../../../tools/teaching/notebook_calculator.html')
+def pageDir = layout.buildDirectory.dir('page')
+tasks.register('copyCalculatorPage', Copy) {
+    from calculatorPage
+    into pageDir
+    doFirst { if (!calculatorPage.exists()) throw new GradleException("Missing $calculatorPage") }
+}
+
+// The release key, shared with Sticky Notes for Android (see its README):
+// STICKY_KEYSTORE is a PKCS12 file and STICKY_KEYSTORE_PASSWORD its password (alias "sticky").
+// Android installs a new version over the old one only when both are signed with the same key.
+def keystore = System.getenv('STICKY_KEYSTORE')
+
+android {
+    namespace 'net.ergosfera.physicscalculator'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'net.ergosfera.physicscalculator'
+        minSdk 26
+        targetSdk 34
+        // Each GitHub build is newer than the last, so a new APK installs over the old one
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.0'
+    }
+
+    sourceSets {
+        main { assets.srcDirs += [pageDir.get().asFile] }
+    }
+
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile file(keystore)
+                storeType 'pkcs12'
+                storePassword System.getenv('STICKY_KEYSTORE_PASSWORD')
+                keyAlias 'sticky'
+                keyPassword System.getenv('STICKY_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+tasks.named('preBuild') { dependsOn 'copyCalculatorPage' }

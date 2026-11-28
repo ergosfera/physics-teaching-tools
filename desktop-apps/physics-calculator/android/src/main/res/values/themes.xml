@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="desktop">#008080</color>
+    <!-- The Windows 95 colors of the page: navy title bar, teal desktop -->
+    <style name="Theme.PhysicsCalculator" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#003399</item>
+        <item name="android:statusBarColor">#000080</item>
+        <item name="android:navigationBarColor">@color/desktop</item>
+        <item name="android:windowBackground">@color/desktop</item>
+    </style>
+</resources>

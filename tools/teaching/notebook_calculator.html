@@ -315,6 +315,26 @@ body { display:flex; }
 #const-search::placeholder { font-family:Tahoma,'MS Sans Serif',Geneva,Verdana,sans-serif; font-weight:400; font-size:0.8rem; color:#8a8a8a; }
 .const-none { padding:6px 2px; font-size:0.8rem; color:var(--dim-text); }
 
+/* ── Phones: one panel at a time, switched from the title bar ── */
+#view-btn, #btn-kbd { display:none; }
+@media (max-width: 700px) {
+  .win-btns { display:none; }
+  #view-btn { display:block; padding:2px 10px; font-size:0.78rem; }
+  #nb-panel, #calc-panel { width:100%; }
+  #nb-panel { border-right:none; box-shadow:none; }
+  body:not(.show-nb) #nb-panel { display:none; }
+  body.show-nb #calc-panel { display:none; }
+  #calc-expr   { font-size:1.5rem; }
+  #calc-result { font-size:2.2rem; min-height:2.4rem; }
+  #calc-hist   { height:64px; }
+  .cb { font-size:1.05rem; }
+  .cb-eq { font-size:1.15rem; }
+}
+/* Touch screens: the keys type into the line, so the phone keyboard stays closed unless asked for */
+@media (pointer: coarse) {
+  #btn-kbd { display:inline-block; }
+}
+
 ::-webkit-scrollbar { width:16px; }
 ::-webkit-scrollbar-track { background:var(--field-bg); }
 ::-webkit-scrollbar-thumb {
@@ -333,6 +353,7 @@ body { display:flex; }
   <div id="win95-titlebar">
     <span class="win-icon">&#128220;</span>
     <span class="win-title">Notebook &amp; Physics Calculator</span>
+    <button class="mode-btn" id="view-btn" title="Switch between the calculator and the notebook">Notebook</button>
     <div class="win-btns">
       <button class="win-btn" tabindex="-1" aria-hidden="true">_</button>
       <button class="win-btn" tabindex="-1" aria-hidden="true">&#9633;</button>
@@ -407,6 +428,7 @@ body { display:flex; }
         <option value="7">7</option><option value="8">8</option>
       </select>
       <button class="opt-btn" id="btn-pow10" title="Toggle ×10^ notation">×10^</button>
+      <button class="opt-btn" id="btn-kbd" title="Show the phone keyboard to type letters">⌨</button>
     </div>
   </div>
 
@@ -1473,6 +1495,25 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'F2') { e.preventDefault(); showPad('units-pad'); exprEl.focus(); }
   else if (e.key === 'F3') { e.preventDefault(); openConstSearch(); }
 }, true);
+
+/* Phones: the title bar button switches between the calculator and the notebook */
+const viewBtn = document.getElementById('view-btn');
+viewBtn.addEventListener('click', () => {
+  const nb = document.body.classList.toggle('show-nb');
+  viewBtn.textContent = nb ? 'Calculator' : 'Notebook';
+  if (nb) resizeCv(); else exprEl.focus();
+});
+
+/* Touch screens: the keys put the caret back in the line after every tap, so keep the
+   phone keyboard closed (inputmode none) unless the ⌨ button asks for it */
+const kbdBtn = document.getElementById('btn-kbd');
+if (window.matchMedia('(pointer: coarse)').matches) exprEl.inputMode = 'none';
+kbdBtn.addEventListener('click', () => {
+  const typing = exprEl.inputMode === 'none';
+  exprEl.inputMode = typing ? 'text' : 'none';
+  kbdBtn.classList.toggle('active', typing);
+  exprEl.blur(); exprEl.focus();
+});
 
 renderHistory();
 exprEl.focus();
