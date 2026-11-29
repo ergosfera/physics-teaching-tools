@@ -76,7 +76,7 @@ jobs:
           name: calc-windows
           path: desktop-apps/physics-calculator/windows/PhysicsCalculator.exe
 
-  # The web calculator (tools/teaching/notebook_calculator.html) in an Android app.
+  # A phone calculator page with the engine of the web calculator (tools/teaching/notebook_calculator.html).
   # Signed with the Sticky Notes release key, so new versions install over old ones.
   calc-android:
     runs-on: ubuntu-latest

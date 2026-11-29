@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A gray Windows 95 calculator: white display, a row of green function keys,
-     white number keys and a navy column of operators. Kept inside the 66dp safe zone. -->
+<!-- A white calculator on blue: a pale display and round keys, the last one the accent "=" key.
+     Kept inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- body with a dark edge at the bottom right -->
-    <path android:fillColor="#000000" android:pathData="M36,25h37v60h-37z" />
-    <path android:fillColor="#C0C0C0" android:pathData="M35,24h37v60h-37z" />
-    <!-- display and a result bar -->
-    <path android:fillColor="#FFFFFF" android:pathData="M39,28h29v13h-29z" />
-    <path android:fillColor="#000000" android:pathData="M53,36h12v2.4h-12z" />
-    <!-- keys: green row, then white numbers with navy operators -->
-    <path android:fillColor="#006622" android:pathData="M39,45h8v6h-8zM49,45h8v6h-8zM59,45h9v6h-9z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M39,54h8v6h-8zM49,54h8v6h-8zM39,63h8v6h-8zM49,63h8v6h-8zM39,72h8v6h-8zM49,72h8v6h-8z" />
-    <path android:fillColor="#003399" android:pathData="M59,54h9v6h-9zM59,63h9v6h-9z" />
-    <path android:fillColor="#0A7A35" android:pathData="M59,72h9v6h-9z" />
+    <!-- body -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M44,30h20a6,6 0 0 1 6,6v36a6,6 0 0 1 -6,6h-20a6,6 0 0 1 -6,-6v-36a6,6 0 0 1 6,-6z" />
+    <!-- display -->
+    <path android:fillColor="#D8E2FF"
+        android:pathData="M44,35h20a2,2 0 0 1 2,2v6a2,2 0 0 1 -2,2h-20a2,2 0 0 1 -2,-2v-6a2,2 0 0 1 2,-2z" />
+    <!-- keys -->
+    <path android:fillColor="#2F5BB7"
+        android:pathData="M43,52a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM51,52a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM59,52a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM43,61a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM51,61a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM59,61a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM43,70a3,3 0 1,0 6,0a3,3 0 1,0 -6,0zM51,70a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z" />
+    <path android:fillColor="#FF8A3D" android:pathData="M59,70a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z" />
 </vector>

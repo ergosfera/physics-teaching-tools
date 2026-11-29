@@ -1,17 +1,35 @@
-// Physics Calculator for Android: the web calculator (tools/teaching/notebook_calculator.html)
-// in a WebView, working offline. Built with ./build.sh (Gradle 8.10, JDK 17, Android SDK 35).
+// Physics Calculator for Android: a phone calculator page (page/calculator.html) in a WebView,
+// working offline. Built with ./build.sh (Gradle 8.10, JDK 17, Android SDK 35).
 plugins {
     id 'com.android.application' version '8.7.3'
 }
 
-// The page is copied from the website at every build, so a fix to the web calculator
-// reaches the app at its next build. It is not kept in git twice.
-def calculatorPage = rootProject.file('../../../tools/teaching/notebook_calculator.html')
+// The calculation engine (units, constants, parser) is cut out of the web calculator at every
+// build into engine.js, so a fix there reaches the app at its next build and the two always
+// give the same results. It is not kept in git twice. The section runs from the
+// "PHYSICS CALCULATOR — quantities with units" banner to the "CALCULATOR UI" banner.
+def webCalculator = rootProject.file('../../../tools/teaching/notebook_calculator.html')
+def phonePage = rootProject.file('page')
 def pageDir = layout.buildDirectory.dir('page')
-tasks.register('copyCalculatorPage', Copy) {
-    from calculatorPage
-    into pageDir
-    doFirst { if (!calculatorPage.exists()) throw new GradleException("Missing $calculatorPage") }
+tasks.register('preparePage') {
+    inputs.file webCalculator
+    inputs.dir phonePage
+    outputs.dir pageDir
+    doLast {
+        if (!webCalculator.exists()) throw new GradleException("Missing $webCalculator")
+        def src = webCalculator.getText('UTF-8')
+        int start = src.indexOf('PHYSICS CALCULATOR — quantities with units')
+        int end = src.indexOf('CALCULATOR UI', Math.max(start, 0))
+        if (start < 0 || end < 0) throw new GradleException("Can't find the engine section in $webCalculator")
+        start = src.lastIndexOf('/*', start)
+        end = src.lastIndexOf('/*', end)
+        def out = pageDir.get().asFile
+        project.delete(out)
+        out.mkdirs()
+        new File(out, 'engine.js').setText(
+            '// Cut out of tools/teaching/notebook_calculator.html at build time. Do not edit.\n' + src.substring(start, end), 'UTF-8')
+        project.copy { from phonePage; into out }
+    }
 }
 
 // The release key, shared with Sticky Notes for Android (see its README):
@@ -66,4 +84,4 @@ android {
     }
 }
 
-tasks.named('preBuild') { dependsOn 'copyCalculatorPage' }
+tasks.named('preBuild') { dependsOn 'preparePage' }

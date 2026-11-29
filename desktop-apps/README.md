@@ -84,11 +84,12 @@ Closing a timer that has a note or a countdown going asks first. Closing the las
 It gives the same results as the web version: both desktop versions are checked against
 [`physics-calculator/tests.tsv`](physics-calculator/tests.tsv), 230 results recorded from the web calculator.
 
-**Android:** `PhysicsCalculator.apk` is the web calculator itself (`tools/teaching/notebook_calculator.html`,
-copied in at every build) in an app that works offline and has no internet permission. On a phone it shows
-the calculator full screen; the **Notebook** button at the top switches to the drawing page, and Back
-returns to the calculator. The keys type into the line without opening the phone keyboard; tap ⌨ to type
-letters. Saved notebook pages go to **Pictures/Physics Calculator**.
+**Android:** `PhysicsCalculator.apk` is a phone calculator (`physics-calculator/android/page/calculator.html`)
+that works offline and has no internet permission. Its engine (units, constants, parser) is cut out of the web
+calculator (`tools/teaching/notebook_calculator.html`) at every build, so both give the same results. It has
+Keys, Units and Constants pads, a live result while you type, a history that stays between launches, and
+decimals / significant figures / ×10^ in the ⋮ menu. It follows the phone's light or dark mode. The keys type
+into the line without opening the phone keyboard; tap ⌨ to type letters. No notebook: only the calculator.
 To build it: `physics-calculator/android/build.sh` (JDK 17, Gradle 8.10 and the Android SDK). It is signed
 with the Sticky Notes release key (see [`sticky-notes-android/README.md`](sticky-notes-android/README.md)).
 To install it, open the APK on the phone (allow installing from the browser or Files app when asked).

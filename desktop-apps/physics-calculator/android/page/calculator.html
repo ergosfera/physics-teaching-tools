@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<!--
+  Physics Calculator for Android: the phone screen of the app.
+  The calculation engine (units, constants, parser) is not in this file: build.gradle copies it
+  out of tools/teaching/notebook_calculator.html into engine.js at every build, so the app and the
+  web calculator always give the same results. This file only has the phone interface.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Physics Calculator</title>
+<style>
+:root {
+  --bg: #f7f8fc;
+  --on-bg: #1a1c21;
+  --muted: #6b7080;
+  --line: #e2e5ee;
+  --key: #eceef5;
+  --on-key: #1a1c21;
+  --key-fn: #e1e5f1;
+  --on-key-fn: #3c4458;
+  --key-op: #d8e2ff;
+  --on-key-op: #1d3f86;
+  --key-clear: #ffdad6;
+  --on-key-clear: #8c1d18;
+  --primary: #2f5bb7;
+  --on-primary: #ffffff;
+  --accent: #2f5bb7;
+  --error: #ba1a1a;
+  --sheet: #ffffff;
+  --scrim: rgba(0, 0, 0, .32);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111318;
+    --on-bg: #e3e5ec;
+    --muted: #9095a3;
+    --line: #2a2e37;
+    --key: #23262e;
+    --on-key: #e3e5ec;
+    --key-fn: #1b1e25;
+    --on-key-fn: #c3c8d6;
+    --key-op: #2c3a5c;
+    --on-key-op: #b4c8ff;
+    --key-clear: #4f2b2b;
+    --on-key-clear: #ffb4ab;
+    --primary: #adc6ff;
+    --on-primary: #0b2a63;
+    --accent: #adc6ff;
+    --error: #ffb4ab;
+    --sheet: #1d2027;
+    --scrim: rgba(0, 0, 0, .55);
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--on-bg);
+  font-family: system-ui, Roboto, "Segoe UI", sans-serif;
+  overflow: hidden; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+svg.ic { width: 24px; height: 24px; fill: currentColor; display: block; }
+
+/* ── Top bar ── */
+#top { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px 0 20px; flex: none; }
+#top h1 { font-size: 20px; font-weight: 500; flex: 1; letter-spacing: .1px; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; height: 32px; }
+.seg button { padding: 0 14px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .4px; }
+.seg button.on { background: var(--key-op); color: var(--on-key-op); }
+.icon-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); flex: none; }
+.icon-btn:active { background: var(--key); }
+.icon-btn.on { color: var(--accent); background: var(--key-op); }
+
+/* ── Screen: history above, the line and the result below ── */
+#screen { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 20px 6px; }
+#hist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+#hist .spacer { flex: 1; }
+.hist-row { text-align: right; padding: 7px 0; border-radius: 10px; }
+.hist-row:active { background: var(--key); }
+.hist-expr { display: block; color: var(--muted); font-size: 15px; word-break: break-word; }
+.hist-res { display: block; font-size: 17px; margin-top: 1px; word-break: break-word; }
+.hint { color: var(--muted); font-size: 14px; line-height: 1.7; padding: 8px 0; }
+.hint code { font-family: inherit; color: var(--accent); }
+
+#expr {
+  width: 100%; border: 0; outline: 0; background: transparent; color: var(--on-bg);
+  font: inherit; font-size: 28px; text-align: right; padding: 6px 0 2px; caret-color: var(--accent);
+  user-select: text; -webkit-user-select: text;
+}
+#expr::placeholder { color: var(--muted); opacity: .6; }
+#result {
+  text-align: right; font-size: 44px; font-weight: 300; white-space: nowrap; overflow: hidden;
+  min-height: 56px; line-height: 56px; font-variant-numeric: tabular-nums;
+}
+#result.empty { color: var(--muted); opacity: .45; }
+#result.preview { color: var(--muted); }
+#result.preview .unit { color: inherit; }
+#result.err { color: var(--error); font-size: 17px; font-weight: 400; white-space: normal; line-height: 1.35; padding: 8px 0; }
+#result .unit { color: var(--accent); font-weight: 400; margin-left: .25em; font-size: .72em; }
+#result .unit.tight { margin-left: 0; }
+#ans { text-align: right; font-size: 13px; color: var(--muted); height: 18px; }
+
+/* ── Pad switcher, with ⌨ and ⌫ beside it ── */
+#bar { display: flex; align-items: center; gap: 4px; padding: 6px 12px; border-top: 1px solid var(--line); flex: none; }
+#tabs { flex: 1; display: flex; background: var(--key); border-radius: 999px; padding: 3px; height: 40px; }
+#tabs button { flex: 1; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); }
+#tabs button.on { background: var(--bg); color: var(--on-bg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+
+/* ── Pads ── */
+#pads { height: clamp(340px, 58vh, 560px); flex: none; padding: 4px 12px 12px; position: relative; }
+.pad { position: absolute; inset: 4px 12px 12px; }
+#pads .hidden { display: none; }
+.k {
+  border-radius: 18px; background: var(--key); color: var(--on-key);
+  font-size: 24px; display: grid; place-items: center; transition: filter .08s, transform .08s;
+}
+.k:active { filter: brightness(.88); transform: scale(.97); }
+@media (prefers-color-scheme: dark) { .k:active { filter: brightness(1.35); } }
+.k.fn { background: var(--key-fn); color: var(--on-key-fn); font-size: 16px; border-radius: 14px; }
+.k.op { background: var(--key-op); color: var(--on-key-op); font-size: 26px; }
+.k.clear { background: var(--key-clear); color: var(--on-key-clear); font-size: 20px; font-weight: 500; }
+.k.eq { background: var(--primary); color: var(--on-primary); font-size: 30px; }
+.k sup { font-size: .6em; line-height: 0; }
+
+#keys { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, .6fr) repeat(5, 1fr); gap: 7px; }
+
+#units { display: flex; flex-direction: column; gap: 8px; }
+#unit-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: 50px; gap: 7px; align-content: start; }
+#unit-grid .k { font-size: 17px; border-radius: 14px; }
+.row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; height: 56px; flex: none; }
+.row .k { font-size: 20px; border-radius: 14px; }
+
+#consts { display: flex; flex-direction: column; gap: 8px; }
+#csearch-wrap { display: flex; align-items: center; gap: 10px; background: var(--key); border-radius: 999px; padding: 0 16px; height: 46px; flex: none; color: var(--muted); }
+#csearch { flex: 1; border: 0; outline: 0; background: transparent; color: var(--on-bg); font: inherit; font-size: 16px; user-select: text; -webkit-user-select: text; }
+#clist { flex: 1; min-height: 0; overflow-y: auto; }
+.cgroup { font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--accent); padding: 14px 4px 6px; }
+.citem { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 9px 6px; border-radius: 12px; }
+.citem:active { background: var(--key); }
+.csym { min-width: 58px; font-size: 20px; color: var(--accent); font-family: "Times New Roman", serif; font-style: italic; }
+.csym sub { font-size: .6em; font-style: normal; font-family: system-ui, Roboto, sans-serif; }
+.ctext { flex: 1; min-width: 0; }
+.cdesc { display: block; font-size: 15px; }
+.cval { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.cnone { color: var(--muted); padding: 20px 6px; }
+
+/* ── Settings sheet ── */
+#scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 5; }
+#sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--sheet);
+  border-radius: 28px 28px 0 0; padding: 10px 22px calc(24px + env(safe-area-inset-bottom));
+  transform: translateY(105%); transition: transform .22s ease-out;
+}
+body.sheet-open #scrim { opacity: 1; pointer-events: auto; }
+body.sheet-open #sheet { transform: none; }
+.grab { width: 32px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .4; margin: 0 auto 14px; }
+#sheet h2 { font-size: 20px; font-weight: 500; margin-bottom: 14px; }
+.opt { margin-bottom: 16px; }
+.opt-label { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { flex: none; min-width: 40px; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; }
+.chips button.on { background: var(--key-op); color: var(--on-key-op); border-color: transparent; font-weight: 600; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px 0; font-size: 16px; text-align: left; }
+.switch-row small { display: block; color: var(--muted); font-size: 13px; }
+.switch { width: 52px; height: 32px; border-radius: 16px; background: var(--key); border: 2px solid var(--muted); position: relative; flex: none; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: all .15s; }
+.switch.on { background: var(--primary); border-color: var(--primary); }
+.switch.on::after { left: 22px; top: 2px; width: 24px; height: 24px; background: var(--on-primary); }
+.text-btn { color: var(--accent); font-weight: 500; font-size: 15px; padding: 10px 0; }
+.about { color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<header id="top">
+  <h1>Physics Calculator</h1>
+  <div class="seg" id="angle">
+    <button data-mode="deg" class="on">DEG</button>
+    <button data-mode="rad">RAD</button>
+  </div>
+  <button class="icon-btn" id="menu-btn" aria-label="Settings">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+  </button>
+</header>
+
+<main id="screen">
+  <div id="hist"></div>
+  <input id="expr" type="text" placeholder="72 km/h to m/s" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div id="result" class="empty">0</div>
+  <div id="ans"></div>
+</main>
+
+<div id="bar">
+  <div id="tabs">
+    <button data-pad="keys" class="on">Keys</button>
+    <button data-pad="units">Units</button>
+    <button data-pad="consts">Constants</button>
+  </div>
+  <button class="icon-btn" id="kbd-btn" aria-label="Type with the phone keyboard">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
+  </button>
+  <button class="icon-btn" data-act="back" aria-label="Delete">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M22 3H7c-.69 0-1.23.35-1.59.88L0 12l5.41 8.11c.36.53.9.89 1.59.89h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H7.07L2.4 12l4.66-7H22v14zm-11.59-2L14 13.41 17.59 17 19 15.59 15.41 12 19 8.41 17.59 7 14 10.59 10.41 7 9 8.41 12.59 12 9 15.59z"/></svg>
+  </button>
+</div>
+
+<section id="pads">
+  <div id="keys" class="pad">
+    <button class="k fn" data-ins="sin(">sin</button>
+    <button class="k fn" data-ins="cos(">cos</button>
+    <button class="k fn" data-ins="tan(">tan</button>
+    <button class="k fn" data-ins="ANS">ANS</button>
+
+    <button class="k fn" data-ins="asin("><span>sin<sup>−1</sup></span></button>
+    <button class="k fn" data-ins="acos("><span>cos<sup>−1</sup></span></button>
+    <button class="k fn" data-ins="atan("><span>tan<sup>−1</sup></span></button>
+    <button class="k fn" data-ins=" to ">to</button>
+
+    <button class="k fn" data-ins="log(">log</button>
+    <button class="k fn" data-ins="ln(">ln</button>
+    <button class="k fn" data-ins="sqrt(">√</button>
+    <button class="k fn" data-ins="^2"><span>x<sup>2</sup></span></button>
+
+    <button class="k fn" data-ins="π">π</button>
+    <button class="k fn" data-ins="e">e</button>
+    <button class="k fn" data-ins="*10^"><span>×10<sup>x</sup></span></button>
+    <button class="k fn" data-ins="^"><span>x<sup>y</sup></span></button>
+
+    <button class="k clear" data-act="clear">AC</button>
+    <button class="k op" data-ins="(">(</button>
+    <button class="k op" data-ins=")">)</button>
+    <button class="k op" data-ins="÷">÷</button>
+
+    <button class="k" data-ins="7">7</button>
+    <button class="k" data-ins="8">8</button>
+    <button class="k" data-ins="9">9</button>
+    <button class="k op" data-ins="×">×</button>
+
+    <button class="k" data-ins="4">4</button>
+    <button class="k" data-ins="5">5</button>
+    <button class="k" data-ins="6">6</button>
+    <button class="k op" data-ins="−">−</button>
+
+    <button class="k" data-ins="1">1</button>
+    <button class="k" data-ins="2">2</button>
+    <button class="k" data-ins="3">3</button>
+    <button class="k op" data-ins="+">+</button>
+
+    <button class="k" data-act="negate">±</button>
+    <button class="k" data-ins="0">0</button>
+    <button class="k" data-ins=".">.</button>
+    <button class="k eq" data-act="eq">=</button>
+  </div>
+
+  <div id="units" class="pad hidden">
+    <div id="unit-grid"></div>
+    <div class="row">
+      <button class="k op" data-ins="·">·</button>
+      <button class="k op" data-ins="/">/</button>
+      <button class="k op" data-ins="²">x²</button>
+      <button class="k op" data-ins="³">x³</button>
+      <button class="k fn" data-ins=" to ">to</button>
+      <button class="k eq" data-act="eq">=</button>
+    </div>
+  </div>
+
+  <div id="consts" class="pad hidden">
+    <label id="csearch-wrap">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input id="csearch" type="search" placeholder="Search constants" autocomplete="off" spellcheck="false">
+    </label>
+    <div id="clist"></div>
+  </div>
+</section>
+
+<div id="scrim"></div>
+<div id="sheet" role="dialog" aria-label="Settings">
+  <div class="grab"></div>
+  <h2>Settings</h2>
+  <div class="opt">
+    <div class="opt-label">Decimal places</div>
+    <div class="chips" id="dec-chips"></div>
+  </div>
+  <div class="opt">
+    <div class="opt-label">Significant figures</div>
+    <div class="chips" id="sig-chips"></div>
+  </div>
+  <button class="switch-row" id="pow10-row">
+    <span>×10^ notation<small>Show 1.5 ×10^8 instead of 1.5e8</small></span>
+    <span class="switch" id="pow10-sw"></span>
+  </button>
+  <button class="text-btn" id="clear-hist">Clear history</button>
+  <p class="about">Numbers can carry units: 3 m/s × 2 s. Convert with “to”: 72 km/h to m/s.
+    Tap a line in the history to use its result again. Free · MIT License · ergosfera.github.io</p>
+</div>
+
+<script src="engine.js"></script>
+<script>
+/* ══════════════════════════════════════════
+   Phone interface. The engine (engine.js) gives evaluate(), unitLabel(), CONSTANTS,
+   and the shared state angleMode / lastAns. The formatting below is the web
+   calculator's, so results read the same as there (and as in tests.tsv).
+══════════════════════════════════════════ */
+let decPlaces = null, sigFigs = null, pow10 = false;
+let resultShown = false, lastResult = null;
+let calcHistory = [], histIdx = 0;
+
+const exprEl = document.getElementById('expr');
+const resEl  = document.getElementById('result');
+const ansEl  = document.getElementById('ans');
+const histEl = document.getElementById('hist');
+
+function withCommas(s) {
+  const neg = s.startsWith('-');
+  const t = neg ? s.slice(1) : s;
+  const [int, dec] = t.split('.');
+  return (neg ? '−' : '') + int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (dec !== undefined ? '.' + dec : '');
+}
+function fmtNum(v) {
+  if (!isFinite(v)) return isNaN(v) ? 'undefined' : (v > 0 ? '∞' : '−∞');
+  if (Object.is(v, -0)) v = 0;
+  const abs = Math.abs(v);
+  const sciRange = abs !== 0 && (abs >= 1e10 || abs < 1e-4);
+  let s;
+  if (sigFigs !== null)        s = sciRange ? v.toExponential(sigFigs - 1) : v.toPrecision(sigFigs);
+  else if (decPlaces !== null) s = v.toFixed(decPlaces);
+  else if (sciRange) {
+    const [m, e] = v.toExponential(8).split('e');
+    s = String(parseFloat(m)) + 'e' + e;
+  }
+  else s = String(parseFloat(v.toPrecision(12)));
+  const [m, e] = s.split('e');
+  if (e === undefined) return withCommas(m);
+  const exp = parseInt(e, 10);
+  return pow10 ? withCommas(m) + ' ×10^' + exp : withCommas(m) + 'e' + exp;
+}
+function formatQ(q) {
+  if (q.ang && isDimless(q.d))
+    return angleMode === 'deg' ? { num: fmtNum(q.v * 180 / Math.PI), unit: '°' } : { num: fmtNum(q.v), unit: 'rad' };
+  return { num: fmtNum(q.v), unit: unitLabel(q.d) };
+}
+const formatResult = r => r.conv ? { num: fmtNum(r.conv.v), unit: r.conv.label } : formatQ(r.q);
+const joinOut = o => o.unit ? o.num + (o.unit === '°' ? '' : ' ') + o.unit : o.num;
+function reinsertText(r) {
+  const n = v => String(parseFloat(v.toPrecision(12)));
+  let v, unit;
+  if (r.conv)                           { v = r.conv.v; unit = r.conv.label; }
+  else if (r.q.ang && isDimless(r.q.d)) { v = r.q.v; unit = 'rad'; }
+  else                                  { v = r.q.v; unit = unitLabel(r.q.d); }
+  if (!isFinite(v)) return '';
+  const s = unit ? n(v) + ' ' + unit : n(v);
+  return unit || v < 0 ? '(' + s + ')' : s;
+}
+
+// ── Saved between launches: settings, history and ANS ──
+const STORE = 'physics-calculator';
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      angleMode, decPlaces, sigFigs, pow10, lastAns, expr: exprEl.value,
+      hist: calcHistory.slice(-50),
+    }));
+  } catch (e) { /* storage full or off: nothing to keep */ }
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (!s) return;
+    if (s.angleMode === 'deg' || s.angleMode === 'rad') angleMode = s.angleMode;
+    decPlaces = Number.isInteger(s.decPlaces) ? s.decPlaces : null;
+    sigFigs = Number.isInteger(s.sigFigs) ? s.sigFigs : null;
+    pow10 = !!s.pow10;
+    if (s.lastAns && typeof s.lastAns.v === 'number' && Array.isArray(s.lastAns.d)) lastAns = Q(s.lastAns.v, s.lastAns.d, !!s.lastAns.ang);
+    if (Array.isArray(s.hist)) calcHistory = s.hist.filter(h => h && typeof h.expr === 'string');
+    if (typeof s.expr === 'string') exprEl.value = s.expr;
+  } catch (e) { /* a broken save starts fresh */ }
+}
+
+// ── Display ──
+function fitResult() {
+  resEl.style.fontSize = '';
+  let size = 44;
+  while (resEl.scrollWidth > resEl.clientWidth && size > 20) {
+    size -= 2;
+    resEl.style.fontSize = size + 'px';
+  }
+}
+function showResult(out, cls = '') {
+  resEl.className = cls;
+  resEl.textContent = out.num;
+  if (out.unit) {
+    const u = document.createElement('span');
+    u.className = 'unit' + (out.unit === '°' ? ' tight' : '');
+    u.textContent = out.unit;
+    resEl.appendChild(u);
+  }
+  fitResult();
+}
+function showAns() {
+  const zero = lastAns.v === 0 && isDimless(lastAns.d);
+  ansEl.textContent = zero ? '' : 'ANS = ' + joinOut(formatQ(lastAns));
+}
+function clearResult() {
+  resEl.textContent = '0'; resEl.className = 'empty'; resEl.style.fontSize = '';
+  resultShown = false;
+}
+// While typing, the result so far shows in gray (nothing when the line isn't complete yet)
+function preview() {
+  if (resultShown) return;
+  const raw = exprEl.value;
+  let r = null;
+  if (raw.trim()) try { r = evaluate(raw); } catch (e) { r = null; }
+  if (r && isFinite(r.conv ? r.conv.v : r.q.v)) showResult(formatResult(r), 'preview');
+  else clearResult();
+}
+function resetDisplay() { exprEl.value = ''; clearResult(); }
+function showError(msg) {
+  resEl.textContent = msg; resEl.className = 'err'; resEl.style.fontSize = '';
+}
+
+function renderHistory() {
+  histEl.innerHTML = '<div class="spacer"></div>';
+  if (!calcHistory.length) {
+    histEl.insertAdjacentHTML('beforeend', '<div class="hint">Numbers carry units: <code>3 m/s × 2 s</code><br>' +
+      'Convert with “to”: <code>72 km/h to m/s</code><br>' +
+      'Constants: <code>G M_Earth / R_Earth^2</code></div>');
+    return;
+  }
+  for (const h of calcHistory) {
+    const row = document.createElement('div');
+    row.className = 'hist-row';
+    const ex = document.createElement('span'); ex.className = 'hist-expr'; ex.textContent = h.expr;
+    const rs = document.createElement('span'); rs.className = 'hist-res'; rs.textContent = '= ' + h.out;
+    row.append(ex, rs);
+    row.addEventListener('click', () => { if (h.insert) insertAt(h.insert); });
+    histEl.appendChild(row);
+  }
+  histEl.scrollTop = histEl.scrollHeight;
+}
+
+function commit() {
+  const raw = exprEl.value;
+  if (!raw.trim()) return;
+  let r;
+  try { r = evaluate(raw); }
+  catch (ex) {
+    if (!(ex instanceof CalcError)) console.error(ex);
+    showError(ex instanceof CalcError ? ex.message : 'syntax error');
+    return;
+  }
+  lastAns = r.q; lastResult = r;
+  showAns();
+  const out = formatResult(r);
+  showResult(out);
+  calcHistory.push({ expr: raw.trim(), out: joinOut(out), insert: reinsertText(r) });
+  if (calcHistory.length > 50) calcHistory.shift();
+  histIdx = calcHistory.length;
+  renderHistory();
+  resultShown = true;
+  save();
+}
+function refreshShown() {
+  showAns();
+  if (resultShown && lastResult) showResult(formatResult(lastResult));
+  else preview();
+  save();
+}
+
+// ── Typing ──
+// After a result, starting with an operator carries on from ANS
+const CONTINUES = /^\s*([-+−×÷*/^·]|to\b)/;
+
+function focusLine() {
+  // Keep the caret in the line without popping up the phone keyboard
+  if (document.activeElement !== exprEl) exprEl.focus({ preventScroll: true });
+}
+function insertAt(text) {
+  let s, f;
+  if (resultShown) {
+    resetDisplay();
+    if (CONTINUES.test(text)) exprEl.value = 'ANS';
+    s = f = exprEl.value.length;
+  } else {
+    s = exprEl.selectionStart ?? exprEl.value.length;
+    f = exprEl.selectionEnd ?? exprEl.value.length;
+  }
+  // Keep units and constants apart from what comes before: "3 m s", not "3ms"
+  if (/^[\p{L}°]/u.test(text) && /[\p{L}\d)°⁰-⁹²³¹]$/u.test(exprEl.value.slice(0, s))) text = ' ' + text;
+  exprEl.value = exprEl.value.slice(0, s) + text + exprEl.value.slice(f);
+  focusLine();
+  exprEl.setSelectionRange(s + text.length, s + text.length);
+  preview();
+  save();
+}
+function act(a) {
+  if (a === 'back') {
+    if (resultShown) { resetDisplay(); focusLine(); save(); return; }
+    focusLine();
+    const s = exprEl.selectionStart, f = exprEl.selectionEnd;
+    if (s !== f) { exprEl.value = exprEl.value.slice(0, s) + exprEl.value.slice(f); exprEl.setSelectionRange(s, s); }
+    else if (s > 0) { exprEl.value = exprEl.value.slice(0, s - 1) + exprEl.value.slice(s); exprEl.setSelectionRange(s - 1, s - 1); }
+  } else if (a === 'clear') { resetDisplay(); focusLine(); }
+  else if (a === 'eq') { commit(); focusLine(); }
+  else if (a === 'negate') {
+    if (resultShown) { exprEl.value = 'ANS'; clearResult(); }
+    const v = exprEl.value.trim();
+    exprEl.value = v.startsWith('-') ? v.slice(1) : (v ? '-(' + v + ')' : '-');
+    focusLine();
+    exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+  }
+  if (a !== 'eq') preview();
+  save();
+}
+
+// Keys never take the focus away from the line (that would close the caret)
+document.addEventListener('pointerdown', e => { if (e.target.closest('.k, #bar .icon-btn')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ins],[data-act]');
+  if (!b) return;
+  if (b.dataset.ins !== undefined) insertAt(b.dataset.ins);
+  else act(b.dataset.act);
+});
+
+exprEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); commit(); return; }
+  if (e.key === 'Escape') { resetDisplay(); return; }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && calcHistory.length) {
+    e.preventDefault();
+    histIdx = Math.max(0, Math.min(calcHistory.length, histIdx + (e.key === 'ArrowUp' ? -1 : 1)));
+    exprEl.value = histIdx < calcHistory.length ? calcHistory[histIdx].expr : '';
+    clearResult();
+    return;
+  }
+  if (resultShown && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    exprEl.value = CONTINUES.test(e.key) ? 'ANS' : '';
+    clearResult();
+  }
+});
+exprEl.addEventListener('input', () => {
+  // Android keyboards often send no keydown, so a result is cleared here too
+  if (resultShown) clearResult();
+  const v = exprEl.value, at = exprEl.selectionStart ?? v.length;
+  if (v.includes('\\')) {   // \hbar becomes ħ as soon as it is typed
+    const head = fromLatex(v.slice(0, at)), tail = fromLatex(v.slice(at));
+    if (head + tail !== v) { exprEl.value = head + tail; exprEl.setSelectionRange(head.length, head.length); }
+  }
+  preview();
+  save();
+});
+
+// ── DEG / RAD ──
+const angleBtns = document.querySelectorAll('#angle button');
+function showAngle() { angleBtns.forEach(b => b.classList.toggle('on', b.dataset.mode === angleMode)); }
+angleBtns.forEach(b => b.addEventListener('click', () => { angleMode = b.dataset.mode; showAngle(); refreshShown(); }));
+
+// ── Pads ──
+let pad = 'keys';
+function showPad(id) {
+  pad = id;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.pad === id));
+  document.querySelectorAll('.pad').forEach(p => p.classList.toggle('hidden', p.id !== id));
+}
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => showPad(b.dataset.pad)));
+
+const UNIT_KEYS = [
+  'm', 'cm', 'mm', 'km', 'μm',
+  's', 'ms', 'min', 'h', 'Hz',
+  'kg', 'g', 'N', 'J', 'eV',
+  'W', 'kWh', 'Pa', 'atm', 'bar',
+  'm/s', 'km/h', 'm/s²', 'L', 'mol',
+  'A', 'V', 'Ω', 'C', 'T',
+  'K', '°C', '°F', '°', 'rad',
+];
+const unitGrid = document.getElementById('unit-grid');
+UNIT_KEYS.forEach(u => {
+  const b = document.createElement('button');
+  b.className = 'k'; b.dataset.ins = u; b.textContent = u;
+  unitGrid.appendChild(b);
+});
+
+// Constants: grouped list with a search box
+const csearch = document.getElementById('csearch');
+const clist = document.getElementById('clist');
+function symHTML(sym) {
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const i = sym.indexOf('_');
+  return i < 0 ? esc(sym) : esc(sym.slice(0, i)) + '<sub>' + esc(sym.slice(i + 1)) + '</sub>';
+}
+function constRank(c, q) {
+  const norm = t => t.toLowerCase().replace(/[_\s]/g, '');
+  const qn = norm(q), ql = q.toLowerCase().trim();
+  const keys = [c.name, c.sym, ...c.alias].map(norm);
+  if (keys.includes(qn)) return 0;
+  if (keys.some(k => k.startsWith(qn))) return 1;
+  const d = c.desc.toLowerCase();
+  if (d.split(/[^\p{L}\d]+/u).some(w => w.startsWith(ql))) return 2;
+  if (d.includes(ql)) return 3;
+  return c.group.toLowerCase().includes(ql) ? 4 : -1;
+}
+function renderConstants() {
+  const q = csearch.value;
+  const shown = !q.trim() ? CONSTANTS :
+    CONSTANTS.map((c, i) => ({ c, i, r: constRank(c, q) })).filter(x => x.r >= 0)
+      .sort((x, y) => x.r - y.r || x.i - y.i).map(x => x.c);
+  clist.innerHTML = '';
+  let group = null;
+  shown.forEach(c => {
+    if (!q.trim() && c.group !== group) {
+      group = c.group;
+      const h = document.createElement('div');
+      h.className = 'cgroup'; h.textContent = group;
+      clist.appendChild(h);
+    }
+    const b = document.createElement('button');
+    b.className = 'citem';
+    b.dataset.const = constTyped(c);
+    b.innerHTML = '<span class="csym">' + symHTML(c.sym) + '</span><span class="ctext"><span class="cdesc"></span><span class="cval"></span></span>';
+    b.querySelector('.cdesc').textContent = c.desc;
+    b.querySelector('.cval').textContent = `${c.val.replace(/e(-?\d+)/, ' ×10^$1')} ${c.unit}`.trim() + '  ·  ' + constTyped(c);
+    clist.appendChild(b);
+  });
+  if (!shown.length) clist.innerHTML = '<div class="cnone">No constant matches.</div>';
+}
+csearch.addEventListener('input', renderConstants);
+csearch.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const first = clist.querySelector('.citem'); if (first) first.click(); }
+});
+// A constant goes into the line, then the keys come back for the rest of the sum
+clist.addEventListener('click', e => {
+  const b = e.target.closest('.citem');
+  if (!b) return;
+  csearch.value = ''; csearch.blur(); renderConstants();
+  insertAt(b.dataset.const);
+  showPad('keys');
+});
+
+// ── Phone keyboard: off unless asked for, since the keys do the typing ──
+const kbdBtn = document.getElementById('kbd-btn');
+let typing = false;
+function setTyping(on) {
+  typing = on;
+  exprEl.inputMode = on ? 'text' : 'none';
+  kbdBtn.classList.toggle('on', on);
+}
+kbdBtn.addEventListener('click', () => { setTyping(!typing); exprEl.blur(); exprEl.focus(); });
+
+// ── Settings sheet ──
+function chips(el, values, get, set) {
+  const draw = () => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(get()) === b.dataset.v));
+  values.forEach(v => {
+    const b = document.createElement('button');
+    b.dataset.v = String(v); b.textContent = v === null ? 'Auto' : v;
+    b.addEventListener('click', () => { set(v); drawAll(); refreshShown(); });
+    el.appendChild(b);
+  });
+  return draw;
+}
+const drawDec = chips(document.getElementById('dec-chips'), [null, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  () => decPlaces, v => { decPlaces = v; if (v !== null) sigFigs = null; });
+const drawSig = chips(document.getElementById('sig-chips'), [null, 1, 2, 3, 4, 5, 6, 7, 8],
+  () => sigFigs, v => { sigFigs = v; if (v !== null) decPlaces = null; });
+const pow10Sw = document.getElementById('pow10-sw');
+function drawAll() { drawDec(); drawSig(); pow10Sw.classList.toggle('on', pow10); }
+document.getElementById('pow10-row').addEventListener('click', () => { pow10 = !pow10; drawAll(); refreshShown(); });
+document.getElementById('clear-hist').addEventListener('click', () => {
+  calcHistory = []; histIdx = 0; renderHistory(); save(); closeSheet();
+});
+function openSheet() { drawAll(); document.body.classList.add('sheet-open'); }
+function closeSheet() { document.body.classList.remove('sheet-open'); }
+document.getElementById('menu-btn').addEventListener('click', openSheet);
+document.getElementById('scrim').addEventListener('click', closeSheet);
+
+// Android Back: close the sheet, then return to the keys, then leave the app (MainActivity asks this)
+window.pcBack = () => {
+  if (document.body.classList.contains('sheet-open')) { closeSheet(); return 1; }
+  if (pad !== 'keys') { showPad('keys'); return 1; }
+  return 0;
+};
+
+// ── Start ──
+load();
+histIdx = calcHistory.length;
+showAngle();
+showAns();
+renderHistory();
+renderConstants();
+setTyping(!window.matchMedia('(pointer: coarse)').matches);
+focusLine();
+exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+preview();
+window.addEventListener('resize', () => { if (resultShown) fitResult(); histEl.scrollTop = histEl.scrollHeight; });
+</script>
+</body>
+</html>

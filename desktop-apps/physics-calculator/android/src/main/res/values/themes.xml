@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="desktop">#008080</color>
-    <!-- The Windows 95 colors of the page: navy title bar, teal desktop -->
+    <!-- Light theme; values-night has the dark one. The page follows the same choice
+         (prefers-color-scheme), so the bars and the page always match. -->
+    <color name="background">#F7F8FC</color>
     <style name="Theme.PhysicsCalculator" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:colorAccent">#003399</item>
-        <item name="android:statusBarColor">#000080</item>
-        <item name="android:navigationBarColor">@color/desktop</item>
-        <item name="android:windowBackground">@color/desktop</item>
+        <item name="android:colorAccent">#2F5BB7</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

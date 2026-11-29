@@ -7,9 +7,11 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:theme="@style/Theme.PhysicsCalculator">
-        <!-- configChanges: turning the phone keeps the calculation and the drawing (no restart) -->
+        <!-- configChanges: turning the phone keeps the calculation (no restart). Switching between
+             light and dark mode does restart, so the bars and the page take the new colors;
+             the page keeps its line, history and settings in localStorage. -->
         <activity android:name=".MainActivity" android:exported="true"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
