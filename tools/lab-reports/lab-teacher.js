@@ -296,6 +296,7 @@ function buildPage() {
           <input type="text" id="student-link" readonly class="mono">
           <div class="btns"><button class="btn" id="copy-link">Copy link</button><a class="btn" id="open-link" target="_blank" rel="noopener">Open student page</a></div>
           <p class="muted" style="font-size:.8rem">Share it in your class chat or by email. Each group (or each student, for individual reports) opens it on one computer. Without the class link, students can still download their report as a file and hand it in.</p>
+          <p class="muted" style="font-size:.8rem"><b>Students stuck?</b> When a step won't open, or <i>Start</i> or <i>Hand in</i> stays grey, the student page lists exactly what is still missing, right under the lock or the button. Each item is a link: it jumps to that box and outlines it in red.</p>
         </div>
       </div>
     </div>
@@ -325,6 +326,7 @@ function buildPage() {
 
   <section id="guide" class="guide-wrap" hidden>
     <div class="setup-head"><h2>📘 Teacher's guide · ${esc(LAB.title)}</h2><button class="pill-btn" id="guide-print" hidden>🖨 Print</button><button class="pill-btn" id="guide-lock" hidden title="Forget the password on this device">🔒 Lock</button><button class="pill-btn" id="guide-close">Close</button></div>
+    <p class="note guide-tip">💡 <b>Students stuck?</b> When a step won't open, or <i>Start</i> or <i>Hand in</i> stays grey, the student page lists exactly what is still missing, right under the lock or the button. Each item is a link: it jumps to that box and outlines it in red.</p>
     <div class="card guide" id="guide-body"></div>
   </section>
 

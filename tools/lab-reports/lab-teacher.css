@@ -224,10 +224,12 @@ dialog#lightbox .cap { color: #fff; text-align: center; font-size: .9rem; margin
 .guide .exp > b:first-child, .guide .watch > b:first-child { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; margin-right: 6px; }
 .guide .exp > b:first-child { color: var(--green); }
 .guide .watch > b:first-child { color: var(--amber); }
+.guide-tip { max-width: 1050px; margin: 0; font-size: .88rem; }
 .guide-lockbox { display: grid; gap: 10px; max-width: 560px; }
 .guide-lockbox input { width: 240px; }
 @media print {
   body.print-guide main > :not(#guide), body.print-guide .top, body.print-guide #guide .setup-head { display: none !important; }
   body.print-guide #guide { display: grid !important; }
   body.print-guide .guide { border: none; max-width: none; }
+  body.print-guide .guide-tip { display: none !important; }
 }
