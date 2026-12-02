@@ -201,3 +201,33 @@ dialog#lightbox { border: none; background: transparent; padding: 0; max-width: 
 dialog#lightbox::backdrop { background: rgba(0,0,0,.8); }
 dialog#lightbox img { max-width: 96vw; max-height: 90vh; display: block; border-radius: 8px; cursor: zoom-out; }
 dialog#lightbox .cap { color: #fff; text-align: center; font-size: .9rem; margin-top: 6px; }
+
+/* ── Teacher's guide (decrypted from guides/<lab id>.js) ── */
+.guide-wrap { display: grid; gap: 18px; }
+.guide { font-size: .95rem; line-height: 1.55; display: grid; gap: 14px; max-width: 1050px; }
+.guide h3 { font-size: 1.02rem; font-weight: 800; letter-spacing: 0; text-transform: none; color: var(--text); margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.guide h3:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+.guide h4 { font-size: .95rem; font-weight: 700; color: var(--accent); margin-top: 4px; }
+.guide ul, .guide ol { padding-left: 22px; display: grid; gap: 4px; }
+.guide table { border-collapse: collapse; font-size: .88rem; width: 100%; }
+.guide th { text-align: left; font-size: .74rem; color: var(--muted); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.guide td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+.guide .glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+.guide .glance > div { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: .88rem; }
+.guide .glance b { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 2px; }
+.guide .step { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+.guide .step > .st { font-weight: 800; }
+.guide .step > .st span { color: var(--accent); margin-right: 6px; }
+.guide .ask { color: var(--muted); }
+.guide .exp { background: rgba(63,185,80,.1); border-left: 3px solid var(--green); border-radius: 6px; padding: 8px 12px; }
+.guide .watch { background: var(--amber-soft); border-left: 3px solid var(--amber); border-radius: 6px; padding: 8px 12px; }
+.guide .exp > b:first-child, .guide .watch > b:first-child { font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; margin-right: 6px; }
+.guide .exp > b:first-child { color: var(--green); }
+.guide .watch > b:first-child { color: var(--amber); }
+.guide-lockbox { display: grid; gap: 10px; max-width: 560px; }
+.guide-lockbox input { width: 240px; }
+@media print {
+  body.print-guide main > :not(#guide), body.print-guide .top, body.print-guide #guide .setup-head { display: none !important; }
+  body.print-guide #guide { display: grid !important; }
+  body.print-guide .guide { border: none; max-width: none; }
+}

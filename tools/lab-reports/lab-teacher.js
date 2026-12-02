@@ -267,6 +267,7 @@ function buildPage() {
   <button class="pill-btn" id="present" title="Present the results as full-screen slides">▶ Projector</button>
   <button class="pill-btn" id="theme-toggle">☀ Light</button>
   <button class="pill-btn" id="closing-pill" title="Whether students can still send reports" hidden></button>
+  <button class="pill-btn" id="guide-toggle" title="What students do in each step, and the answers and results to expect" hidden>📘 Teacher's guide</button>
   <button class="pill-btn" id="setup-toggle">⚙ Setup &amp; data</button>
   <span id="fetch-state"></span>
 </header>
@@ -320,6 +321,11 @@ function buildPage() {
       </div>
       <p class="muted" style="font-size:.8rem">A closed lab takes no more reports: the sheet refuses them and the student page says your teacher has closed it. Students keep their work and can still download their file. Files you import here are saved even when the lab is closed. A session can stay open while every other session is closed.</p>
     </div>
+  </section>
+
+  <section id="guide" class="guide-wrap" hidden>
+    <div class="setup-head"><h2>📘 Teacher's guide · ${esc(LAB.title)}</h2><button class="pill-btn" id="guide-print" hidden>🖨 Print</button><button class="pill-btn" id="guide-lock" hidden title="Forget the password on this device">🔒 Lock</button><button class="pill-btn" id="guide-close">Close</button></div>
+    <div class="card guide" id="guide-body"></div>
   </section>
 
   <div id="empty" class="empty-state" hidden>
@@ -569,6 +575,48 @@ function addRaw(s) { if (s && s.lab === LAB.id) { SEALED.set(s, sealState(s)); R
 function cacheRaw() { try { localStorage.setItem('labdash_cache_' + LAB.id, JSON.stringify([...RAW.values()])); } catch (e) {} }
 function saveCfg() { try { localStorage.setItem('labdash_' + LAB.id, JSON.stringify(CFG)); } catch (e) {} }
 
+// ── Teacher's guide ─────────────────────────────────────────
+// What students are asked in each step and what to expect. Written in local/lab-guides (never in the
+// repository) and published only encrypted, as guides/<lab id>.js; it opens with a password that is
+// kept on this device. AES-GCM with a PBKDF2-SHA-256 key, done by local/lab-guides/seal.py.
+const GUIDE_PW = 'lab_guides_password';
+let GUIDE_HTML = null;
+function loadGuide() {
+  const sc = document.createElement('script');
+  sc.src = new URL('../guides/' + encodeURIComponent(LAB.id) + '.js', location.href).href;
+  sc.onload = () => { if ((window.LAB_GUIDES || {})[LAB.id]) $('guide-toggle').hidden = false; };
+  document.head.appendChild(sc);
+}
+async function openGuide(pw) {
+  const g = window.LAB_GUIDES[LAB.id], b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(g.salt), iterations: g.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(g.iv) }, key, b64(g.ct)));
+}
+async function renderGuide() {
+  const body = $('guide-body');
+  let pw = null; try { pw = localStorage.getItem(GUIDE_PW); } catch (e) {}
+  if (!GUIDE_HTML && pw) { try { GUIDE_HTML = await openGuide(pw); } catch (e) {} }
+  $('guide-lock').hidden = $('guide-print').hidden = !GUIDE_HTML;
+  if (GUIDE_HTML) { body.innerHTML = GUIDE_HTML; return; }
+  if (!window.isSecureContext || !crypto.subtle) { body.innerHTML = '<p class="note">The guide opens only on the published site (https) or from a file opened in Chrome.</p>'; return; }
+  body.innerHTML = `<form id="guide-form" class="guide-lockbox">
+    <p>🔒 This guide has the expected answers, so it is locked. Type the guide password once and this device remembers it for every lab.</p>
+    <div class="btns"><input type="password" id="guide-pw" placeholder="Guide password" autocomplete="current-password"><button class="btn primary">Open</button><span class="muted" id="guide-msg"></span></div></form>`;
+  $('guide-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = $('guide-pw').value;
+    try { GUIDE_HTML = await openGuide(v); try { localStorage.setItem(GUIDE_PW, v); } catch (e2) {} renderGuide(); }
+    catch (err) { $('guide-msg').textContent = 'Wrong password.'; }
+  });
+  $('guide-pw').focus();
+}
+function showGuide(on) {
+  $('guide').hidden = !on;
+  $('guide-toggle').classList.toggle('on', on);
+  if (on) { renderGuide(); window.scrollTo({ top: 0 }); }
+}
+
 // ── Setup panel ─────────────────────────────────────────────
 function showSetup(on) {
   $('setup').hidden = !on;
@@ -793,6 +841,13 @@ function LabTeacher(lab) {
   const applyNames = () => { $('names').textContent = 'Names: ' + (CFG.names ? 'shown' : 'hidden'); $('names').classList.toggle('on', CFG.names); };
   $('names').addEventListener('click', () => { CFG.names = !CFG.names; saveCfg(); applyNames(); render(); });
   applyNames();
+
+  // Teacher's guide
+  loadGuide();
+  $('guide-toggle').addEventListener('click', () => showGuide($('guide').hidden));
+  $('guide-close').addEventListener('click', () => showGuide(false));
+  $('guide-lock').addEventListener('click', () => { try { localStorage.removeItem(GUIDE_PW); } catch (e) {} GUIDE_HTML = null; renderGuide(); });
+  $('guide-print').addEventListener('click', () => { document.body.classList.add('print-guide'); window.print(); document.body.classList.remove('print-guide'); });
 
   // Setup panel
   $('setup-toggle').addEventListener('click', () => showSetup($('setup').hidden));
