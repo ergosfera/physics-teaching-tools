@@ -114,11 +114,20 @@ const quadPlots = (prefix) => `
     <div class="card"><h3>🔻 Cone · Ug vs t (system: cone + Earth)</h3><svg class="plot" id="${prefix}-cone-U"></svg></div>
     <div class="card"><h3>⚾ Free fall · K vs t (system: the object)</h3><svg class="plot" id="${prefix}-ball-K"></svg></div>
     <div class="card"><h3>⚾ Free fall · Ug vs t (system: object + Earth)</h3><svg class="plot" id="${prefix}-ball-U"></svg></div>
-  </div>`;
+  </div>
+  <div class="muted" style="font-size:.78rem;margin-top:6px" id="${prefix}-cone-note"></div>
+  <div class="muted" style="font-size:.78rem" id="${prefix}-ball-note"></div>`;
+// A group whose energies come from a wrong mass (e.g. grams typed in the kg box) would squash everyone else's
+// curves, so the class graphs leave it out; its own detail graphs and its red flag still show it.
+const massOff = o => isFinite(o.mass) && isFinite(o.massTracker) && relDiff(o.massTracker, o.mass) > 0.5;
 function drawQuad(prefix, groups) {
   OBJS.forEach(k => {
-    plotAll(document.getElementById(`${prefix}-${k}-K`), groups, k, 'K', 'K (mJ)');
-    plotAll(document.getElementById(`${prefix}-${k}-U`), groups, k, 'U', 'Ug (mJ)');
+    const ok = groups.filter(G => !massOff(G[k]));
+    plotAll(document.getElementById(`${prefix}-${k}-K`), ok, k, 'K', 'K (mJ)');
+    plotAll(document.getElementById(`${prefix}-${k}-U`), ok, k, 'U', 'Ug (mJ)');
+    const left = groups.filter(G => massOff(G[k])).map(G => label(G));
+    const note = document.getElementById(`${prefix}-${k}-note`);
+    if (note) note.textContent = left.length ? `Not shown (mass in the Video Tracker doesn't match): ${left.join(', ')}` : '';
   });
 }
 
