@@ -102,6 +102,12 @@ const LAB_TOPICS = [
         student: 'electricity/capacitance_lab.html',
         teacher: 'electricity/capacitance_teacher.html',
       },
+      {
+        id: 'resistivity', icon: '🧲', title: 'Resistivity',
+        desc: 'Measure R at several lengths of graphite and metal bars with an ohmmeter, and their diameter with a caliper (with vernier practice). Find ρ from the slope of R vs L, identify the materials, and find out why the metal bars are too small for the ohmmeter to measure.',
+        student: 'electricity/resistivity_lab.html',
+        teacher: 'electricity/resistivity_teacher.html',
+      },
     ],
   },
 ];

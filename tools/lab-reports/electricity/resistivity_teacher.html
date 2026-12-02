@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Resistivity Teacher</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="stylesheet" href="../lab-teacher.css">
+<style>
+  .eq2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 980px) { .eq2 { grid-template-columns: 1fr; } }
+  .barbox { border: 1px solid var(--border); border-radius: 10px; padding: 12px; display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<script src="../lab-teacher.js"></script>
+<script src="resistivity_common.js"></script>
+<script>
+// Resistivity: the parts specific to this lab. Physics in resistivity_common.js (RES), the rest in ../lab-teacher.js.
+const PRED = {
+  L: ['If L doubles, R…', { double: 'doubles', same: 'stays the same', half: 'is halved', four: 'is 4× bigger' }],
+  d: ['Twice the diameter: R is…', { half: 'half', quarter: 'one quarter', double: 'double', same: 'the same' }],
+  mat: ['Biggest R for the same size', { graphite: 'graphite', metal: 'metal', same: 'about the same' }],
+};
+const MATNAME = id => (RES.MAT[id] || {}).name || '—';
+const predSummary = s => s.prediction?.L ? Object.entries(PRED).map(([k, [t, o]]) => `${t} ${o[s.prediction[k]] || '—'}`).join(' · ') + '.' : '';
+// Bars are compared across groups by the label written on them (or their look when there is none)
+const barKey = b => String(b.label || '').trim().toUpperCase() || String(b.look || '?').split(' (')[0];
+const okMark = c => c === 'ok' ? '✓' : c ? '⚠' : '';
+
+function bars(G) {
+  return G.a.bars.map((b, i) => ({ ...b, i, raw: G.s.bars?.[i] || {}, key: barKey(G.s.bars?.[i] || {}) }));
+}
+// All the bar keys used in the class, in order
+const allKeys = groups => [...new Set(groups.flatMap(G => bars(G).map(b => b.key)))].sort();
+
+// ── Plots ───────────────────────────────────────────────────
+// ρ by bar on a log scale: dots for measured values, ▼ for upper limits, lines for the accepted values
+function plotRho(svg, groups) {
+  const W = 620, H = 420, M = { l: 70, r: 120, t: 16, b: 46 };
+  const keys = allKeys(groups);
+  if (!keys.length) { svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">No bars yet</text>`; return; }
+  const e0 = -9, e1 = -3;
+  const Y = v => H - M.b - (Math.log10(v) - e0) / (e1 - e0) * (H - M.t - M.b);
+  const bw = (W - M.l - M.r) / keys.length, X = k => M.l + bw * (keys.indexOf(k) + 0.5);
+  let s = '';
+  for (let e = e0; e <= e1; e++) s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(10 ** e)}" y2="${Y(10 ** e)}"/><text x="${M.l - 8}" y="${Y(10 ** e) + 4}" text-anchor="end">10^${e}</text>`;
+  RES.MATERIALS.forEach(([, name, r]) => {
+    s += `<line x1="${M.l}" x2="${W - M.r}" y1="${Y(r)}" y2="${Y(r)}" stroke="var(--muted)" stroke-dasharray="3 5" opacity=".7"/><text x="${W - M.r + 6}" y="${Y(r) + 4}" style="font-size:11px">${name}</text>`;
+  });
+  s += `<text class="lbl" transform="translate(16 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">ρ (Ω·m), log scale</text>`;
+  keys.forEach(k => { s += `<text x="${X(k)}" y="${H - M.b + 18}" text-anchor="middle" class="lbl">${esc(k)}</text>`; });
+  groups.forEach((G, gi) => bars(G).forEach(b => {
+    const x = X(b.key) + ((gi % 7) - 3) * Math.min(6, bw / 10);
+    const v = b.raw.below ? num(b.raw.rho) : (isFinite(b.rhoData) ? b.rhoData : num(b.raw.rho));
+    if (!(v > 0) || Math.log10(v) < e0 || Math.log10(v) > e1) return;
+    const tip = `${esc(label(G))}, ${esc(b.key)}: ${b.raw.below ? 'ρ < ' : 'ρ = '}${fmt(v)} Ω·m · ${esc(MATNAME(b.raw.material))}`;
+    s += b.raw.below
+      ? `<path d="M${x - 6} ${Y(v) - 5} h12 l-6 10 z" fill="${G.color}"><title>${tip}</title></path>`
+      : `<circle cx="${x}" cy="${Y(v)}" r="5.5" fill="${G.color}" stroke="var(--surface)"><title>${tip}</title></circle>`;
+  }));
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+// R − R₀ vs L for every resolved bar
+function plotRL(svg, groups, only) {
+  const W = 560, H = 420, M = { l: 56, r: 16, t: 16, b: 46 };
+  const series = groups.flatMap(G => bars(G).filter(b => b.pts.length && (!only || only(b))).map(b => ({ G, b })));
+  if (!series.length) { svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">No data yet</text>`; return; }
+  const xs = series.flatMap(s => s.b.pts.map(p => p.x)).concat([0]), ys = series.flatMap(s => s.b.pts.map(p => p.y)).concat([0]);
+  const xStep = niceStep(Math.max(...xs) || 0.1, 6), x1 = Math.ceil(Math.max(...xs) / xStep) * xStep || xStep;
+  const yStep = niceStep((Math.max(...ys) - Math.min(...ys)) || 1, 6);
+  const y0 = Math.floor(Math.min(...ys) / yStep) * yStep, y1 = Math.ceil(Math.max(...ys) / yStep) * yStep || yStep;
+  const X = v => M.l + v / x1 * (W - M.l - M.r), Y = v => H - M.b - (v - y0) / ((y1 - y0) || 1) * (H - M.t - M.b);
+  let s = '';
+  for (let v = 0; v <= x1 + 1e-9; v += xStep) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${M.t}" y2="${H - M.b}"/><text x="${X(v)}" y="${H - M.b + 18}" text-anchor="middle">${fmt(v)}</text>`;
+  for (let v = y0; v <= y1 + 1e-9; v += yStep) s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  s += `<line class="axis" x1="${X(0)}" x2="${X(0)}" y1="${M.t}" y2="${H - M.b}"/><line class="axis" x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  s += `<text class="lbl" x="${(M.l + W - M.r) / 2}" y="${H - 8}" text-anchor="middle">L (m)</text>`;
+  s += `<text class="lbl" transform="translate(16 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">R − R₀ (Ω)</text>`;
+  series.forEach(({ G, b }) => {
+    if (b.fit && !b.below) s += `<line x1="${X(0)}" y1="${Y(b.fit.b)}" x2="${X(Math.max(...b.pts.map(p => p.x)))}" y2="${Y(b.fit.k * Math.max(...b.pts.map(p => p.x)) + b.fit.b)}" stroke="${G.color}" stroke-width="1.4" stroke-opacity=".6"/>`;
+    b.pts.forEach(p => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.5" fill="${G.color}"><title>${esc(label(G))}, ${esc(b.key)}: L = ${fmt(p.x)} m, ${fmt(p.y)} Ω</title></circle>`; });
+    const last = b.pts[b.pts.length - 1];
+    s += `<text x="${X(last.x) + 5}" y="${Y(last.y) + 4}" style="font-size:10px;fill:${G.color}">${esc(b.key)}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+
+function tilesHtml() {
+  const all = GROUPS.flatMap(bars);
+  const resolved = all.filter(b => b.fit && !b.below), unres = all.filter(b => b.below);
+  const practice = GROUPS.filter(G => G.a.practiceOk >= 3).length;
+  const firstTry = GROUPS.map(G => G.s.caliper?.practice?.length ? (G.s.caliper.practice.slice(0, 3).filter(p => p.ok).length) : NaN).filter(isFinite);
+  const R0s = GROUPS.map(G => G.a.R0).filter(isFinite);
+  return `
+    <div class="tile"><div class="k">Bars resolved</div><div class="v">${resolved.length}<small>/${all.length}</small></div><div class="s">${unres.length} below the meter's resolution</div></div>
+    <div class="tile"><div class="k">Caliper practice</div><div class="v">${practice}<small>/${GROUPS.length}</small></div><div class="s">${firstTry.length ? `reached 3 right · median ${median(firstTry)}/3 on the first three tries` : ''}</div></div>
+    <div class="tile"><div class="k">Median R₀</div><div class="v">${R0s.length ? fmt(median(R0s)) : '—'} <small>Ω</small></div><div class="s">probes touching</div></div>`;
+}
+function perBarTable() {
+  const keys = allKeys(GROUPS);
+  return `<table class="t"><thead><tr><th>Bar</th><th>Groups</th><th>Median ρ (resolved)</th><th>Closest material</th><th>Students chose</th></tr></thead><tbody>` +
+    keys.map(k => {
+      const bs = GROUPS.flatMap(bars).filter(b => b.key === k);
+      const rs = bs.filter(b => isFinite(b.rhoData) && b.rhoData > 0).map(b => b.rhoData);
+      const m = rs.length ? median(rs) : NaN;
+      const counts = {}; bs.forEach(b => { const c = b.raw.material; if (c) counts[c] = (counts[c] || 0) + 1; });
+      return `<tr><td><b>${esc(k)}</b></td><td>${bs.length}</td><td>${isFinite(m) ? RES.sci(m) + ' Ω·m' : `<span class="muted">not resolved (${bs.filter(b => b.below).length})</span>`}</td>
+        <td>${isFinite(m) ? MATNAME(RES.closest(m)) : '—'}</td><td>${Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${esc(MATNAME(c))} ×${n}`).join(', ') || '—'}</td></tr>`;
+    }).join('') + '</tbody></table>';
+}
+
+LabTeacher({
+  id: 'resistivity',
+  title: 'Resistivity',
+  icon: '🧲',
+  studentPage: 'resistivity_lab.html',
+  tagline: 'R vs L for bars of different materials · ρ = slope × A · caliper practice · what an ohmmeter can resolve',
+
+  errors: {
+    contact: 'Probe pressure (contact resistance)', resolution: 'Readings near the resolution', caliper: 'Caliper tilted or squeezed',
+    round: 'Bar not round or uniform', length: 'L not from the probe tips', zero: 'Zero error / R₀', temperature: 'Temperature',
+  },
+  questions: [
+    { id: 'prediction', title: 'Prediction: how does R depend on L, d and the material?', get: s => s.prediction?.why, chart: 'pred' },
+    { id: 'R0', title: 'Why subtract R₀? What would happen to ρ without it?', get: s => s.answers?.R0 },
+    { id: 'material', title: 'Which material is each bar? How did they decide?', get: s => (s.bars || []).map((b, i) => `Bar ${i + 1} (${b.label || b.look || '?'}): ${MATNAME(b.material)}. ${b.why || ''}`).join('\n'), chart: 'mat' },
+    { id: 'metal', title: 'A copper bar of that size: R compared with the resolution?', get: s => s.answers?.metal },
+    { id: 'intercept', title: 'What could the intercept of R vs L represent?', get: s => s.answers?.intercept },
+    { id: 'diameter', title: 'Twice the diameter: how does the R-vs-L line change?', get: s => s.answers?.diameter },
+    { id: 'improve', title: 'How could you measure the resistivity of the metals?', get: s => s.answers?.improve },
+    { id: 'errors', title: 'Sources of error', get: s => s.conclusion?.errtext, chart: 'errors' },
+    { id: 'conclusion', title: 'Conclusion', get: s => s.conclusion?.text },
+    { id: 'roles', title: 'How did they share the work?', get: s => s.conclusion?.roles },
+  ],
+  questionChart(q) {
+    if (q.chart === 'pred') return Object.entries(PRED).map(([k, [t, o]]) => {
+      const counts = {}; GROUPS.forEach(G => { const c = G.s.prediction?.[k]; if (c) counts[c] = (counts[c] || 0) + 1; });
+      return `<div class="muted" style="font-weight:700;margin:4px 0 8px">${t}</div><div class="bars">${Object.keys(o).map(c => bar(o[c], counts[c] || 0)).join('')}</div>`;
+    }).join('<div style="height:14px"></div>');
+    if (q.chart === 'mat') return `<div class="table-wrap">${perBarTable()}</div>`;
+    return '';
+  },
+  answerPrefix: (q, s) => q.id === 'prediction' ? predSummary(s) : '',
+
+  analyze(s) { return { a: RES.analyze(s) }; },
+  checks(G) {
+    const out = [], a = G.a;
+    if (!isFinite(a.R0)) out.push(['No R₀', 'red']);
+    else if (a.R0 < 0 || a.R0 > 5) out.push([`R₀ = ${fmt(a.R0)} Ω?`, '']);
+    if (a.practiceOk < 3) out.push([`Caliper practice ${a.practiceOk}/3`, '']);
+    bars(G).forEach(b => {
+      const n = `Bar ${b.key}`;
+      if (b.pts.length < RES.MIN_POINTS) out.push([`${n}: ${b.pts.length} points`, 'red']);
+      if (b.ds.length === 3 && b.dSpread > 0.2) out.push([`${n}: diameters differ ${b.dSpread.toFixed(2)} mm`, '']);
+      if (b.aCheck && b.aCheck !== 'ok') out.push([`${n}: area ${b.aCheck === 'mm2' ? 'in mm²?' : b.aCheck === 'diameter' ? 'with d, not r?' : '?'}`, '']);
+      if (b.below && !b.raw.below) out.push([`${n}: not resolved, no upper limit`, '']);
+      if (b.rhoCheck && b.rhoCheck !== 'ok') out.push([`${n}: ρ ${b.rhoCheck === 'units' ? 'units?' : 'calculation?'}`, '']);
+      if (b.fit && !b.below && b.fit.r2 < 0.95) out.push([`${n}: R² ${b.fit.r2.toFixed(2)}`, '']);
+    });
+    if (a.RcuCheck && a.RcuCheck !== 'ok') out.push(['Copper R estimate?', '']);
+    return out;
+  },
+
+  summaryHtml: `
+    <div class="eq2">
+      <div class="card"><h3>Resistivity by bar (log scale)</h3><svg class="plot" id="rho-plot" viewBox="0 0 620 420"></svg>
+        <div class="muted" style="font-size:.78rem;margin-top:6px">● ρ from the slope of their data × the true area of their diameters · ▼ upper limit they gave for a bar the meter couldn't resolve · dashed: accepted values.</div></div>
+      <div class="card"><h3>R − R₀ vs L, every bar</h3><svg class="plot" id="rl-plot" viewBox="0 0 560 420"></svg>
+        <div class="legend" id="legend"></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h3>By bar</h3><div class="table-wrap" id="per-bar"></div></div>`,
+  renderSummary(on) {
+    document.getElementById('tiles').innerHTML = `<div class="tile"><div class="k">Reports</div><div class="v">${GROUPS.length}</div><div class="s">${CFG.session ? 'session ' + esc(CFG.session) : 'all sessions'}</div></div>${tilesHtml()}`;
+    plotRho(document.getElementById('rho-plot'), on);
+    plotRL(document.getElementById('rl-plot'), on);
+    document.getElementById('per-bar').innerHTML = perBarTable();
+  },
+
+  resultsHead: '<th>R₀ (Ω)</th><th>Caliper</th><th>Bars: ρ they wrote (Ω·m) · material</th><th>Cu estimate</th>',
+  resultsRow: G => `
+    <td>${fmt(G.a.R0)}</td><td>${G.a.practiceOk}/3</td>
+    <td>${bars(G).map(b => `<b>${esc(b.key)}</b>: ${b.raw.below ? '&lt; ' : ''}${RES.sci(b.typedRho)} ${okMark(b.rhoCheck)} · ${esc(MATNAME(b.raw.material))}`).join('<br>') || '—'}</td>
+    <td>${isFinite(G.a.typedRcu) ? RES.sci(G.a.typedRcu) + ' Ω ' + okMark(G.a.RcuCheck) : '—'}</td>`,
+
+  slides(on) {
+    return [
+      { html: `<h2>What did the class measure?</h2><div class="tiles">${tilesHtml()}</div><div class="plot-wrap"><svg class="plot" id="show-rho"></svg></div>`, draw: () => plotRho(document.getElementById('show-rho'), on) },
+      { html: `<h2>R grows in proportion to L</h2><div class="plot-wrap"><svg class="plot" id="show-rl"></svg></div><div class="sub">Each line is one bar of one group. Steeper line: bigger ρ/A.</div>`, draw: () => plotRL(document.getElementById('show-rl'), on) },
+      { html: `<h2>Which bar is which?</h2><div class="table-wrap">${perBarTable()}</div>` },
+    ];
+  },
+
+  detail(G) {
+    const s = G.s, a = G.a, an = s.answers || {}, c = s.conclusion || {};
+    const card = b => `<div class="barbox">
+      <h3>Bar ${b.i + 1}: ${esc(b.raw.label || '—')} · ${esc(b.raw.look || '')}</h3>
+      <div class="muted" style="font-size:.84rem">Diameters ${(b.raw.d || []).map(x => esc(x || '—')).join(', ')} mm → mean ${fmt(b.dMean, 4)} mm · true A = ${RES.sci(b.A)} m² · they wrote ${RES.sci(b.typedA)} m² ${okMark(b.aCheck)} · length ${esc(b.raw.len || '—')} cm</div>
+      <svg class="plot" id="det-rl-${b.i}"></svg>
+      <div style="font-size:.88rem">${b.below ? `<b>Not resolved</b> · upper limit from their data ${RES.sci(b.rhoMax)} Ω·m` : b.fit ? `Slope ${fmt(b.fit.k)} Ω/m · intercept ${fmt(b.fit.b)} Ω · R² ${b.fit.r2.toFixed(3)} · ρ from their data <b>${RES.sci(b.rhoData)} Ω·m</b>` : 'No data'}
+        · they wrote ${b.raw.below ? 'ρ &lt; ' : 'ρ = '}${RES.sci(b.typedRho)} ${okMark(b.rhoCheck)} · material <b>${esc(MATNAME(b.raw.material))}</b></div>
+      ${detailAnswer('How they decided', b.raw.why)}
+    </div>`;
+    return `
+      <div class="tiles">
+        <div class="tile"><div class="k">R₀ · resolution</div><div class="v" style="font-size:1.2rem">${fmt(a.R0)} · ${fmt(a.res)} <small>Ω</small></div></div>
+        <div class="tile"><div class="k">Caliper practice</div><div class="v">${a.practiceOk}<small>/${a.practiceTries} tries</small></div><div class="s">zero reading ${esc(s.caliper?.zero || '—')} mm · division ${esc(s.caliper?.lc || '—')} mm</div></div>
+        <div class="tile"><div class="k">Copper estimate</div><div class="v" style="font-size:1.2rem">${RES.sci(a.typedRcu)} <small>Ω</small></div><div class="s">right: ${RES.sci(a.RcuExp)} Ω ${okMark(a.RcuCheck)}</div></div>
+        ${sentTile(G)}
+      </div>
+      ${G.checks.length ? `<div>${flagsHtml(G)}</div>` : ''}
+      <div class="eq2">${bars(G).map(card).join('')}</div>
+      <div class="answers">
+        ${detailAnswer('Prediction: ' + (predSummary(s) || '—'), s.prediction?.why)}
+        ${detailAnswer('Why subtract R₀?', an.R0)}
+        ${detailAnswer('Copper bar vs resolution', an.metal)}
+        ${detailAnswer('The intercept', an.intercept)}
+        ${detailAnswer('Twice the diameter', an.diameter)}
+        ${detailAnswer('Measuring the metals', an.improve)}
+        ${detailAnswer(errorsTitle(c), c.errtext)}
+        ${detailAnswer('Conclusion', c.text)}
+        ${detailAnswer('How they shared the work', c.roles)}
+      </div>`;
+  },
+  drawDetail: G => bars(G).forEach(b => plotRL(document.getElementById(`det-rl-${b.i}`), [G], x => x.i === b.i)),
+
+  computed: G => ({
+    R0: G.a.R0, resolution: G.a.res, caliper_practice_right: G.a.practiceOk, caliper_practice_tries: G.a.practiceTries,
+    copper_R_estimate_right_ohm: G.a.RcuExp,
+    bars: bars(G).map(b => ({ key: b.key, d_mean_mm: b.dMean, area_m2: b.A, points: b.pts.length, slope_ohm_per_m: b.fit ? b.fit.k : null,
+      r2: b.fit ? b.fit.r2 : null, resolved: !b.below, rho_from_data: b.rhoData, rho_upper_limit: b.rhoMax, closest_material: RES.closest(b.rhoData) })),
+  }),
+  csv: {
+    head: ['session', 'group', 'students', 'R0_ohm', 'caliper_right', 'bar', 'label', 'look', 'd_mean_mm', 'area_m2', 'area_written', 'points', 'slope_ohm_m', 'R2', 'resolved', 'rho_from_data', 'rho_written', 'upper_limit_ticked', 'material'],
+    rows: G => bars(G).map(b => [G.s.session, G.s.group, who(G), G.a.R0, G.a.practiceOk, b.i + 1, b.raw.label || '', b.raw.look || '', b.dMean, b.A, b.typedA, b.pts.length,
+      b.fit ? b.fit.k : '', b.fit ? b.fit.r2 : '', b.below ? 'no' : 'yes', b.rhoData, b.typedRho, b.raw.below ? 'yes' : 'no', b.raw.material || '']),
+  },
+
+  demo() {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const names = ['Ana Ruiz', 'Juan Pérez', 'Laura Gómez', 'Andrés Díaz', 'Sofía Castro', 'Mateo Rojas', 'Valentina Mora', 'Samuel Ortiz',
+      'Isabella Vargas', 'Tomás Herrera', 'Mariana López', 'Nicolás Silva', 'Camila Torres', 'Daniel Ramírez', 'Sara Medina', 'Felipe Ríos'];
+    // The class set: two graphite rods and two metals
+    const SET = {
+      A: { look: 'Dark grey, leaves a mark on paper (graphite?)', d: 3.05, rho: 2.8e-5, mat: 'graphite' },
+      B: { look: 'Dark grey, leaves a mark on paper (graphite?)', d: 5.02, rho: 1.9e-5, mat: 'graphite' },
+      C: { look: 'Reddish (copper?)', d: 6.35, rho: 1.7e-8, mat: 'copper' },
+      D: { look: 'Grey, heavy, magnetic (steel?)', d: 6.00, rho: 1.0e-7, mat: 'iron' },
+    };
+    const reports = [];
+    for (let gi = 1; gi <= 8; gi++) {
+      const R0 = +(rnd(0.2, 0.5)).toFixed(1), keys = gi % 2 ? ['A', 'B', 'C'] : ['A', 'D', 'C'];
+      const good = ![4, 7].includes(gi);
+      const barsData = keys.map((k, bi) => {
+        const T = SET[k], A = Math.PI * (T.d / 2000) ** 2;
+        const d = [0, 1, 2].map(k2 => (T.d + rnd(-0.06, 0.06) + (gi === 5 && bi === 0 && k2 === 0 ? 0.4 : 0)).toFixed(2));
+        const dm = d.reduce((a, v) => a + +v, 0) / 3, Ar = Math.PI * (dm / 2000) ** 2;
+        const rows = [5, 10, 15, 20, 25, 30].map(L => ({ L: String(L), R: (Math.round((R0 + T.rho * L / 100 / A + rnd(-0.06, 0.06)) * 10) / 10).toFixed(1) }));
+        rows.push({ L: '', R: '' });
+        const pts = rows.filter(r => r.L).map(r => ({ x: +r.L / 100, y: +r.R - R0 }));
+        const below = pts.every(p => Math.abs(p.y) <= 0.2 + 1e-9);
+        const fit = RES.linfit(pts);
+        let rho = below ? 0.1 * Ar / 0.30 : fit.k * Ar;
+        if (gi === 3 && bi === 0) rho *= 1e6;                       // area left in mm²
+        const Awritten = gi === 6 && bi === 1 ? Math.PI * (dm / 1000) ** 2 : Ar;   // diameter instead of radius
+        return { label: k, look: T.look, d, len: '32.0', rows, A: Awritten.toExponential(3), below: below && gi !== 8, rho: rho.toExponential(2),
+          material: below ? (good ? 'metal' : T.mat) : (good ? T.mat : 'nichrome'),
+          why: below ? (good ? 'Every reading was R₀ within 0.1 Ω, so ρ is below our limit, which only fits the metals in the table. It is reddish, so probably copper.' : 'It looks like copper.')
+            : (good ? `Our ρ is about ${rho.toExponential(1)} Ω·m, inside the range for graphite, and it leaves a grey mark on paper.` : 'Close to the table.') };
+      });
+      const eb = barsData.findIndex(b => b.label === 'C'), Lm = 0.30, Ae = Math.PI * (+barsData[eb].d[0] / 2000) ** 2;
+      const practice = Array.from({ length: gi === 7 ? 2 : 3 + (gi % 3) }, (_, k) => ({ value: 12.35, N: 20, answer: 12.35, ok: k >= (gi % 3) }));
+      reports.push({
+        schema: 1, lab: 'resistivity', id: 'demo' + gi, session: 'DEMO', group: String(gi), students: [names[gi * 2 - 2], names[gi * 2 - 1]],
+        prediction: { L: gi === 4 ? 'same' : 'double', d: ['quarter', 'half', 'quarter', 'half', 'quarter', 'quarter', 'double', 'quarter'][gi - 1], mat: gi % 3 ? 'graphite' : 'metal',
+          why: good ? 'R = ρL/A: R is proportional to L, and A grows with d², so twice the diameter gives a quarter of the resistance. Graphite is not a metal, so it conducts worse.' : 'Longer is more resistance and thicker is less.' },
+        meter: { R0: String(R0), res: '0.1', range: '200 Ω' },
+        caliper: { zero: '0.00', lc: '0.05', practice },
+        nbars: '3', bars: barsData,
+        expected: { bar: String(eb), R: (1.7e-8 * Lm / Ae * (gi === 2 ? 100 : 1)).toExponential(2) },
+        answers: {
+          R0: good ? 'The meter also measures its own leads and the contacts, about 0.3 Ω. Without subtracting it every R would be too big, and for the short lengths the error would be a big fraction of R, so ρ would come out wrong.' : 'Because the leads have resistance.',
+          metal: good ? 'A copper bar would only have about 0.0002 Ω, a thousand times smaller than the 0.1 Ω resolution, so this ohmmeter can never measure it: the readings are just R₀.' : 'It is very small.',
+          intercept: good ? 'The contact resistance between the probes and the bar that we did not remove with R₀, because pressing on the bar is not the same as pressing the probes together.' : 'Error.',
+          diameter: good ? 'A would be four times bigger, so the slope ρ/A would be four times smaller: the line would be four times less steep. Our prediction of one quarter was right.' : 'The line would be lower.',
+          improve: good ? 'Pass a big known current (for example 2 A from a power supply, measured with an ammeter) through the bar and measure the voltage between two points with a sensitive voltmeter; R = V/I would be big enough to read, and the leads would not matter.' : 'Use a better ohmmeter.',
+        },
+        conclusion: { errors: ['contact', 'resolution', 'caliper', 'round'].filter(() => Math.random() < 0.5), errtext: '',
+          text: good ? 'R grew in proportion to L for both graphite bars, with straight lines through the origin, as R = ρL/A predicts. Bar A gave ρ ≈ 2.8×10⁻⁵ Ω·m and bar B 1.9×10⁻⁵ Ω·m, both graphite. The metal bars could not be resolved: ρ < 6×10⁻⁶ Ω·m, which fits any metal in the table.' : 'Graphite has more resistance than metal and R increases with L.',
+          roles: good ? 'Ana measured diameters, Juan held the probes, we both wrote.' : 'Together.' },
+        startedAt: new Date().toISOString(), submittedAt: new Date(Date.now() - (9 - gi) * 60000).toISOString(),
+      });
+    }
+    return reports;
+  },
+});
+</script>
+</body>
+</html>

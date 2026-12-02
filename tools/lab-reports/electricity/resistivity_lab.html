@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Resistivity Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧲</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #58a6ff; --accent-soft: rgba(88,166,255,.12); --green: #3fb950; --green-soft: rgba(63,185,80,.12);
+    --amber: #d29922; --amber-soft: rgba(210,153,34,.14); --red: #f85149; --radius: 12px;
+    --metal: #b8c4d0; --scale: #e9e4d4; --scale-ink: #1f2328;
+  }
+  body.light {
+    --bg: #f6f8fa; --surface: #ffffff; --surface2: #f0f3f6; --border: #d0d7de; --text: #1f2328; --muted: #656d76;
+    --accent: #0969da; --accent-soft: rgba(9,105,218,.08); --green: #1a7f37; --green-soft: rgba(26,127,55,.09);
+    --amber: #9a6700; --amber-soft: rgba(154,103,0,.10); --red: #cf222e; --metal: #8c99a6;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.5; min-height: 100vh; }
+
+  header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 1.1rem; font-weight: 800; letter-spacing: -.3px; }
+  header h1 span { color: var(--accent); }
+  .progress { flex: 1; min-width: 140px; display: flex; gap: 4px; }
+  .progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); }
+  .progress i.done { background: var(--green); border-color: var(--green); }
+  .progress i.current { background: var(--accent); border-color: var(--accent); }
+  .save-state { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .pill-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); border-radius: 20px; padding: 5px 12px; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; }
+  .pill-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 60px; }
+  .intro { color: var(--muted); font-size: .92rem; margin-bottom: 20px; }
+  .intro b { color: var(--text); }
+
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+  .step-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .step-head .num { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: .9rem; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .step.done .num { background: var(--green); border-color: var(--green); color: #fff; }
+  .step.active .num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step-head h2 { font-size: 1.02rem; font-weight: 700; flex: 1; }
+  .step-head .status { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .step.done .status { color: var(--green); }
+  .step-body { padding: 18px; display: grid; gap: 16px; }
+  .step-lock { display: none; padding: 14px 18px; color: var(--muted); font-size: .88rem; }
+  .step.locked .step-body { display: none; }
+  .step.locked .step-lock { display: block; }
+  .step.locked .step-head { border-bottom: none; opacity: .6; }
+
+  p.lead { font-size: .93rem; }
+  ul.tips { font-size: .86rem; color: var(--muted); padding-left: 20px; display: grid; gap: 3px; }
+  h3.sub { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  label.f { display: grid; gap: 5px; font-size: .82rem; font-weight: 600; color: var(--muted); align-content: end; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+  input[type=text], input[type=number], textarea, select { width: 100%; font: inherit; font-size: .95rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  textarea { min-height: 84px; resize: vertical; line-height: 1.45; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .q { display: grid; gap: 6px; }
+  .q .qt { font-size: .93rem; font-weight: 600; }
+  .q .qt em { font-style: normal; color: var(--accent); }
+  .wc { font-size: .72rem; color: var(--muted); text-align: right; }
+  .wc.ok { color: var(--green); }
+  .choices { display: grid; gap: 6px; }
+  .choices.row { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .choices label { display: flex; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: .92rem; }
+  .choices label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+  .checks label { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; cursor: pointer; }
+  .checks input { margin-top: 4px; }
+  .btn { font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; border-radius: 8px; padding: 9px 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); text-decoration: none; display: inline-block; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .note { border-radius: 8px; padding: 10px 14px; font-size: .88rem; background: var(--accent-soft); border-left: 3px solid var(--accent); }
+  .note.warn { background: var(--amber-soft); border-left-color: var(--amber); }
+  .note.good { background: var(--green-soft); border-left-color: var(--green); }
+  .discuss { border: 1px dashed var(--accent); border-radius: 10px; padding: 14px; display: grid; gap: 8px; background: var(--accent-soft); }
+  .discuss .tag { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 12px; background: var(--bg); }
+  .bar-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+  .bar-title { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .bar-title .pill { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 10px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+  .eq { font-family: Consolas, 'Courier New', monospace; font-size: .95rem; }
+  .chk { font-size: .82rem; font-weight: 700; }
+  .chk.ok { color: var(--green); } .chk.bad { color: var(--amber); }
+
+  .table-wrap { overflow-x: auto; }
+  table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.data th { text-align: left; font-size: .74rem; color: var(--muted); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.data td { padding: 5px 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.data td input { min-width: 90px; padding: 6px 8px; }
+  .plot { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+  .plot text { fill: var(--muted); font-size: 12px; font-family: 'Segoe UI', system-ui, sans-serif; }
+  .plot .axis { stroke: var(--muted); stroke-width: 1; }
+  .plot .grid { stroke: var(--border); stroke-width: 1; }
+  .plot .lbl { fill: var(--text); font-weight: 600; }
+  .rl { display: grid; grid-template-columns: minmax(260px, 1fr) 1.2fr; gap: 14px; align-items: start; }
+  @media (max-width: 760px) { .rl { grid-template-columns: 1fr; } }
+  .caption { font-size: .82rem; color: var(--muted); }
+  .summary { display: grid; gap: 4px; font-size: .9rem; }
+  .summary div::before { content: '○ '; color: var(--muted); }
+  .summary div.ok::before { content: '✓ '; color: var(--green); font-weight: 800; }
+  table.ref td, table.ref th { padding: 4px 10px; }
+
+  /* ── Caliper ── */
+  .cal-fig, .vernier { width: 100%; height: auto; display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .cal-fig text { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; fill: var(--muted); }
+  .vernier text { font-family: 'Segoe UI', system-ui, sans-serif; }
+  .practice-score { display: flex; gap: 6px; }
+  .practice-score i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: grid; place-items: center; font-style: normal; font-size: .75rem; font-weight: 800; }
+  .practice-score i.ok { background: var(--green); border-color: var(--green); color: #fff; }
+
+  dialog.guide { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); width: min(820px, 94vw); max-height: 90vh; margin: auto; padding: 0; }
+  dialog.guide::backdrop { background: rgba(0,0,0,.55); }
+  .guide-head { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
+  .guide-head h2 { font-size: 1.05rem; font-weight: 800; flex: 1; }
+  .guide-body { padding: 18px; display: grid; gap: 18px; font-size: .92rem; }
+  .guide-body h3 { font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .guide-body ol, .guide-body ul { padding-left: 22px; display: grid; gap: 6px; }
+  .guide-materials { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 620px) { .guide-materials { grid-template-columns: 1fr; } }
+  .guide-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .guide-box .bt { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+  .guide-foot { padding: 0 18px 18px; display: flex; justify-content: flex-end; }
+  ol.howto { padding-left: 22px; display: grid; gap: 6px; font-size: .9rem; }
+  ol.howto li::marker { color: var(--accent); font-weight: 800; }
+  footer { text-align: center; font-size: .75rem; color: var(--muted); padding: 10px 16px 40px; }
+  footer button { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="pill-btn" href="../../../index.html#lab-reports" style="text-decoration:none">← Lab Reports</a>
+  <h1>🧲 <span>Resistivity</span> Lab</h1>
+  <div class="progress" id="progress"></div>
+  <span class="save-state" id="save-state">Saved on this computer</span>
+  <button class="pill-btn" data-guide>📋 Lab guide</button>
+  <button class="pill-btn" id="theme-toggle">☀ Light</button>
+</header>
+
+<main>
+  <p class="intro"><span data-team>Work <b>with your partner</b> through the steps in order.</span><span data-solo hidden>Measure with your group, but <b>write this report on your own</b>, in your own words. Go through the steps in order.</span> Each step unlocks the next one. Your work is saved on this computer as you type. When you finish, send the report to your teacher.</p>
+
+  <!-- 1 TEAM -->
+  <section class="step" data-step="1">
+    <div class="step-head"><span class="num">1</span><h2>Your team</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="q">
+        <div class="qt">Who writes this report? Do what your teacher told you.</div>
+        <div class="choices">
+          <label><input type="radio" name="mode" value="group"> Our group: one report for the whole group</label>
+          <label><input type="radio" name="mode" value="individual"> Just me: my own report, in my own words</label>
+        </div>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>Class / session code</span><input type="text" data-bind="session" id="session-input" placeholder="e.g. AP2-B"></label>
+        <label class="f"><span>Group number</span><input type="text" inputmode="numeric" data-bind="group" placeholder="e.g. 4"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span data-team>Student 1</span><span data-solo hidden>Your name</span><input type="text" data-bind="students.0" placeholder="Full name"></label>
+        <label class="f" data-team><span>Student 2</span><input type="text" data-bind="students.1" placeholder="Full name"></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 PREDICT -->
+  <section class="step" data-step="2">
+    <div class="step-head"><span class="num">2</span><h2>Predict before you measure</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">You will measure the resistance R of bars of different materials between two probes, at several lengths L. The resistance of a uniform bar is <span class="eq">R = ρL/A</span>, where A is the area of its cross-section and ρ (rho) is the <b>resistivity</b> of the material. Before you measure, <b>discuss with your partner</b>:</p>
+      <div class="q">
+        <div class="qt">If you double the length L between the probes, the resistance R will…</div>
+        <div class="choices row" data-radio="prediction.L">
+          <label><input type="radio" name="pred-L" value="double"> double</label>
+          <label><input type="radio" name="pred-L" value="same"> stay the same</label>
+          <label><input type="radio" name="pred-L" value="half"> be halved</label>
+          <label><input type="radio" name="pred-L" value="four"> be four times bigger</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">A bar of the same material and length but with <em>twice the diameter</em> has a resistance that is…</div>
+        <div class="choices row" data-radio="prediction.d">
+          <label><input type="radio" name="pred-d" value="half"> half</label>
+          <label><input type="radio" name="pred-d" value="quarter"> one quarter</label>
+          <label><input type="radio" name="pred-d" value="double"> double</label>
+          <label><input type="radio" name="pred-d" value="same"> the same</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">Which bars do you expect to have the <em>biggest</em> resistance, for the same size?</div>
+        <div class="choices row" data-radio="prediction.mat">
+          <label><input type="radio" name="pred-mat" value="graphite"> the graphite bars</label>
+          <label><input type="radio" name="pred-mat" value="metal"> the metal bars</label>
+          <label><input type="radio" name="pred-mat" value="same"> all about the same</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">Explain your three choices.</div>
+        <textarea data-bind="prediction.why" data-min="15"></textarea>
+        <div class="wc" data-wc="prediction.why"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 OHMMETER -->
+  <section class="step" data-step="3">
+    <div class="step-head"><span class="num">3</span><h2>Know your ohmmeter</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <ol class="howto">
+        <li>Turn the multimeter to the <b>smallest Ω range</b> (200 Ω).</li>
+        <li><b>Touch the two probes together</b>, firmly. The meter now measures only its own leads and contacts. Write that reading: it is <span class="eq">R<sub>0</sub></span>, and you will subtract it from every reading.</li>
+        <li>Look at the display: the <b>resolution</b> is the smallest step the last digit can change (on the 200 Ω range it is usually 0.1 Ω). The meter cannot show a resistance smaller than that.</li>
+      </ol>
+      <div class="grid4">
+        <label class="f"><span>R₀: probes touching (Ω)</span><input type="text" inputmode="decimal" data-bind="meter.R0" placeholder="e.g. 0.3"></label>
+        <label class="f"><span>Resolution (Ω)</span><input type="text" inputmode="decimal" data-bind="meter.res" placeholder="e.g. 0.1"></label>
+        <label class="f"><span>Range you used</span><input type="text" data-bind="meter.range" placeholder="e.g. 200 Ω"></label>
+      </div>
+      <div id="meter-msg"></div>
+      <div class="q">
+        <div class="qt">Why must you subtract R₀ from every reading? What would happen to your values of ρ if you didn't?</div>
+        <textarea data-bind="answers.R0" data-min="10"></textarea>
+        <div class="wc" data-wc="answers.R0"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 CALIPER -->
+  <section class="step" data-step="4">
+    <div class="step-head"><span class="num">4</span><h2>Measure a diameter with the caliper</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">A ruler only gives the bar's thickness to about 1 mm, but A = πr² depends on the <b>square</b> of the radius, so a small error in r becomes a big error in A and in ρ. That is why you use a <b>caliper</b>: it reads the diameter to 0.05 mm (or 0.01 mm if it is digital).</p>
+      <svg class="cal-fig" viewBox="0 0 640 210" aria-label="A vernier caliper: the main scale on the beam, the sliding jaw with the vernier scale, the outside jaws holding a round bar across its diameter, the inside jaws on top and the lock screw.">
+        <rect x="40" y="70" width="560" height="34" rx="3" fill="var(--metal)" opacity=".55"/>
+        <path d="M40 70 h34 v120 h-22 l-12 -18 z" fill="var(--metal)" opacity=".8"/>
+        <path d="M40 70 h20 v-40 l-10 -10 h-10 z" fill="var(--metal)" opacity=".8"/>
+        <path d="M150 62 h120 v50 h-74 v78 h-22 l-24 -24 z" fill="var(--metal)"/>
+        <path d="M150 70 h22 v-40 l-12 -10 h-10 z" fill="var(--metal)"/>
+        <circle cx="230" cy="56" r="8" fill="var(--surface2)" stroke="var(--text)"/>
+        <ellipse cx="112" cy="168" rx="38" ry="14" fill="var(--amber)" opacity=".85"/>
+        <rect x="74" y="154" width="76" height="28" fill="var(--amber)" opacity=".55"/>
+        <line x1="74" y1="196" x2="150" y2="196" stroke="var(--green)" stroke-width="2" marker-start="url(#cal-ar)" marker-end="url(#cal-ar)"/>
+        <text x="112" y="208" text-anchor="middle" style="fill:var(--green);font-weight:700">diameter d</text>
+        <text x="320" y="92" style="fill:var(--text);font-weight:700">main scale (mm) on the beam</text>
+        <text x="200" y="128" style="fill:var(--text);font-weight:700">vernier scale on the slider</text>
+        <text x="246" y="44">lock screw</text>
+        <text x="76" y="16">inside jaws (holes)</text>
+        <text x="300" y="160" style="font-weight:700;fill:var(--text)">Outside jaws: hold the bar across its widest part,</text>
+        <text x="300" y="176" style="font-weight:700;fill:var(--text)">square to the bar, without squeezing.</text>
+        <defs><marker id="cal-ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--green)"/></marker></defs>
+      </svg>
+      <h3 class="sub">a · How to measure the diameter of a bar</h3>
+      <ol class="howto">
+        <li><b>Check the zero.</b> Close the jaws completely. The 0 of the vernier must line up with the 0 of the main scale. If it doesn't, that reading is the <b>zero error</b>: subtract it from every measurement. (Digital caliper: close it and press <b>ZERO</b>.)</li>
+        <li><b>Hold the bar between the outside jaws</b>, square to the bar (not tilted), across its widest part. Close gently until both jaws touch it: don't squeeze. Tighten the lock screw so the reading doesn't move.</li>
+        <li><b>Main scale:</b> read the last millimetre line to the <b>left</b> of the vernier's 0. That is the whole number of millimetres.</li>
+        <li><b>Vernier scale:</b> find the vernier line that lines up <b>best</b> with any line of the main scale. On a 20-division vernier each line is 0.05 mm, so line 7 means 7 × 0.05 = 0.35 mm.</li>
+        <li><b>Add them:</b> d = main + vernier (for example 12 + 0.35 = 12.35 mm). The <b>radius</b> is r = d/2: you can't put the jaws on the center, so you always measure the diameter and halve it.</li>
+        <li><b>Measure at three places</b> along the bar, turning it a quarter turn each time: real bars are not perfectly round or uniform. Use the average.</li>
+      </ol>
+      <h3 class="sub">b · Practise reading a vernier</h3>
+      <p class="lead">Read this caliper and type the diameter in mm. Get <b>three</b> right to finish the practice.</p>
+      <div class="row-btns">
+        <label class="f" style="grid-auto-flow:column;align-items:center"><span>Vernier</span>
+          <select id="vn-n" style="width:auto"><option value="20">20 divisions (0.05 mm)</option><option value="10">10 divisions (0.1 mm)</option></select></label>
+        <div class="practice-score" id="vn-score"></div>
+      </div>
+      <svg class="vernier" id="vn-svg" viewBox="0 0 700 190"></svg>
+      <div class="row-btns">
+        <label class="f" style="grid-auto-flow:column;align-items:center"><span>Reading (mm)</span><input type="text" inputmode="decimal" id="vn-answer" style="width:130px"></label>
+        <button class="btn primary" id="vn-check">Check</button>
+        <button class="btn" id="vn-next">New reading</button>
+      </div>
+      <div id="vn-msg"></div>
+      <h3 class="sub">c · Your caliper</h3>
+      <div class="grid4">
+        <label class="f"><span>Reading with the jaws closed (mm)</span><input type="text" inputmode="decimal" data-bind="caliper.zero" placeholder="e.g. 0.00"></label>
+        <label class="f"><span>Smallest division (mm)</span><input type="text" inputmode="decimal" data-bind="caliper.lc" placeholder="e.g. 0.05"></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 BARS -->
+  <section class="step" data-step="5">
+    <div class="step-head"><span class="num">5</span><h2>Your bars: diameter and cross-section</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="q">
+        <div class="qt">How many bars will you measure? Include at least one that looks like graphite (dark grey, leaves a mark on paper) and at least one metal.</div>
+        <div class="choices row" data-radio="nbars">
+          <label><input type="radio" name="nbars" value="2"> 2 bars</label>
+          <label><input type="radio" name="nbars" value="3"> 3 bars</label>
+          <label><input type="radio" name="nbars" value="4"> 4 bars</label>
+        </div>
+      </div>
+      <p class="lead">For each bar: measure the diameter at three places with the caliper (correct the zero error if there is one), and its total length with the ruler. Then calculate the area of the cross-section in <b>m²</b>: <span class="eq">A = πr² = π(d/2)²</span>, with d in metres (12.35 mm = 0.01235 m). You can type powers of ten as <span class="eq">1.2e-4</span> or <span class="eq">1.2x10^-4</span>.</p>
+      <div id="bars-dims" style="display:grid;gap:12px"></div>
+    </div>
+  </section>
+
+  <!-- 6 R vs L -->
+  <section class="step" data-step="6">
+    <div class="step-head"><span class="num">6</span><h2>Measure R at several lengths</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <ol class="howto">
+        <li>Keep one probe <b>fixed at one end</b> of the bar. Put the other probe at a distance L from it, measured with the ruler.</li>
+        <li>Press both probes <b>firmly and the same way</b> every time, on clean metal or graphite. Wait until the reading is steady, then write it.</li>
+        <li>Repeat for at least <b>five lengths</b>, as far apart as the bar allows (for example 5, 10, 15, 20, 25 cm).</li>
+      </ol>
+      <p class="caption">The page subtracts your R₀ (step 3) and draws <b>R vs L</b> with its line of best fit. Its slope is ΔR/ΔL in Ω/m.</p>
+      <div id="bars-rl" style="display:grid;gap:12px"></div>
+    </div>
+  </section>
+
+  <!-- 7 RESISTIVITY -->
+  <section class="step" data-step="7">
+    <div class="step-head"><span class="num">7</span><h2>From the slope to the resistivity</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="note">From <span class="eq">R = ρL/A</span>, a graph of R vs L is a straight line through the origin with <b>slope = ρ/A</b>. So <span class="eq">ρ = slope × A</span>, in Ω/m × m² = <b>Ω·m</b>.<br>
+        If every reading of a bar is within about two resolution steps of zero, the meter <b>can't resolve</b> that bar. You can't find its ρ then, but you can find an <b>upper limit</b>: the bar's R over your longest length is less than one resolution step, so <span class="eq">ρ &lt; (resolution) × A / L<sub>max</sub></span>.</div>
+      <div id="bars-rho" style="display:grid;gap:12px"></div>
+      <details class="box"><summary class="sub" style="cursor:pointer">📚 Accepted resistivities at 20 °C</summary>
+        <div class="table-wrap"><table class="data ref" id="ref-table"></table></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- 8 THINK -->
+  <section class="step" data-step="8">
+    <div class="step-head"><span class="num">8</span><h2>Think like a physicist</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <h3 class="sub">a · Could you ever have measured the metal?</h3>
+      <div class="grid2">
+        <label class="f"><span>Choose one of your metal bars</span><select data-bind="expected.bar" id="exp-bar"></select></label>
+        <label class="f"><span>R it would have if it were copper, over your longest L (Ω)</span><input type="text" data-bind="expected.R" placeholder="ρ L / A, e.g. 2.1e-4"></label>
+      </div>
+      <p class="caption">Use ρ<sub>copper</sub> = 1.7×10⁻⁸ Ω·m, your longest length L in metres and the area A you calculated.</p>
+      <div id="exp-msg"></div>
+      <div class="q">
+        <div class="qt">Compare that resistance with the resolution of your ohmmeter. What does it tell you about measuring the resistivity of metals this way?</div>
+        <textarea data-bind="answers.metal" data-min="12"></textarea>
+        <div class="wc" data-wc="answers.metal"></div>
+      </div>
+      <h3 class="sub">b · AP questions</h3>
+      <div class="q">
+        <div class="qt">Your best-fit line for a resolved bar does not pass exactly through the origin. What could the intercept represent physically?</div>
+        <textarea data-bind="answers.intercept" data-min="10"></textarea>
+        <div class="wc" data-wc="answers.intercept"></div>
+      </div>
+      <div class="q">
+        <div class="qt">A second bar of the same material has <em>twice the diameter</em>. How would its R-vs-L line compare with yours? Justify with R = ρL/A, and say whether your prediction in step 2 was right.</div>
+        <textarea data-bind="answers.diameter" data-min="12"></textarea>
+        <div class="wc" data-wc="answers.diameter"></div>
+      </div>
+      <div class="q">
+        <div class="qt">Propose a way to measure the resistivity of the metal bars with equipment from the lab. (Hint: think of a large known current through the bar and a voltmeter across part of it.)</div>
+        <textarea data-bind="answers.improve" data-min="12"></textarea>
+        <div class="wc" data-wc="answers.improve"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 CONCLUDE -->
+  <section class="step" data-step="9">
+    <div class="step-head"><span class="num">9</span><h2>Conclude</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="q">
+        <div class="qt">Which sources of error affected your results most? Discuss and choose.</div>
+        <div class="checks" id="err-checks"></div>
+        <textarea data-bind="conclusion.errtext" placeholder="Other sources of error, or how you could reduce them (optional)" style="min-height:60px"></textarea>
+      </div>
+      <div class="q">
+        <div class="qt">Conclusion: what did you find for each bar (ρ or its upper limit, and the material), and how do your results support R = ρL/A? Use your numbers.</div>
+        <textarea data-bind="conclusion.text" data-min="30" style="min-height:130px"></textarea>
+        <div class="wc" data-wc="conclusion.text"></div>
+      </div>
+      <div class="q">
+        <div class="qt"><span data-team>How did you share the work?</span><span data-solo hidden>How did your group share the work, and what did you do yourself?</span></div>
+        <textarea data-bind="conclusion.roles" data-min="5" style="min-height:60px"></textarea>
+        <div class="wc" data-wc="conclusion.roles"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 SUBMIT -->
+  <section class="step" data-step="10">
+    <div class="step-head"><span class="num">10</span><h2>Send your report</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="summary" id="summary"></div>
+      <div class="row-btns">
+        <button class="btn primary" id="send">📤 Send to teacher</button>
+        <button class="btn" id="download">⬇ Download backup file</button>
+        <button class="btn" id="next-group">👥 New report for the next group</button>
+      </div>
+      <div id="send-status"></div>
+    </div>
+  </section>
+</main>
+
+<dialog class="guide" id="guide">
+  <div class="guide-head"><h2>📋 Lab guide: Resistivity</h2><button class="pill-btn" data-guide-close>Close</button></div>
+  <div class="guide-body">
+    <p class="note">Read this together before you start. The detailed instructions are inside each step. You can open this guide again with the <b>📋 Lab guide</b> button at the top.</p>
+    <section>
+      <h3>Goal</h3>
+      <p>Measure the resistance of bars of different materials at several lengths, find their <b>resistivity</b> ρ from the slope of R vs L and their cross-section A = πr², identify the materials, and find out what the ohmmeter can and cannot measure.</p>
+    </section>
+    <section>
+      <h3>What you'll do</h3>
+      <ol>
+        <li><b>Predict</b> (step 2) how R depends on length, thickness and material.</li>
+        <li><b>Know your instruments</b> (steps 3 and 4): the ohmmeter's own resistance R₀ and resolution, and how to read a caliper, with practice.</li>
+        <li><b>Measure</b> (steps 5 and 6): the diameter of each bar, then R at five or more lengths.</li>
+        <li><b>Analyze</b> (steps 7 and 8): ρ = slope × A, the material, and why the metal bars are so hard to measure.</li>
+        <li><b>Conclude and send</b> (steps 9 and 10).</li>
+      </ol>
+    </section>
+    <section>
+      <h3>Materials</h3>
+      <div class="guide-materials">
+        <div class="guide-box"><div class="bt">Each group</div>
+          <ul><li>Two or more bars of different materials (graphite and metal)</li><li>A multimeter (ohmmeter, 200 Ω range) with two probes</li><li>A ruler and a caliper</li><li>A computer with this page</li></ul>
+        </div>
+        <div class="guide-box"><div class="bt">Tips</div>
+          <ul><li>Press the probes the same way each time: the contact changes the reading.</li><li>Clean the ends of the probes and the bar if the reading jumps.</li><li>Graphite is brittle: don't bend the bars.</li></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="guide-foot"><button class="btn primary" data-guide-close>Got it, let's start</button></div>
+</dialog>
+
+<dialog class="guide" id="who-dlg">
+  <div class="guide-head"><h2>👋 Whose report is this?</h2></div>
+  <div class="guide-body">
+    <p>This computer already has a report for this lab:</p>
+    <div class="note" id="who-cur"></div>
+    <p>Is it yours? If not, start a new report. The one already here is <b>kept on this computer</b>, so it is not lost.</p>
+    <div class="row-btns"><button class="btn primary" id="who-continue">Yes, it's ours: continue</button><button class="btn" id="who-new">No, start a new report</button></div>
+  </div>
+</dialog>
+
+<dialog class="guide" id="arch-dlg">
+  <div class="guide-head"><h2>🗂 Earlier reports on this computer</h2><button class="pill-btn" id="arch-close">Close</button></div>
+  <div class="guide-body">
+    <p class="note">Reports that earlier groups left on this computer. If one was not sent, download it and give the file to your teacher.</p>
+    <div id="arch-list" style="display:grid;gap:8px"></div>
+  </div>
+</dialog>
+
+<footer>
+  Resistivity Lab · Ergosfera Teaching Tools · <button id="reset">Start a new report</button> · <button id="arch-open" hidden>Earlier reports on this computer</button>
+</footer>
+
+<script src="../lab-closing.js"></script>
+<script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
+<script src="resistivity_common.js"></script>
+<script>
+const LAB_ID = 'resistivity';
+const params = new URLSearchParams(location.search);
+const API = params.get('api') || '';
+const LINK_SESSION = params.get('session') || '';
+const LINK_MODE = ['group', 'individual'].includes(params.get('mode')) ? params.get('mode') : '';
+const STORE = 'lab_' + LAB_ID + '_' + (LINK_SESSION || 'default');
+const { num, fmt, sci, niceStep } = RES;
+const NROWS = 7, PRACTICE_GOAL = 3;
+const ERRORS = [
+  ['contact', 'Probes pressed differently (contact resistance)'],
+  ['resolution', 'Readings too close to the meter\'s resolution'],
+  ['caliper', 'Caliper not square to the bar, or squeezed'],
+  ['round', 'Bar not perfectly round or uniform'],
+  ['length', 'Length L not measured from the probe tips'],
+  ['zero', 'Zero error of the caliper or R₀ of the meter'],
+  ['temperature', 'Bar warming up, or temperature not 20 °C'],
+];
+const LOOKS = ['Dark grey, leaves a mark on paper (graphite?)', 'Reddish (copper?)', 'Yellow (brass?)', 'Light grey, light (aluminum?)', 'Grey, heavy, magnetic (steel?)', 'Shiny grey, not magnetic', 'Other'];
+
+// ── State ───────────────────────────────────────────────────
+function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+const blankBar = () => ({ label: '', look: '', d: ['', '', ''], len: '', rows: Array.from({ length: NROWS }, () => ({ L: '', R: '' })), A: '', below: false, rho: '', material: '', why: '' });
+function blank() {
+  return {
+    schema: 1, lab: LAB_ID, id: rid(), session: LINK_SESSION, mode: LINK_MODE, group: '', students: ['', ''],
+    prediction: { L: '', d: '', mat: '', why: '' },
+    meter: { R0: '', res: '', range: '' },
+    caliper: { zero: '', lc: '', practice: [] },
+    nbars: '', bars: [blankBar(), blankBar(), blankBar(), blankBar()],
+    expected: { bar: '', R: '' },
+    answers: { R0: '', metal: '', intercept: '', diameter: '', improve: '' },
+    conclusion: { errors: [], errtext: '', text: '', roles: '' },
+    startedAt: new Date().toISOString(), unlocked: 1, sent: null,
+  };
+}
+function merge(saved) {
+  const b = blank();
+  Object.keys(b).forEach(k => {
+    if (!(k in saved)) return;
+    b[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? Object.assign(b[k], saved[k]) : saved[k];
+  });
+  Object.keys(saved).forEach(k => { if (!(k in b)) b[k] = saved[k]; });
+  b.bars = Array.from({ length: 4 }, (_, i) => Object.assign(blankBar(), (saved.bars || [])[i] || {}));
+  return b;
+}
+let S = blank();
+try { const saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved && saved.lab === LAB_ID) S = merge(saved); } catch (e) {}
+if (LINK_SESSION) S.session = LINK_SESSION;
+if (LINK_MODE) S.mode = LINK_MODE;
+
+let saveTimer;
+function save() {
+  S.savedAt = new Date().toISOString();
+  let ok = true;
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { ok = false; }
+  const el = document.getElementById('save-state');
+  el.textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { el.textContent = ok ? 'Saved on this computer ✓' : '⚠ Could not save on this computer'; }, 400);
+}
+function getPath(path, root = S) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), root); }
+function setPath(path, v, root = S) {
+  const keys = path.split('.'); let o = root;
+  keys.slice(0, -1).forEach(k => { o = o[k]; });
+  o[keys[keys.length - 1]] = v;
+}
+const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const A = () => RES.analyze(S);
+const nb = () => Math.min(4, Math.max(0, +S.nbars || 0));
+const barName = i => `Bar ${i + 1}${S.bars[i].label.trim() ? ' · ' + S.bars[i].label.trim() : ''}`;
+
+// ── Steps ───────────────────────────────────────────────────
+const barsOk = test => nb() > 0 && S.bars.slice(0, nb()).every(test);
+const DONE = {
+  1: () => S.mode && S.group.trim() && S.students[0].trim() && (S.mode === 'individual' || S.students[1].trim()) && S.session.trim(),
+  2: () => S.prediction.L && S.prediction.d && S.prediction.mat && words(S.prediction.why) >= 15,
+  3: () => isFinite(num(S.meter.R0)) && num(S.meter.res) > 0 && words(S.answers.R0) >= 10,
+  4: () => A().practiceOk >= PRACTICE_GOAL && isFinite(num(S.caliper.zero)) && num(S.caliper.lc) > 0,
+  5: () => barsOk(b => b.label.trim() && b.look && b.d.every(x => num(x) > 0) && num(b.len) > 0 && isFinite(num(b.A))),
+  6: () => barsOk(b => b.rows.filter(r => isFinite(num(r.L)) && isFinite(num(r.R))).length >= RES.MIN_POINTS),
+  7: () => barsOk(b => isFinite(num(b.rho)) && b.material && words(b.why) >= 8),
+  8: () => S.expected.bar !== '' && isFinite(num(S.expected.R)) && words(S.answers.metal) >= 12 && words(S.answers.intercept) >= 10 && words(S.answers.diameter) >= 12 && words(S.answers.improve) >= 12,
+  9: () => words(S.conclusion.text) >= 30 && words(S.conclusion.roles) >= 5,
+  10: () => !!S.sent,
+};
+const NSTEPS = 10;
+
+function refresh() {
+  let firstOpen = 1;
+  while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
+  S.unlocked = Math.max(S.unlocked || 1, firstOpen);
+  const prog = document.getElementById('progress');
+  prog.innerHTML = '';
+  document.querySelectorAll('.step').forEach(sec => {
+    const i = +sec.dataset.step, done = !!DONE[i](), locked = i > S.unlocked;
+    sec.classList.toggle('done', done); sec.classList.toggle('locked', locked); sec.classList.toggle('active', !done && !locked);
+    sec.querySelector('.status').textContent = done ? '✓ Done' : locked ? '🔒' : 'In progress';
+    sec.querySelector('.step-lock').textContent = '🔒 Finish step ' + (i - 1) + ' to unlock this one.';
+    const dot = document.createElement('i');
+    if (done) dot.className = 'done'; else if (!locked) dot.className = 'current';
+    prog.appendChild(dot);
+  });
+  document.querySelectorAll('[data-wc]').forEach(el => {
+    const path = el.dataset.wc, src = document.querySelector(`[data-bind="${path}"],[data-bar-text="${path}"]`);
+    const min = +(src?.dataset.min || 0);
+    const w = words(path.startsWith('bars.') ? getPath(path) : getPath(path));
+    el.textContent = w + (w === 1 ? ' word' : ' words') + ' · at least ' + min;
+    el.classList.toggle('ok', w >= min);
+  });
+  const a = A();
+  refreshMeter(a);
+  refreshBars(a);
+  refreshExpected(a);
+  renderScore(a);
+  refreshSummary();
+}
+
+// ── Generic bindings ────────────────────────────────────────
+document.querySelectorAll('[data-bind]').forEach(el => {
+  const path = el.dataset.bind;
+  if (el.tagName !== 'SELECT') el.value = getPath(path) ?? '';
+  el.addEventListener('input', () => { setPath(path, el.value); save(); refresh(); });
+});
+if (LINK_SESSION) document.getElementById('session-input').readOnly = true;
+function applyMode() {
+  const solo = S.mode === 'individual';
+  document.querySelectorAll('[data-solo]').forEach(el => { el.hidden = !solo; });
+  document.querySelectorAll('[data-team]').forEach(el => { el.hidden = solo; });
+}
+document.querySelectorAll('input[name=mode]').forEach(r => {
+  r.checked = r.value === S.mode; r.disabled = !!LINK_MODE;
+  r.addEventListener('change', () => { S.mode = r.value; applyMode(); save(); refresh(); });
+});
+applyMode();
+document.querySelectorAll('[data-radio]').forEach(box => {
+  const path = box.dataset.radio;
+  box.querySelectorAll('input').forEach(r => {
+    r.checked = r.value === getPath(path);
+    r.addEventListener('change', () => { setPath(path, r.value); save(); if (path === 'nbars') renderBars(); refresh(); });
+  });
+});
+const errBox = document.getElementById('err-checks');
+ERRORS.forEach(([id, text]) => {
+  const lab = document.createElement('label');
+  lab.innerHTML = `<input type="checkbox" value="${id}"> <span>${esc(text)}</span>`;
+  const cb = lab.querySelector('input');
+  cb.checked = S.conclusion.errors.includes(id);
+  cb.addEventListener('change', () => { S.conclusion.errors = ERRORS.map(e => e[0]).filter(k => errBox.querySelector(`input[value=${k}]`).checked); save(); refresh(); });
+  errBox.appendChild(lab);
+});
+
+// ── Step 3: meter ───────────────────────────────────────────
+function refreshMeter(a) {
+  const w = [];
+  if (isFinite(a.R0) && (a.R0 < 0 || a.R0 > 5)) w.push('R₀ is usually between 0.1 and 1 Ω. Press the probe tips firmly together, on the 200 Ω range.');
+  if (isFinite(a.res) && a.res > 1) w.push('On the 200 Ω range the resolution is usually 0.1 Ω. Check the number of decimals on the display.');
+  document.getElementById('meter-msg').innerHTML = w.map(t => `<div class="note warn">${t}</div>`).join('');
+}
+
+// ── Step 4: vernier practice ────────────────────────────────
+// N divisions of the vernier span N−1 mm, so each one is 1/N mm shorter than a millimetre: least count 1/N mm.
+const vnSvg = document.getElementById('vn-svg'), vnN = document.getElementById('vn-n');
+let VN = null;   // { value, N, checked }
+function newReading() {
+  const N = +vnN.value, lc = 1 / N;
+  VN = { N, value: +((2 + Math.floor(Math.random() * 18 / lc) * lc)).toFixed(2), checked: false };
+  document.getElementById('vn-answer').value = '';
+  document.getElementById('vn-msg').innerHTML = '';
+  drawVernier();
+}
+function drawVernier(showAlign) {
+  const { N, value } = VN, lc = 1 / N, px = 15, X0 = 22, X = mm => X0 + mm * px;
+  const yMain = 70, yV = 72;
+  let s = `<rect x="6" y="20" width="688" height="52" rx="4" fill="var(--scale)"/>`;
+  for (let mm = 0; mm <= 44; mm++) {
+    const h = mm % 10 === 0 ? 26 : mm % 5 === 0 ? 19 : 12;
+    s += `<line x1="${X(mm)}" x2="${X(mm)}" y1="${yMain - h}" y2="${yMain}" stroke="var(--scale-ink)" stroke-width="1.2"/>`;
+    if (mm % 10 === 0) s += `<text x="${X(mm)}" y="${yMain - 30}" text-anchor="middle" font-size="14" font-weight="700" fill="var(--scale-ink)">${mm / 10}</text>`;
+  }
+  s += `<text x="${X(44) - 4}" y="34" text-anchor="end" font-size="11" fill="var(--scale-ink)">cm</text>`;
+  // the vernier: N divisions over N−1 mm, starting at the reading
+  const span = N - 1, step = span / N, x0 = X(value);
+  s += `<rect x="${x0 - 14}" y="${yV}" width="${span * px + 28}" height="58" rx="4" fill="var(--metal)" opacity=".85"/>`;
+  const aligned = Math.round((value - Math.floor(value + 1e-9)) / lc);
+  for (let j = 0; j <= N; j++) {
+    const x = x0 + j * step * px, labelled = N === 20 ? j % 2 === 0 : true;
+    const long = N === 20 ? j % 10 === 0 : j % 5 === 0;
+    const hl = showAlign && j === aligned;
+    s += `<line x1="${x}" x2="${x}" y1="${yV}" y2="${yV + (long ? 22 : labelled ? 16 : 11)}" stroke="${hl ? 'var(--green)' : 'var(--scale-ink)'}" stroke-width="${hl ? 2.6 : 1.2}"/>`;
+    if (labelled && (N === 10 || j % 2 === 0)) s += `<text x="${x}" y="${yV + 36}" text-anchor="middle" font-size="11" fill="${hl ? 'var(--green)' : 'var(--scale-ink)'}" font-weight="${hl ? 800 : 400}">${N === 20 ? j / 2 : j}</text>`;
+  }
+  if (showAlign) {
+    const xm = X(Math.floor(value + 1e-9));
+    s += `<line x1="${xm}" x2="${xm}" y1="${yMain - 30}" y2="${yMain}" stroke="var(--accent)" stroke-width="2.6"/>`;
+    s += `<line x1="${x0}" x2="${x0}" y1="${yV}" y2="${yV + 50}" stroke="var(--accent)" stroke-width="2.6"/>`;
+  }
+  s += `<text x="${x0 + span * px + 22}" y="${yV + 50}" font-size="10" fill="var(--muted)">${fmt(lc)} mm</text>`;
+  s += `<text x="12" y="180" font-size="11" fill="var(--muted)">Main scale in mm (numbers are cm). The vernier's 0 marks the reading.</text>`;
+  vnSvg.innerHTML = s;
+}
+document.getElementById('vn-check').addEventListener('click', () => {
+  const ans = num(document.getElementById('vn-answer').value), msg = document.getElementById('vn-msg');
+  if (!isFinite(ans)) { msg.innerHTML = '<div class="note warn">Type the reading in mm, for example 12.35.</div>'; return; }
+  const { value, N } = VN, lc = 1 / N, ok = Math.abs(ans - value) < lc / 2 - 1e-9;
+  const main = Math.floor(value + 1e-9), j = Math.round((value - main) / lc);
+  if (!VN.checked) { S.caliper.practice.push({ value, N, answer: ans, ok }); VN.checked = true; save(); refresh(); }
+  drawVernier(true);
+  const how = `Main scale: <b>${main} mm</b> (the last mm line before the vernier's 0, in blue). Vernier: line <b>${j}</b> lines up best (in green), so ${j} × ${fmt(lc)} mm = <b>${fmt(j * lc)} mm</b>. Reading: ${main} + ${fmt(j * lc)} = <b>${value.toFixed(2)} mm</b>.`;
+  msg.innerHTML = ok ? `<div class="note good">✓ Right. ${how}</div>`
+    : `<div class="note warn">Not quite: you wrote ${fmt(ans)} mm. ${how}${Math.abs(ans - value) >= 0.9 ? ' Check the whole millimetres first.' : ''}</div>`;
+});
+document.getElementById('vn-next').addEventListener('click', newReading);
+vnN.addEventListener('change', newReading);
+function renderScore(a) {
+  const ok = Math.min(PRACTICE_GOAL, a.practiceOk);
+  document.getElementById('vn-score').innerHTML = Array.from({ length: PRACTICE_GOAL }, (_, i) => `<i class="${i < ok ? 'ok' : ''}">${i < ok ? '✓' : i + 1}</i>`).join('') +
+    `<span class="caption" style="align-self:center">${a.practiceOk} right of ${a.practiceTries}</span>`;
+}
+
+// ── Bars: three blocks per bar (steps 5, 6, 7), rendered when the number of bars changes ──
+const CHECK_TEXT = {
+  ok: ['✓', 'ok'], mm2: ['⚠ still in mm²? (1 mm² = 10⁻⁶ m²)', 'bad'], cm2: ['⚠ still in cm²? (1 cm² = 10⁻⁴ m²)', 'bad'],
+  diameter: ['⚠ used d instead of r?', 'bad'], bad: ['⚠ check', 'bad'], units: ['⚠ a power of ten is off: check units', 'bad'],
+  radius: ['⚠ off by 4: radius or diameter?', 'bad'], '': ['', ''],
+};
+const chk = c => `<span class="chk ${CHECK_TEXT[c][1]}">${CHECK_TEXT[c][0]}</span>`;
+function renderBars() {
+  const n = nb();
+  const val = p => esc(getPath(p) ?? '');
+  document.getElementById('bars-dims').innerHTML = n ? Array.from({ length: n }, (_, i) => `
+    <div class="bar-card">
+      <div class="bar-title"><span class="pill">Bar ${i + 1}</span><span id="b${i}-name"></span></div>
+      <div class="grid2">
+        <label class="f"><span>Label or color written on the bar</span><input type="text" data-bar="${i}.label" value="${val(`bars.${i}.label`)}" placeholder="e.g. B or red tape"></label>
+        <label class="f"><span>What does it look like?</span><select data-bar="${i}.look"><option value="">Choose…</option>${LOOKS.map(l => `<option ${S.bars[i].look === l ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      </div>
+      <div class="grid4">
+        ${[0, 1, 2].map(k => `<label class="f"><span>Diameter ${k + 1} (mm)</span><input type="text" inputmode="decimal" data-bar="${i}.d.${k}" value="${val(`bars.${i}.d.${k}`)}"></label>`).join('')}
+        <label class="f"><span>Total length (cm)</span><input type="text" inputmode="decimal" data-bar="${i}.len" value="${val(`bars.${i}.len`)}"></label>
+      </div>
+      <div class="caption" id="b${i}-dinfo"></div>
+      <div class="grid2">
+        <label class="f"><span>Your area A = π(d/2)² (m²)</span><input type="text" data-bar="${i}.A" value="${val(`bars.${i}.A`)}" placeholder="e.g. 1.2e-4"></label>
+        <div id="b${i}-acheck" style="align-self:end;padding-bottom:10px"></div>
+      </div>
+    </div>`).join('') : '<p class="caption">Choose how many bars first.</p>';
+
+  document.getElementById('bars-rl').innerHTML = n ? Array.from({ length: n }, (_, i) => `
+    <div class="bar-card">
+      <div class="bar-title"><span class="pill">Bar ${i + 1}</span><span data-bname="${i}"></span></div>
+      <div class="rl">
+        <div class="table-wrap"><table class="data"><thead><tr><th>#</th><th>L (cm)</th><th>R read (Ω)</th><th>R − R₀ (Ω)</th></tr></thead><tbody>
+          ${Array.from({ length: NROWS }, (_, k) => `<tr><td>${k + 1}</td><td><input type="text" inputmode="decimal" data-bar="${i}.rows.${k}.L" value="${val(`bars.${i}.rows.${k}.L`)}"></td>
+            <td><input type="text" inputmode="decimal" data-bar="${i}.rows.${k}.R" value="${val(`bars.${i}.rows.${k}.R`)}"></td><td id="b${i}-c${k}"></td></tr>`).join('')}
+        </tbody></table></div>
+        <div style="display:grid;gap:8px"><svg class="plot" id="b${i}-plot" viewBox="0 0 440 300"></svg><div id="b${i}-fit"></div></div>
+      </div>
+    </div>`).join('') : '<p class="caption">Choose how many bars in step 5.</p>';
+
+  document.getElementById('bars-rho').innerHTML = n ? Array.from({ length: n }, (_, i) => `
+    <div class="bar-card">
+      <div class="bar-title"><span class="pill">Bar ${i + 1}</span><span data-bname="${i}"></span></div>
+      <div class="note" id="b${i}-given"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:.9rem;cursor:pointer"><input type="checkbox" data-bar="${i}.below" ${S.bars[i].below ? 'checked' : ''}> Our ohmmeter could <b>not</b> resolve this bar: we give an upper limit for ρ</label>
+      <div class="grid2">
+        <label class="f"><span id="b${i}-rholabel">ρ = slope × A (Ω·m)</span><input type="text" data-bar="${i}.rho" value="${val(`bars.${i}.rho`)}" placeholder="e.g. 3.2e-5"></label>
+        <div id="b${i}-rhocheck" style="align-self:end;padding-bottom:10px"></div>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>Material</span><select data-bar="${i}.material"><option value="">Choose…</option>
+          ${RES.MATERIALS.map(([id, name]) => `<option value="${id}" ${S.bars[i].material === id ? 'selected' : ''}>${name}</option>`).join('')}
+          <option value="metal" ${S.bars[i].material === 'metal' ? 'selected' : ''}>A metal, too small to tell which</option>
+          <option value="unknown" ${S.bars[i].material === 'unknown' ? 'selected' : ''}>Can't tell</option></select></label>
+      </div>
+      <div class="q"><div class="qt">How did you decide? Compare your ρ (or its limit) with the table, and use what the bar looks like.</div>
+        <textarea data-bar="${i}.why" data-bar-text="bars.${i}.why" data-min="8">${val(`bars.${i}.why`)}</textarea><div class="wc" data-wc="bars.${i}.why"></div></div>
+    </div>`).join('') : '<p class="caption">Choose how many bars in step 5.</p>';
+
+  const sel = document.getElementById('exp-bar');
+  sel.innerHTML = '<option value="">Choose…</option>' + Array.from({ length: n }, (_, i) => `<option value="${i}" ${String(S.expected.bar) === String(i) ? 'selected' : ''}>${esc(barName(i))}</option>`).join('');
+}
+document.addEventListener('input', e => {
+  const p = e.target.dataset?.bar;
+  if (!p) return;
+  const [i, ...rest] = p.split('.');
+  setPath(rest.join('.'), e.target.type === 'checkbox' ? e.target.checked : e.target.value, S.bars[+i]);
+  save(); refresh();
+});
+
+function plotRL(svg, b) {
+  const W = 440, H = 300, M = { l: 56, r: 14, t: 14, b: 44 };
+  if (!b.pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Your R-vs-L graph appears here</text>`; return; }
+  const xs = b.pts.map(p => p.x).concat([0]), ys = b.pts.map(p => p.y).concat([0]);
+  const xStep = niceStep(Math.max(...xs) || 0.1, 5), x1 = Math.ceil(Math.max(...xs) / xStep) * xStep || xStep;
+  const yStep = niceStep((Math.max(...ys) - Math.min(...ys)) || 0.5, 5);
+  const y0 = Math.floor(Math.min(...ys) / yStep) * yStep, y1 = Math.ceil(Math.max(...ys) / yStep) * yStep || yStep;
+  const X = v => M.l + v / x1 * (W - M.l - M.r), Y = v => H - M.b - (v - y0) / ((y1 - y0) || 1) * (H - M.t - M.b);
+  let s = '';
+  for (let v = 0; v <= x1 + 1e-9; v += xStep) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${M.t}" y2="${H - M.b}"/><text x="${X(v)}" y="${H - M.b + 16}" text-anchor="middle">${fmt(v)}</text>`;
+  for (let v = y0; v <= y1 + 1e-9; v += yStep) s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${M.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  s += `<line class="axis" x1="${X(0)}" x2="${X(0)}" y1="${M.t}" y2="${H - M.b}"/><line class="axis" x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  s += `<text class="lbl" x="${(M.l + W - M.r) / 2}" y="${H - 6}" text-anchor="middle">L (m)</text>`;
+  s += `<text class="lbl" transform="translate(14 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">R − R₀ (Ω)</text>`;
+  const step = A().res > 0 ? A().res : 0.1;
+  s += `<rect x="${M.l}" y="${Y(Math.min(y1, step))}" width="${W - M.l - M.r}" height="${Math.max(0, Y(Math.max(y0, -step)) - Y(Math.min(y1, step)))}" fill="var(--amber-soft)"/>`;
+  if (b.fit && !b.below) s += `<line x1="${X(0)}" y1="${Y(b.fit.b)}" x2="${X(x1)}" y2="${Y(b.fit.k * x1 + b.fit.b)}" stroke="var(--green)" stroke-width="2" stroke-dasharray="7 4"/>`;
+  b.pts.forEach(p => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" fill="var(--accent)" stroke="var(--bg)"/>`; });
+  svg.innerHTML = s;
+}
+
+function refreshBars(a) {
+  const n = nb();
+  for (let i = 0; i < n; i++) {
+    const b = a.bars[i], raw = S.bars[i];
+    document.querySelectorAll(`[data-bname="${i}"]`).forEach(el => { el.textContent = raw.label.trim() ? raw.label.trim() + (raw.look ? ' · ' + raw.look : '') : raw.look; });
+    const nm = document.getElementById(`b${i}-name`); if (nm) nm.textContent = '';
+    // step 5
+    const di = document.getElementById(`b${i}-dinfo`);
+    if (di) di.innerHTML = b.ds.length ? `Average diameter <b>${b.dMean.toFixed(3)} mm</b> → r = ${(b.dMean / 2).toFixed(3)} mm = ${sci(b.dMean / 2000, 4)} m` +
+      (b.ds.length === 3 && b.dSpread > 0.2 ? ` · <span style="color:var(--amber);font-weight:700">⚠ your three diameters differ by ${b.dSpread.toFixed(2)} mm: measure again</span>` : '') : '';
+    const ac = document.getElementById(`b${i}-acheck`); if (ac) ac.innerHTML = chk(b.aCheck);
+    // step 6
+    for (let k = 0; k < NROWS; k++) {
+      const c = document.getElementById(`b${i}-c${k}`), L = num(raw.rows[k].L), R = num(raw.rows[k].R);
+      if (c) c.textContent = isFinite(L) && isFinite(R) ? fmt(R - (isFinite(a.R0) ? a.R0 : 0)) : '';
+    }
+    const svg = document.getElementById(`b${i}-plot`); if (svg) plotRL(svg, b);
+    const fitEl = document.getElementById(`b${i}-fit`);
+    if (fitEl) fitEl.innerHTML = !b.fit ? '' : b.below
+      ? `<div class="note warn">All your readings are within two resolution steps of zero (the shaded band): the meter <b>can't resolve</b> this bar. That is a result too: see step 7.</div>`
+      : `<div class="note">Best-fit line: <b>slope = ${fmt(b.fit.k)} Ω/m</b> · intercept ${fmt(b.fit.b)} Ω · R² = ${b.fit.r2.toFixed(3)}</div>`;
+    // step 7
+    const g = document.getElementById(`b${i}-given`);
+    if (g) g.innerHTML = b.fit
+      ? (b.below ? `Not resolved. Your area A = ${sci(b.typedA)} m², longest length L<sub>max</sub> = ${fmt(b.Lmax)} m, resolution ${fmt(a.res > 0 ? a.res : 0.1)} Ω.`
+        : `Slope = <b>${fmt(b.fit.k)} Ω/m</b> · your area A = <b>${sci(b.typedA)} m²</b>${b.aCheck && b.aCheck !== 'ok' ? ' <span style="color:var(--amber)">(fix it in step 5)</span>' : ''}`)
+      : 'Measure R vs L in step 6 first.';
+    const lab = document.getElementById(`b${i}-rholabel`);
+    if (lab) lab.textContent = raw.below ? 'Upper limit: ρ < resolution × A / Lmax (Ω·m)' : 'ρ = slope × A (Ω·m)';
+    const rc = document.getElementById(`b${i}-rhocheck`);
+    if (rc) {
+      let extra = '';
+      if (b.rhoCheck === 'ok' && !raw.below && b.below) extra = '';
+      if (b.below && !raw.below && isFinite(b.typedRho)) extra = ' <span class="chk bad">This bar was not resolved: tick the box above and give an upper limit.</span>';
+      rc.innerHTML = chk(b.rhoCheck) + extra;
+    }
+  }
+}
+
+// ── Step 7: reference table ─────────────────────────────────
+document.getElementById('ref-table').innerHTML = '<thead><tr><th>Material</th><th>ρ (Ω·m)</th></tr></thead><tbody>' +
+  RES.MATERIALS.map(([id, name, r, range]) => `<tr><td>${name}</td><td>${range ? range.replace(/×10([⁻⁰-⁹]+)/g, '×10$1') : sci(r, 2)}</td></tr>`).join('') + '</tbody>';
+
+// ── Step 8: what a copper bar of that size would read ───────
+function refreshExpected(a) {
+  const el = document.getElementById('exp-msg'), c = a.RcuCheck;
+  if (!c) { el.innerHTML = ''; return; }
+  el.innerHTML = c === 'ok'
+    ? `<div class="note good">✓ Right: about <b>${sci(a.RcuExp)} Ω</b>. Your meter's resolution is ${fmt(a.res > 0 ? a.res : 0.1)} Ω, about <b>${fmt((a.res > 0 ? a.res : 0.1) / a.RcuExp, 2)} times</b> bigger.</div>`
+    : c === 'units' ? '<div class="note warn">A power of ten (or a factor of 4) is off. Use L in metres, A in m² (with the radius, not the diameter).</div>'
+      : '<div class="note warn">Check your calculation: R = ρL/A with ρ = 1.7×10⁻⁸ Ω·m, your longest L in metres and your A in m².</div>';
+}
+
+// ── Submit ──────────────────────────────────────────────────
+function payload() {
+  const { unlocked, sent, guideSeen, ...data } = S;
+  return labHistory.seal({ ...data, bars: S.bars.slice(0, nb()), submittedAt: new Date().toISOString(), client: 'resistivity_lab/1' });
+}
+function refreshSummary() {
+  const names = ['Team', 'Prediction', 'Ohmmeter', 'Caliper', 'Bars and areas', 'R vs L', 'Resistivity and material', 'Questions', 'Conclusion'];
+  document.getElementById('summary').innerHTML = names.map((n, i) => `<div class="${DONE[i + 1]() ? 'ok' : ''}">${n}</div>`).join('');
+  document.getElementById('send').disabled = !API;
+  const st = document.getElementById('send-status');
+  if (!API && !st.dataset.msg) st.innerHTML = '<div class="note warn">This link has no connection to your teacher. Use <b>Download backup file</b> and hand the file in, or ask your teacher for the class link.</div>';
+  else if (S.sent && !st.dataset.msg) st.innerHTML = `<div class="note good">Sent at ${new Date(S.sent).toLocaleTimeString()}. You can still edit and send again: your teacher sees the latest version.</div>`;
+}
+function setStatus(html) { const st = document.getElementById('send-status'); st.dataset.msg = '1'; st.innerHTML = html; }
+document.getElementById('send').addEventListener('click', async () => {
+  const missing = Array.from({ length: NSTEPS - 1 }, (_, i) => i + 1).filter(i => !DONE[i]());
+  if (missing.length && !confirm('Steps ' + missing.join(', ') + ' are not complete. Send anyway?')) return;
+  const btn = document.getElementById('send');
+  btn.disabled = true; setStatus('<div class="note">Sending…</div>');
+  const body = JSON.stringify(payload());
+  let ok = false, unconfirmed = false, error = '', closed = null;
+  for (let attempt = 0; attempt < 3 && !ok && !error; attempt++) {
+    try {
+      const j = await (await fetch(API, { method: 'POST', body })).json();
+      if (j.closed) closed = j;
+      if (j.busy) { await new Promise(r => setTimeout(r, 3000 + Math.random() * 4000)); continue; }
+      if (!j.ok) { error = j.error || 'server error'; break; }
+      ok = true;
+    } catch (e) {
+      try { await fetch(API, { method: 'POST', mode: 'no-cors', body }); ok = true; unconfirmed = true; } catch (e2) {}
+      break;
+    }
+  }
+  btn.disabled = false;
+  if (ok) { S.sent = new Date().toISOString(); save(); setStatus(`<div class="note good">✓ Sent${unconfirmed ? ' (the server did not confirm, so also download a backup to be safe)' : ''} at ${new Date().toLocaleTimeString()}. You can still edit and send again: your teacher sees the latest version.</div>`); }
+  else if (closed) setStatus(labClosing.refused(closed));
+  else if (error) setStatus(`<div class="note warn">Your teacher's sheet could not save this report (${esc(error)}). Use <b>Download backup file</b> and give the file to your teacher.</div>`);
+  else setStatus('<div class="note warn">Could not send: check the internet connection and try again. If it keeps failing, use <b>Download backup file</b> and give the file to your teacher.</div>');
+  refresh();
+});
+document.getElementById('download').addEventListener('click', () => downloadReport(S));
+
+// ── Theme ───────────────────────────────────────────────────
+function applyTheme(light) {
+  document.body.classList.toggle('light', light);
+  document.getElementById('theme-toggle').textContent = light ? '☽ Dark' : '☀ Light';
+  try { localStorage.setItem('et_theme', light ? 'light' : 'dark'); } catch (e) {}
+}
+let savedTheme = null; try { savedTheme = localStorage.getItem('et_theme'); } catch (e) {}
+applyTheme(savedTheme === 'light');
+document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(!document.body.classList.contains('light')));
+
+// ── Lab guide ───────────────────────────────────────────────
+const guide = document.getElementById('guide');
+function openGuide() { if (!guide.open) guide.showModal(); }
+document.querySelectorAll('[data-guide]').forEach(b => b.addEventListener('click', openGuide));
+document.querySelectorAll('[data-guide-close]').forEach(b => b.addEventListener('click', () => guide.close()));
+guide.addEventListener('click', e => { if (e.target === guide) guide.close(); });
+guide.addEventListener('close', () => { if (!S.guideSeen) { S.guideSeen = true; save(); } });
+if (!S.guideSeen) openGuide();
+
+// ── Several groups on one computer ──────────────────────────
+const ARCHIVE = STORE + '_archive', ACK = 'ack_' + STORE;
+function readArchive() { try { return JSON.parse(localStorage.getItem(ARCHIVE) || '[]'); } catch (e) { return []; } }
+const hasWork = r => !!(String(r.group || '').trim() || String((r.students || [])[0] || '').trim());
+const reportWho = r => ['Group ' + (String(r.group || '').trim() || '?'),
+  (r.mode === 'individual' ? [(r.students || [])[0]] : r.students || []).filter(s => s && s.trim()).join(' & ')].filter(Boolean).join(' · ');
+const reportWhen = r => (r.savedAt ? 'last saved ' + new Date(r.savedAt).toLocaleString() : '');
+function ack() { try { sessionStorage.setItem(ACK, S.id); } catch (e) {} }
+function downloadReport(r) {
+  const keep = S; let body;
+  S = merge(r);
+  try { body = JSON.stringify(payload(), null, 2); } finally { S = keep; }
+  const tag = [r.session, 'group' + (r.group || 'X'), r.mode === 'individual' ? (r.students || [])[0] : ''].filter(Boolean).join('_').replace(/[^\w-]+/g, '-');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  a.download = `${LAB_ID}_${tag}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function newReport() {
+  let wait = 0;
+  if (hasWork(S)) {
+    const list = readArchive();
+    list.unshift({ ...S, archivedAt: new Date().toISOString() });
+    try { localStorage.setItem(ARCHIVE, JSON.stringify(list.slice(0, 12))); }
+    catch (e) { alert('This computer has no room to keep a copy, so the report will be downloaded as a file. Give that file to your teacher.'); downloadReport(S); wait = 1500; }
+  }
+  try { localStorage.removeItem(STORE); sessionStorage.removeItem(ACK); } catch (e) {}
+  setTimeout(() => location.reload(), wait);
+}
+function confirmNew() {
+  if (hasWork(S) && !S.sent && !confirm('This report was not sent yet. It will be kept on this computer, so it is not lost. Start a new report?')) return;
+  newReport();
+}
+const whoDlg = document.getElementById('who-dlg');
+whoDlg.addEventListener('cancel', e => e.preventDefault());
+document.getElementById('who-continue').addEventListener('click', () => { ack(); whoDlg.close(); });
+document.getElementById('who-new').addEventListener('click', confirmNew);
+document.getElementById('next-group').addEventListener('click', confirmNew);
+document.getElementById('reset').addEventListener('click', confirmNew);
+let acked = null; try { acked = sessionStorage.getItem(ACK); } catch (e) {}
+if (hasWork(S) && acked !== S.id) {
+  document.getElementById('who-cur').innerHTML = `<b>${esc(reportWho(S))}</b>` + (reportWhen(S) ? ' · ' + reportWhen(S) : '') + (S.sent ? ' · sent to the teacher ✓' : ' · <b>not sent yet</b>');
+  if (guide.open) guide.close();
+  whoDlg.showModal();
+} else ack();
+const archDlg = document.getElementById('arch-dlg');
+function renderArchive() {
+  const list = readArchive();
+  document.getElementById('arch-open').hidden = !list.length;
+  document.getElementById('arch-open').textContent = `Earlier reports on this computer (${list.length})`;
+  document.getElementById('arch-list').innerHTML = list.map((r, i) => `
+    <div class="note${r.sent ? ' good' : ' warn'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1;min-width:200px"><b>${esc(reportWho(r))}</b>${r.session ? ' · session ' + esc(r.session) : ''}<br>
+      <span style="font-size:.8rem">${esc(reportWhen(r))}${r.sent ? ' · sent ✓' : ' · not sent'}</span></span>
+      <button class="btn" data-arch="${i}">⬇ Download</button></div>`).join('');
+}
+document.getElementById('arch-open').addEventListener('click', () => { renderArchive(); archDlg.showModal(); });
+document.getElementById('arch-close').addEventListener('click', () => archDlg.close());
+document.getElementById('arch-list').addEventListener('click', e => { const i = e.target.dataset.arch; if (i != null) downloadReport(readArchive()[+i]); });
+renderArchive();
+
+renderBars();
+newReading();
+refresh();
+labHistory.init({ state: () => S, save });
+labPrivacy.init({ api: API, live: false });
+labClosing.watch(API, LAB_ID, S.session);
+</script>
+</body>
+</html>
