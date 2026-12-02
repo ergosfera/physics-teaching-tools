@@ -589,6 +589,7 @@
 <script src="measuring_force.js"></script>
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -712,6 +713,11 @@ let station = '1';
 // With ?lock=1 in the class link, a station opens only when every checkpoint of the stations before it is done
 const LOCK = params.get('lock') === '1';
 const missingIn = st => FORCE.checkpoints.filter(c => c.st === st && !c.done(P));
+// Where each checkpoint is on the page, so a missing one can be clicked to go there
+const CP_EL = { planets: '#s1w', w1: '[data-qid="w1"]', predict: '[data-say="predict"]', scenes: '[data-qid="sc0"]', vec: '[data-qid="vec"]',
+  define: '[data-say="define"]', oneN: '#s3F', n1: '[data-qid="n1"]', est: '[data-qid="est0"]', kgf: '[data-qid="k1"]', conv: '#conv',
+  scaleAns: '[data-say="scaleAns"]', hooke: '#c5', rangediv: '#s5range', over: '[data-qid="lin"]', reads: '#c6a', parallax: '#s6eye',
+  rel: '[data-qid="choose"]', target: '#s6sel', report: '[data-say="report"]', exit: '#exit' };
 function unlocked(st) { if (!LOCK) return true; for (let k = 1; k < st; k++) if (missingIn(k).length) return false; return true; }
 function renderLocks() {
   if (!LOCK) return;
@@ -727,7 +733,7 @@ function renderLocks() {
     let m = b.parentElement.querySelector('.miss');
     if (!m) { m = document.createElement('span'); m.className = 'miss'; b.before(m); }
     b.disabled = !unlocked(+b.dataset.next);
-    m.innerHTML = b.disabled ? `🔒 To open the next station, finish: <b>${miss.map(c => c.long).join('</b> · <b>')}</b>` : '';
+    labMissing.render(m, '🔒 To open the next station, finish:', b.disabled ? miss.map(c => ({ text: c.long, el: CP_EL[c.id] })) : []);
   });
 }
 function showStation(s) {
@@ -1583,7 +1589,10 @@ function renderExit() {
   const n = Object.keys(P.exitDraft).length;
   $('exitGo').hidden = done;
   $('exitGo').disabled = n < FORCE.exit.length;
-  $('exitMsg').textContent = done ? '' : n < FORCE.exit.length ? `${n} of ${FORCE.exit.length} answered` : 'All answered. Check them once more, then hand in.';
+  const open = done ? [] : FORCE.exit.map((q, i) => ({ q, i })).filter(({ q }) => !(q.id in P.exitDraft));
+  if (open.length && n) labMissing.render($('exitMsg'), `${n} of ${FORCE.exit.length} answered. Still to answer:`,
+    open.map(({ q, i }) => ({ text: `Question ${i + 1}`, el: `.exitq[data-x="${q.id}"]` })), null, true);
+  else $('exitMsg').textContent = done ? '' : n ? 'All answered. Check them once more, then hand in.' : `0 of ${FORCE.exit.length} answered`;
   $('exitDone').hidden = !done;
   if (done) {
     const tot = FORCE.checkpoints.length, d = doneCount();
@@ -1665,8 +1674,9 @@ function whoInit() {
   $('wSession').value = S.session; $('wSession').readOnly = !!LINK_SESSION;
   $('wGroup').value = S.group; $('wS1').value = S.students[0]; $('wS2').value = S.students[1];
   const check = () => {
-    const ok = $('wSession').value.trim() && $('wGroup').value.trim() && $('wS1').value.trim();
-    $('wGo').disabled = !ok; $('wMsg').textContent = ok ? '' : 'Write the session, your pair number and at least one name.';
+    const miss = labMissing.emptyFields(['#wSession', '#wGroup', '#wS1'].map(el => ({ el })));
+    $('wGo').disabled = !!miss.length;
+    labMissing.render($('wMsg'), 'To start, fill in:', miss);
   };
   ['wSession', 'wGroup', 'wS1', 'wS2'].forEach(id => $(id).addEventListener('input', check)); check();
   $('wGo').onclick = () => {

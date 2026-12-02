@@ -6,6 +6,8 @@
 // in are found by testing the lab's own DONE rule: a field is listed only if
 // filling it would actually help.
 //
+// Pages without steps use render(box, heading, items) and jump(el) directly.
+//
 // Use in a lab page, after S, DONE, getPath and setPath exist:
 //   labMissing.attach({ done: DONE, getPath, setPath, word: 'step', hints: { 4: () => [...] }, lockText: { 7: '…' },
 //                       qDone: id => …   // for [data-q] checked questions })
@@ -15,11 +17,12 @@
 window.labMissing = (() => {
   const css = document.createElement('style');
   css.textContent = `
-    .step-lock .lm-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-    .step-lock .lm-list button { all: unset; cursor: pointer; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-    .step-lock .lm-list button:hover { text-decoration-style: solid; }
-    .step-lock .lm-list li::before { content: '⚠ '; color: #e5534b; }
-    .step-lock .lm-head { color: var(--text, inherit); font-weight: 600; }
+    .lm-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; text-align: left; }
+    .lm-list button { all: unset; cursor: pointer; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+    .lm-list button:hover { text-decoration-style: solid; }
+    .lm-list li::before { content: '⚠ '; color: #e5534b; }
+    .lm-list.lm-inline { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+    .lm-head { color: var(--text, inherit); font-weight: 600; }
     .lm-missing { outline: 2px solid #e5534b !important; outline-offset: 2px; border-radius: 6px; }
     .lm-flash { animation: lm-flash 1.2s ease 2; }
     @keyframes lm-flash { 50% { outline-color: transparent; } }`;
@@ -125,13 +128,41 @@ window.labMissing = (() => {
     return items;
   }
 
-  function go(n, el) {
-    shown.add(n);
+  // Scroll to a box, open the sub-tab it sits in if needed, focus it and outline it in red
+  function jump(el) {
+    if (typeof el === 'string') el = document.querySelector(el);
     if (!el) return;
+    const panel = el.closest('[data-s][hidden]');
+    if (panel) {
+      const tab = panel.parentElement.querySelector(`.subtabs button[data-s="${panel.dataset.s}"]`);
+      if (tab) tab.click();
+    }
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) {} }, 350);
     el.classList.add('lm-missing', 'lm-flash');
     setTimeout(() => el.classList.remove('lm-flash'), 2500);
+  }
+  function go(n, el) { shown.add(n); jump(el); }
+
+  // A heading and a list of clickable missing items, inside box. Items: { text, el } (el: element or selector).
+  function render(box, headText, items, onPick, inline) {
+    box.innerHTML = '';
+    if (!items.length) return;
+    const head = document.createElement('div');
+    head.className = 'lm-head';
+    head.textContent = headText;
+    const ul = document.createElement('ul');
+    ul.className = 'lm-list' + (inline ? ' lm-inline' : '');
+    items.forEach(it => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = it.text;
+      b.addEventListener('click', () => (onPick ? onPick(it) : jump(it.el)));
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    box.append(head, ul);
   }
 
   function update(firstUndone, unlocked) {
@@ -150,27 +181,21 @@ window.labMissing = (() => {
     const items = findMissing(n);
     const back = n < first - 1;   // an earlier step became unfinished after the student moved on
     const box = document.querySelector(`.step[data-step="${first}"] .step-lock`);
-    box.innerHTML = '';
-    const head = document.createElement('div');
-    head.className = 'lm-head';
-    head.textContent = back
+    render(box, back
       ? `🔒 ${Wc} ${n} is not finished anymore. Fix ${items.length === 1 ? 'this' : 'these'} to unlock ${W} ${first}:`
-      : `🔒 To unlock this ${W}, ${Wc.toLowerCase()} ${n} still needs:`;
-    const ul = document.createElement('ul');
-    ul.className = 'lm-list';
-    items.forEach(it => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = `${Wc} ${n}: ${it.text}`;
-      b.addEventListener('click', () => go(n, it.el));
-      li.appendChild(b);
-      ul.appendChild(li);
-    });
-    box.append(head, ul);
+      : `🔒 To unlock this ${W}, ${Wc.toLowerCase()} ${n} still needs:`,
+      items.map(it => ({ ...it, text: `${Wc} ${n}: ${it.text}` })), it => go(n, it.el));
     // Mark the boxes themselves once the student moved past them or asked where they are
     if (back || shown.has(n)) items.forEach(it => it.el && !it.el.matches('.step-body, .step') && it.el.classList.add('lm-missing'));
   }
 
-  return { attach(c) { cfg = Object.assign({ word: 'step', hints: {}, lockText: {} }, c); }, update, findMissing };
+  // Pages without steps (class activities, tests): name the empty boxes of a form.
+  // fields: [{ el, label? }] (label defaults to the box's own label); returns the missing ones as items for render()
+  function emptyFields(fields) {
+    return fields.map(f => ({ ...f, el: typeof f.el === 'string' ? document.querySelector(f.el) : f.el }))
+      .filter(f => f.el && !String(f.el.value || '').trim())
+      .map(f => ({ text: `“${f.label || labelOf(f.el)}” is empty`, el: f.el }));
+  }
+
+  return { attach(c) { cfg = Object.assign({ word: 'step', hints: {}, lockText: {} }, c); }, update, findMissing, render, jump, emptyFields };
 })();

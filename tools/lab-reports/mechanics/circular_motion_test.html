@@ -58,6 +58,7 @@
   .dots button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface2); font-size: .8rem; font-weight: 800; color: var(--muted); cursor: pointer; }
   .dots button.ans { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   .dots button.cur { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .dots.checked button.todo { border-color: #e5534b; color: #e5534b; }   /* after a hand-in try: what is still unanswered */
   .qhead { display: flex; gap: 14px; align-items: flex-start; }
   .qhead .ic { font-size: 2.4rem; line-height: 1; }
   .qhead .qn { font-size: .75rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
@@ -137,6 +138,7 @@
 <script src="circular_motion.js"></script>
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -202,8 +204,10 @@ function whoInit() {
   $('wGroup').value = S.group; $('wS1').value = S.students[0]; $('wS2').value = S.students[1];
   $('wNote').innerHTML = API ? '' : '<div class="note warn">This link is not connected to your teacher: your answers stay on this device. At the end, show your score to your teacher. Ask for the class link if you should be connected.</div>';
   const check = () => {
-    const ok = $('wSession').value.trim() && $('wGroup').value.trim() && $('wS1').value.trim();
-    $('wGo').disabled = !ok; $('wMsg').textContent = ok ? (!$('wS2').value.trim() ? 'Only one name? That is fine if your teacher said so.' : '') : 'Write the session, your pair number and your names.';
+    const miss = labMissing.emptyFields(['#wSession', '#wGroup', '#wS1'].map(el => ({ el })));
+    $('wGo').disabled = !!miss.length;
+    if (miss.length) labMissing.render($('wMsg'), 'To start, fill in:', miss);
+    else $('wMsg').textContent = !$('wS2').value.trim() ? 'Only one name? That is fine if your teacher said so.' : '';
   };
   ['wSession', 'wGroup', 'wS1', 'wS2'].forEach(id => $(id).addEventListener('input', check)); check();
   $('wGo').onclick = () => {
@@ -216,7 +220,7 @@ function whoInit() {
 // ── questions (index N is the written question) ──
 function renderDots() {
   $('dots').innerHTML = [...QS.map((q, i) => [i, q.id in S.ans]), [N, CIRCLES.words(S.explain) >= 15]]
-    .map(([i, a]) => `<button class="${i === cur ? 'cur' : a ? 'ans' : ''}" data-i="${i}" title="${i === N ? 'Written question' : 'Question ' + (i + 1)}">${i === N ? '✍' : i + 1}</button>`).join('');
+    .map(([i, a]) => `<button class="${i === cur ? 'cur' : a ? 'ans' : 'todo'}" data-i="${i}" title="${i === N ? 'Written question' : 'Question ' + (i + 1)}">${i === N ? '✍' : i + 1}</button>`).join('');
   $('dots').querySelectorAll('button').forEach(b => b.onclick = () => { cur = +b.dataset.i; persist(); renderQ(); });
   $('count').textContent = `${answered()} of ${N} answered`;
 }
@@ -244,9 +248,15 @@ function renderDotsOnly() { const f = document.activeElement; renderDots(); if (
 $('prev').onclick = () => { if (cur > 0) { cur--; persist(); renderQ(); } };
 $('next').onclick = () => {
   if (cur < N) { cur++; persist(); renderQ(); return; }
-  const miss = N - answered(), w = CIRCLES.words(S.explain);
-  const warn = [miss ? `${miss} question${miss === 1 ? ' is' : 's are'} not answered.` : '', w < 15 ? 'The written answer is short.' : ''].filter(Boolean).join(' ');
-  if (!confirm((warn ? warn + '\n\n' : '') + 'Hand in the test? After this you can\'t change your answers.')) return;
+  const open = QS.map((q, i) => q.id in S.ans ? 0 : i + 1).filter(Boolean), w = CIRCLES.words(S.explain);
+  const warn = [open.length ? `Not answered: question${open.length === 1 ? '' : 's'} ${open.join(', ')}.` : '',
+    w < 15 ? `The written answer has ${w} word${w === 1 ? '' : 's'}; at least 15 are asked.` : ''].filter(Boolean).join('\n');
+  if (!confirm((warn ? warn + '\n\n' : '') + 'Hand in the test? After this you can\'t change your answers.')) {
+    // Show where: go to the first unanswered question, its number marked in the bar
+    $('dots').classList.add('checked');
+    if (open.length) { cur = open[0] - 1; persist(); renderQ(); }
+    return;
+  }
   S.finished = true; S.finishedAt = new Date().toISOString(); touch(true); showDone();
 };
 

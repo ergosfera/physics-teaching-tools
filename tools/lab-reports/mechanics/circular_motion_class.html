@@ -486,6 +486,7 @@
 <script src="circular_motion.js"></script>
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -1104,8 +1105,9 @@ function whoInit() {
   $('wSession').value = S.session; $('wSession').readOnly = !!LINK_SESSION;
   $('wGroup').value = S.group; $('wS1').value = S.students[0]; $('wS2').value = S.students[1];
   const check = () => {
-    const ok = $('wSession').value.trim() && $('wGroup').value.trim() && $('wS1').value.trim();
-    $('wGo').disabled = !ok; $('wMsg').textContent = ok ? '' : 'Write the session, your pair number and at least one name.';
+    const miss = labMissing.emptyFields(['#wSession', '#wGroup', '#wS1'].map(el => ({ el })));
+    $('wGo').disabled = !!miss.length;
+    labMissing.render($('wMsg'), 'To start, fill in:', miss);
   };
   ['wSession', 'wGroup', 'wS1', 'wS2'].forEach(id => $(id).addEventListener('input', check)); check();
   $('wGo').onclick = () => {
