@@ -117,6 +117,15 @@
       box-shadow: 0 1px var(--bevel-hi);
       border-bottom: 1px solid var(--bevel-sh);
     }
+    /* On a laptop or projector the toolbar stays on screen, so "Skip to result" is always in reach
+       while the draw scrolls down through the cards. On a phone it is too tall to pin. */
+    @media (min-width: 700px) and (min-height: 500px) {
+      .bar {
+        position: sticky; top: -10px; z-index: 10;   /* -10px: up into the scroll area's top padding */
+        background: var(--face);
+        margin-top: -10px; padding-top: 10px;
+      }
+    }
     .brand h1 { font-size: 22px; font-weight: 700; line-height: 1.1; }
     .brand h1 span { color: var(--title-from); }
     .brand p { margin-top: 4px; font-size: 13px; }
@@ -150,7 +159,8 @@
         inset -1px -1px var(--bevel-sh);
       padding: 9px 25px 7px 27px;
     }
-    .btn[aria-pressed="false"] { color: var(--disabled); }
+    /* An "off" toggle stays black so it never looks greyed out (disabled); it just loses the bold. */
+    .btn[aria-pressed="false"] { font-weight: 400; }
 
     /* Speed selector: a row of toggle buttons, the chosen one pushed in */
     .seg { display: inline-flex; gap: 2px; }
@@ -495,7 +505,12 @@
     try { localStorage.setItem(STORE, JSON.stringify({ names: namesEl.value, ex: exEl.value, speed, size, useEx, mode, fair, turns })); } catch {}
   }
 
-  const parseNames = t => t.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+  // One name per line, so "García, Ana" stays one student. Only a single line is split on commas or
+  // semicolons, for a class typed or pasted as "Ana, Bruno, Camila".
+  const parseNames = t => {
+    const lines = t.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    return lines.length === 1 ? lines[0].split(/[,;]+/).map(s => s.trim()).filter(Boolean) : lines;
+  };
   const parseEx = t => t.split(/\n+/).map(s => s.trim()).filter(Boolean);
 
   // Split n students into groups as close to size k as possible: sizes differ by at most one,
@@ -715,8 +730,12 @@
   }
 
   function scrollNear(el) {
-    const r = el.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+    // Keep the card clear of the pinned toolbar as well as the bottom of the screen.
+    const r = el.getBoundingClientRect(), scroller = el.closest('.win95-content');
+    const bar = $('.bar'), pinned = getComputedStyle(bar).position === 'sticky';
+    const top = pinned ? bar.getBoundingClientRect().bottom : 0;
+    if (scroller) scroller.style.scrollPaddingTop = pinned ? (bar.offsetHeight + 8) + 'px' : '';
+    if (r.top < top || r.bottom > innerHeight) el.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
   }
 
   // ---------- the draw ----------
