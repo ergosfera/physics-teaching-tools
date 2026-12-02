@@ -632,6 +632,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'net-force-rest';
@@ -754,6 +755,9 @@ const DONE = {
 };
 const NSTEPS = 9;
 
+labMissing.attach({ done: DONE, getPath, setPath, hints: {
+  4: () => S.screenshot ? [] : [{ text: 'Add the photo or screenshot with the angles', el: '#shot-drop' }],
+} });
 function refresh() {
   // unlock progressively; once unlocked, a step stays open
   let firstOpen = 1;
@@ -791,6 +795,7 @@ function refresh() {
   refreshFormulas();
   refreshDiagrams();
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

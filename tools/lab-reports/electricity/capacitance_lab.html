@@ -682,6 +682,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script src="capacitance_common.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
@@ -770,6 +771,13 @@ const DONE = {
 };
 const NSTEPS = 9;
 
+const need = (n, min, what, el) => n >= min ? [] : [{ text: `${what}: you have ${n}, at least ${min} are needed`, el }];
+labMissing.attach({ done: DONE, getPath, setPath, hints: {
+  4: () => need(A().sepPts.length, MIN_SEP, 'Valid separation measurements', '#sep-body'),
+  5: () => need(A().areaPts.length, MIN_AREA, 'Valid area measurements', '#area-body'),
+  6: () => need(A().mats.filter(m => isFinite(m.kappa)).length, MIN_MATS, 'Materials with a result', '#mat-body'),
+  7: () => S.test.locked ? [] : [{ text: 'Press 🔒 Lock prediction, then measure', el: '#lock-pred' }],
+} });
 function refresh() {
   let firstOpen = 1;
   while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
@@ -810,6 +818,7 @@ function refresh() {
   refreshTest(a);
   refreshConclusion(a);
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

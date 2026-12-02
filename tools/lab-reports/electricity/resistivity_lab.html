@@ -471,6 +471,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script src="resistivity_common.js"></script>
 <script>
 const LAB_ID = 'resistivity';
@@ -561,6 +562,7 @@ const DONE = {
 };
 const NSTEPS = 10;
 
+labMissing.attach({ done: DONE, getPath, setPath });
 function refresh() {
   let firstOpen = 1;
   while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
@@ -589,6 +591,7 @@ function refresh() {
   refreshExpected(a);
   renderScore(a);
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

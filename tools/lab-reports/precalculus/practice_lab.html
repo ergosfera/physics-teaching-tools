@@ -387,6 +387,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Which practice set: from the link (?set=1.7) ────────────
 const params = new URLSearchParams(location.search);
@@ -462,6 +463,7 @@ const DONE = {
 };
 const NSTEPS = 5;
 
+labMissing.attach({ done: DONE, getPath, setPath, word: 'section', qDone });
 function refresh() {
   let firstOpen = 1;
   while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
@@ -489,6 +491,7 @@ function refresh() {
     el.classList.toggle('ok', w >= min);
   });
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

@@ -591,6 +591,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'buoyancy';
@@ -711,6 +712,11 @@ const DONE = {
 };
 const NSTEPS = 8;
 
+const need = (n, min, what, el) => n >= min ? [] : [{ text: `${what}: you have ${n}, at least ${min} are needed`, el }];
+labMissing.attach({ done: DONE, getPath, setPath, hints: {
+  4: () => need(points().length, MIN_POINTS, 'Valid measurements in the table', '#tbody'),
+  6: () => S.test.locked ? [] : [{ text: 'Press 🔒 Lock prediction, then measure', el: '#lock-pred' }],
+} });
 function refresh() {
   // unlock progressively; once unlocked, a step stays open
   let firstOpen = 1;
@@ -747,6 +753,7 @@ function refresh() {
   refreshTest();
   refreshConclusion();
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

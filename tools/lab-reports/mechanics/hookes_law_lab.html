@@ -572,6 +572,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'hookes-law';
@@ -682,6 +683,10 @@ const DONE = {
   8: () => !!S.sent,
 };
 const NSTEPS = 8;
+labMissing.attach({ done: DONE, getPath, setPath, hints: {
+  4: () => { const n = points().length; return n >= MIN_POINTS ? [] : [{ text: `The table has ${n} valid measurement${n === 1 ? '' : 's'}; at least ${MIN_POINTS} are needed (mass and length in each row)`, el: '#tbody' }]; },
+  6: () => S.test.skipped || S.test.locked ? [] : [{ text: 'Press 🔒 Lock prediction (or tick “not in the lab anymore”)', el: '#lock-pred' }],
+} });
 
 function refresh() {
   // unlock progressively; once unlocked, a step stays open
@@ -720,6 +725,7 @@ function refresh() {
   refreshTest();
   refreshConclusion();
   refreshSummary();
+  labMissing.update(firstUndone, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

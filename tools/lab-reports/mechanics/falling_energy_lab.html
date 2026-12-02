@@ -694,6 +694,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'falling-energy';
@@ -943,6 +944,7 @@ document.querySelectorAll('[data-energy]').forEach(el => {
     </div>`;
 });
 
+labMissing.attach({ done: DONE, getPath, setPath });
 function refresh() {
   // unlock progressively; once unlocked, a step stays open
   let firstOpen = 1;
@@ -977,6 +979,7 @@ function refresh() {
   refreshCalc();
   refreshCompare();
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

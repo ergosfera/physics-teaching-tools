@@ -566,6 +566,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'centripetal';
@@ -676,6 +677,10 @@ const DONE = {
 };
 const NSTEPS = 8;
 
+const need = (n, min, what, el) => n >= min ? [] : [{ text: `${what}: you have ${n}, at least ${min} are needed`, el }];
+labMissing.attach({ done: DONE, getPath, setPath, hints: {
+  4: () => need(goodTrials().length, MIN_TRIALS, 'Complete trials in the table', '#tbody'),
+}, lockText: { 7: '🔒 Send your data in step 6 to unlock this one. Do it after the class discussion.' } });
 function refresh() {
   // unlock progressively; once unlocked, a step stays open
   let firstOpen = 1;
@@ -713,6 +718,7 @@ function refresh() {
   refreshThink();
   refreshFinal();
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

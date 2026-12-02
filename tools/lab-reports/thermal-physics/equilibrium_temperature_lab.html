@@ -512,6 +512,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = 'equilibrium-temperature';
@@ -620,6 +621,10 @@ const DONE = {
 };
 const NSTEPS = 7;
 
+const need = (n, min, what, el) => n >= min ? [] : [{ text: `${what}: you have ${n}, at least ${min} are needed`, el }];
+labMissing.attach({ done: DONE, getPath, setPath, hints: {
+  4: () => need(completeTrials().length, MIN_TRIALS, 'Complete trials', '#trials'),
+} });
 function refresh() {
   // unlock progressively; once unlocked, a step stays open
   let firstOpen = 1;
@@ -654,6 +659,7 @@ function refresh() {
   refreshTrials();
   refreshEnergy();
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────

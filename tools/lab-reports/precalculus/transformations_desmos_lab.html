@@ -296,6 +296,7 @@
 <script src="../lab-closing.js"></script>
 <script src="../lab-privacy.js"></script>
 <script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
 <script>
 // ── Config from the link the teacher shares ─────────────────
 const LAB_ID = TD.id;
@@ -382,6 +383,7 @@ const DONE = {
 };
 TD.steps.forEach(st => { DONE[st.n] = () => ITEMS.filter(q => q.step === st.n).every(itemDone); });
 
+labMissing.attach({ done: DONE, getPath, setPath, qDone: id => { const q = ITEMS.find(x => x.id === id); return !q || itemDone(q); } });
 function refresh() {
   let firstOpen = 1;
   while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
@@ -409,6 +411,7 @@ function refresh() {
     el.classList.toggle('ok', w >= min);
   });
   refreshSummary();
+  labMissing.update(firstOpen, S.unlocked);
 }
 
 // ── Generic bindings ────────────────────────────────────────
