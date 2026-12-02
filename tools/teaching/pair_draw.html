@@ -301,9 +301,9 @@
 
     .leftover { margin-top: 8px; font-size: 13px; }
 
-    /* Groups only: no exercise column, field or slots */
-    body.no-ex:not(.turns) .ex-field, body.no-ex:not(.turns) .ex-col, body.no-ex:not(.turns) .ex-slot { display: none; }
-    body.no-ex:not(.turns) .stage { grid-template-columns: minmax(190px, 250px) minmax(0, 1fr); grid-template-areas: "pool groups"; }
+    /* People only (either mode): no exercise column, field or slots */
+    body.no-ex .ex-field, body.no-ex .ex-col, body.no-ex .ex-slot { display: none; }
+    body.no-ex .stage { grid-template-columns: minmax(190px, 250px) minmax(0, 1fr); grid-template-areas: "pool groups"; }
 
     /* Mode switch: Groups (all at once) vs One at a time (turn by turn) */
     body.turns .g-only, body:not(.turns) .t-only { display: none !important; }
@@ -404,7 +404,12 @@
             <button data-size="6" aria-pressed="false">6</button>
           </div>
         </div>
-        <button class="btn g-only" id="exBtn" aria-pressed="true">Exercises: on</button>
+        <div class="opt">Draw
+          <div class="seg" id="exSeg" role="group" aria-label="What to draw">
+            <button data-ex="0" aria-pressed="false">People only</button>
+            <button data-ex="1" aria-pressed="true">People + <span class="g-only">exercises</span><span class="t-only">questions</span></button>
+          </div>
+        </div>
         <button class="btn t-only" id="fairBtn" aria-pressed="true"
           title="On: everyone presents once (in random order) before anyone presents again. Off: every turn draws from all students.">Fair rounds: on</button>
       </div>
@@ -429,7 +434,7 @@
         <div class="groups g-only" id="groups"></div>
         <div class="t-only">
           <article class="group now" id="nowCard">
-            <div class="g-head"><span class="lbl">Now presenting</span><span class="n" id="nowNum"></span></div>
+            <div class="g-head"><span class="lbl" id="nowLbl">Now presenting</span><span class="n" id="nowNum"></span></div>
             <div class="slot" id="nowName"></div>
             <div class="ex-slot"><span class="lbl">Question / exercise</span><span class="val" id="nowItem"></span></div>
           </article>
@@ -568,13 +573,13 @@
     $('#exLabel').textContent = turnMode ? 'Questions & exercises' : 'Exercises';
     $('#drumHead').textContent = turnMode ? 'Question drum' : 'Exercise drum';
     exEl.placeholder = turnMode ? 'One question or exercise per line' : 'One exercise per line';
+    document.body.classList.toggle('no-ex', !useEx);
     if (turnMode) { renderTurns(); return; }
     const names = parseNames(namesEl.value), ex = parseEx(exEl.value);
     const sizes = groupSizes(names.length, size);
     const err = validate(names, ex, sizes);
     const groups = sizes.length;
 
-    document.body.classList.toggle('no-ex', !useEx);
     $('#groupHead').textContent = size === 2 ? 'Pairs' : 'Groups';
     poolEl.replaceChildren(...names.map(n => chip(n)));
     exPoolEl.replaceChildren(...ex.map(e => chip(e, 'ex')));
@@ -593,7 +598,7 @@
     } else {
       const spare = ex.length - groups;
       noteEl.textContent = (isExample ? 'These are example names. Replace them with your class, one per line. ' : '') +
-        (!useEx ? 'Groups only, no exercises.' :
+        (!useEx ? 'People only: groups, no exercises.' :
           spare ? `${spare} exercise${spare > 1 ? 's' : ''} will be left over.` : 'Every exercise will be used.');
       noteEl.className = 'note';
     }
@@ -829,7 +834,7 @@
 
   // Everything is derived from the turn log, so editing the lists mid-activity keeps the history.
   function turnState() {
-    const items = markUsed([...exPoolEl.children], turns.map(t => t.item));
+    const items = markUsed([...exPoolEl.children], turns.map(t => t.item).filter(Boolean));
     let nameChips = [...poolEl.children];
     let round = turns.length ? turns.at(-1).round : 1, newRound = !turns.length;
     if (fair && turns.length) {
@@ -844,7 +849,7 @@
     nowName.textContent = t ? t.name : '';
     nowItem.textContent = t ? t.item : '';
     nowName.classList.toggle('filled', !!t);
-    nowItem.classList.toggle('filled', !!t);
+    nowItem.classList.toggle('filled', !!(t && t.item));
     $('#nowNum').textContent = t ? turns.length : '';
   }
 
@@ -867,25 +872,30 @@
       const li = document.createElement('li');
       const who = document.createElement('span'), what = document.createElement('span');
       who.className = 'who'; who.textContent = t.name;
-      what.className = 'what'; what.textContent = t.item;
-      li.append(who, ' — ', what);
+      li.append(who);
+      if (t.item) { what.className = 'what'; what.textContent = t.item; li.append(' — ', what); }
       return li;
     }).reverse());
 
-    const err = !names.length ? 'Add at least one student.' : !ex.length ? 'Add at least one question or exercise.' : '';
-    const done = !err && !st.items.length;
+    const err = !names.length ? 'Add at least one student.' :
+      useEx && !ex.length ? 'Add at least one question or exercise, or choose People only.' : '';
+    // People only never runs out: with fair rounds a new round simply starts.
+    const done = !err && useEx && !st.items.length;
     const isExample = namesEl.value.trim() === EXAMPLE_NAMES.join('\n');
+    $('#nowLbl').textContent = useEx ? 'Now presenting' : 'Chosen';
     noteEl.className = err ? 'note err' : 'note';
     noteEl.textContent = err || ((isExample ? 'These are example names. Replace them with your students, one per line. ' : '') +
-      'Each click draws one student, then one question or exercise. ' +
-      (fair ? 'Fair rounds: everyone presents once, in random order, before anyone repeats, and nobody goes twice in a row.'
-            : 'Every turn draws from all students, so someone may present several times in a row.'));
+      (useEx ? 'Each click draws one student, then one question or exercise. ' : 'Each click draws one student. ') +
+      (fair ? `Fair rounds: everyone is ${useEx ? 'drawn to present' : 'chosen'} once, in random order, before anyone repeats, and nobody goes twice in a row.`
+            : `Every turn draws from all students, so someone may be ${useEx ? 'drawn to present' : 'chosen'} several times in a row.`));
     $('#summary').textContent = err ? 'Fix the lists to draw.' :
-      `${names.length} student${names.length === 1 ? '' : 's'} · ${turns.length} presented · ${st.items.length} of ${ex.length} left in the drum` +
+      `${names.length} student${names.length === 1 ? '' : 's'} · ${turns.length} ${useEx ? 'presented' : 'chosen'}` +
+      (useEx ? ` · ${st.items.length} of ${ex.length} left in the drum` : '') +
       (fair && turns.length ? ` · round ${st.round}` : '');
 
     drawBtn.disabled = !!err || done;
-    drawBtn.textContent = done ? 'All presented' : turns.length ? 'Next turn' : 'First turn';
+    drawBtn.textContent = done ? 'All presented' : !useEx ? (turns.length ? 'Next person' : 'Choose someone') :
+      turns.length ? 'Next turn' : 'First turn';
     undoBtn.disabled = restartBtn.disabled = !turns.length;
     copyBtn.disabled = !turns.length;
     copyOut.hidden = true;
@@ -912,13 +922,17 @@
     const i = randInt(cands.length), nameEl = cands[i];
     await spin(cands, i);
     await fly(nameEl, nowName, false);
-    await sleep(SPEEDS[speed].pause);
 
-    const j = randInt(st.items.length), itemEl = st.items[j];
-    await spin(st.items, j);
-    await fly(itemEl, nowItem, true);
+    let item = '';
+    if (useEx) {
+      await sleep(SPEEDS[speed].pause);
+      const j = randInt(st.items.length), itemEl = st.items[j];
+      await spin(st.items, j);
+      await fly(itemEl, nowItem, true);
+      item = itemEl.textContent;
+    }
 
-    turns.push({ name: nameEl.textContent, item: itemEl.textContent, round: st.round });
+    turns.push({ name: nameEl.textContent, item, round: st.round });
     save();
     const wasSkipped = skipping;
     skipping = false;
@@ -938,7 +952,7 @@
   function setRunning(on) {
     drawBtn.textContent = on ? 'Skip to result' : (lastResult ? 'Draw again' : 'Draw');
     namesEl.disabled = exEl.disabled = on;
-    document.querySelectorAll('#sizeSeg button, #exBtn, #modeSeg button, #fairBtn, #undoBtn, #restartBtn').forEach(b => { b.disabled = on; });
+    document.querySelectorAll('#sizeSeg button, #exSeg button, #modeSeg button, #fairBtn, #undoBtn, #restartBtn').forEach(b => { b.disabled = on; });
     if (on) toggleSetup(false);
   }
 
@@ -964,14 +978,15 @@
     document.querySelectorAll('#sizeSeg button').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.size === size)));
   }
   function showEx() {
-    const b = $('#exBtn');
-    b.setAttribute('aria-pressed', String(useEx));
-    b.textContent = 'Exercises: ' + (useEx ? 'on' : 'off');
+    document.querySelectorAll('#exSeg button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.ex === '1') === useEx)));
   }
   document.querySelectorAll('#sizeSeg button').forEach(b => {
     b.addEventListener('click', () => { size = +b.dataset.size; showSize(); reset(); });
   });
-  $('#exBtn').addEventListener('click', () => { useEx = !useEx; showEx(); reset(); });
+  // In One at a time the turn history is kept: switching only changes what the next turns draw.
+  document.querySelectorAll('#exSeg button').forEach(b => {
+    b.addEventListener('click', () => { useEx = b.dataset.ex === '1'; showEx(); reset(); });
+  });
 
   function showMode() {
     document.querySelectorAll('#modeSeg button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.mode === mode)));
@@ -1006,7 +1021,7 @@
   drawBtn.addEventListener('click', () => (mode === 'turns' ? drawTurn() : draw()));
 
   function resultText() {
-    if (mode === 'turns') return turns.map((t, i) => `${i + 1}. ${t.name} — ${t.item}`).join('\n');
+    if (mode === 'turns') return turns.map((t, i) => `${i + 1}. ${t.name}` + (t.item ? ` — ${t.item}` : '')).join('\n');
     const lines = lastResult.result.map((r, i) =>
       `${label(r.names.length)} ${i + 1}: ${r.names.slice(0, -1).join(', ')} & ${r.names.at(-1)}` + (r.ex ? ` — ${r.ex}` : ''));
     if (lastResult.leftovers.length) lines.push(`Not assigned: ${lastResult.leftovers.join(', ')}`);
