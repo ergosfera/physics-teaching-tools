@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Energy in a Fall Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪂</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-soft: rgba(88,166,255,.12);
+    --green: #3fb950;
+    --green-soft: rgba(63,185,80,.12);
+    --amber: #d29922;
+    --amber-soft: rgba(210,153,34,.14);
+    --red: #f85149;
+    --k: #f28e2b;
+    --u: #4e79a7;
+    --radius: 12px;
+  }
+  body.light {
+    --bg: #f6f8fa;
+    --surface: #ffffff;
+    --surface2: #f0f3f6;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #656d76;
+    --accent: #0969da;
+    --accent-soft: rgba(9,105,218,.08);
+    --green: #1a7f37;
+    --green-soft: rgba(26,127,55,.09);
+    --amber: #9a6700;
+    --amber-soft: rgba(154,103,0,.10);
+    --red: #cf222e;
+    --k: #c4610a;
+    --u: #2f5d8f;
+  }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    line-height: 1.5; min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 1.1rem; font-weight: 800; letter-spacing: -.3px; }
+  header h1 span { color: var(--accent); }
+  .progress { flex: 1; min-width: 140px; display: flex; gap: 4px; }
+  .progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); }
+  .progress i.done { background: var(--green); border-color: var(--green); }
+  .progress i.current { background: var(--accent); border-color: var(--accent); }
+  .save-state { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .pill-btn {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 20px; padding: 5px 12px; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer;
+  }
+  .pill-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  main { max-width: 900px; margin: 0 auto; padding: 24px 16px 60px; }
+
+  .intro { color: var(--muted); font-size: .92rem; margin-bottom: 20px; }
+  .intro b { color: var(--text); }
+
+  /* ── PART BANNERS ── */
+  .part { margin: 28px 0 12px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .part b { font-size: .74rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .part span { font-size: 1.15rem; font-weight: 800; }
+
+  /* ── STEPS ── */
+  .step {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 16px; overflow: hidden;
+  }
+  .step-head {
+    display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .step-head .num {
+    width: 30px; height: 30px; border-radius: 50%; flex: none;
+    display: grid; place-items: center; font-weight: 800; font-size: .9rem;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .step.done .num { background: var(--green); border-color: var(--green); color: #fff; }
+  .step.active .num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step-head h2 { font-size: 1.02rem; font-weight: 700; flex: 1; }
+  .step-head .status { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .step.done .status { color: var(--green); }
+  .step-body { padding: 18px; display: grid; gap: 16px; }
+  .step-lock { display: none; padding: 14px 18px; color: var(--muted); font-size: .88rem; }
+  .step.locked .step-body { display: none; }
+  .step.locked .step-lock { display: block; }
+  .step.locked .step-head { border-bottom: none; opacity: .6; }
+
+  p.lead { font-size: .93rem; }
+  ul.tips, ol.tips { font-size: .86rem; color: var(--muted); padding-left: 20px; display: grid; gap: 3px; }
+  h3.sub { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+
+  /* ── FORM ── */
+  label.f { display: grid; gap: 5px; font-size: .82rem; font-weight: 600; color: var(--muted); align-content: end; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; font: inherit; font-size: .95rem; color: var(--text);
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  }
+  textarea { min-height: 84px; resize: vertical; line-height: 1.45; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .q { display: grid; gap: 6px; }
+  .q .qt { font-size: .93rem; font-weight: 600; }
+  .q .qt em { font-style: normal; color: var(--accent); }
+  .wc { font-size: .72rem; color: var(--muted); text-align: right; }
+  .wc.ok { color: var(--green); }
+
+  .choices { display: grid; gap: 6px; }
+  .choices.row { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .choices label {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: .92rem;
+  }
+  .choices label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+  .checks label { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; cursor: pointer; }
+  .checks input { margin-top: 4px; }
+
+  .btn {
+    font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer;
+    border-radius: 8px; padding: 9px 16px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); text-decoration: none; display: inline-block;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  .note {
+    border-radius: 8px; padding: 10px 14px; font-size: .88rem;
+    background: var(--accent-soft); border-left: 3px solid var(--accent);
+  }
+  .note.warn { background: var(--amber-soft); border-left-color: var(--amber); }
+  .note.good { background: var(--green-soft); border-left-color: var(--green); }
+  .discuss {
+    border: 1px dashed var(--accent); border-radius: 10px; padding: 14px; display: grid; gap: 8px;
+    background: var(--accent-soft);
+  }
+  .discuss .tag { font-size: .7rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 12px; background: var(--bg); }
+  .sys {
+    border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 12px;
+  }
+  .sys-title { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: .95rem; }
+  .sys-title .pill { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 10px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+
+  /* ── DATA, PLOTS, SCREENSHOT ── */
+  .table-wrap { overflow-x: auto; }
+  table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.data th { text-align: left; font-size: .74rem; color: var(--muted); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.data td { padding: 5px 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.data td input { min-width: 100px; padding: 6px 8px; }
+  table.data td.ok { color: var(--green); font-weight: 700; }
+  table.data td.bad { color: var(--amber); font-weight: 700; }
+  .scroll-table { max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .plots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .plots { grid-template-columns: 1fr; } }
+  .plot-card { display: grid; gap: 6px; }
+  .plot-card .pt-title { font-size: .86rem; font-weight: 700; }
+  .plot { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+  .plot text { fill: var(--muted); font-size: 12px; font-family: 'Segoe UI', system-ui, sans-serif; }
+  .plot .axis { stroke: var(--muted); stroke-width: 1; }
+  .plot .grid { stroke: var(--border); stroke-width: 1; }
+  .plot .lbl { fill: var(--text); font-weight: 600; }
+  .caption { font-size: .82rem; color: var(--muted); }
+  .drop {
+    border: 2px dashed var(--border); border-radius: 10px; padding: 18px; text-align: center; color: var(--muted);
+    font-size: .88rem; display: grid; gap: 10px; justify-items: center;
+  }
+  .drop.over, .drop.target { border-color: var(--accent); }
+  .drop.over { background: var(--accent-soft); }
+  .drop img { max-width: 100%; max-height: 360px; border-radius: 6px; border: 1px solid var(--border); }
+  .eq { font-family: Consolas, 'Courier New', monospace; font-size: .95rem; }
+
+  .summary { display: grid; gap: 4px; font-size: .9rem; }
+  .summary div::before { content: '○ '; color: var(--muted); }
+  .summary div.ok::before { content: '✓ '; color: var(--green); font-weight: 800; }
+
+  /* ── LAB GUIDE ── */
+  dialog.guide {
+    border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text);
+    width: min(820px, 94vw); max-height: 90vh; margin: auto; padding: 0;
+  }
+  dialog.guide::backdrop { background: rgba(0,0,0,.55); }
+  .guide-head { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
+  .guide-head h2 { font-size: 1.05rem; font-weight: 800; flex: 1; }
+  .guide-body { padding: 18px; display: grid; gap: 18px; font-size: .92rem; }
+  .guide-body h3 { font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .guide-body ol, .guide-body ul { padding-left: 22px; display: grid; gap: 6px; }
+  .guide-cols { display: grid; grid-template-columns: 1fr 250px; gap: 18px; align-items: start; }
+  .guide-materials { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 620px) { .guide-cols, .guide-materials { grid-template-columns: 1fr; } }
+  .guide-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .guide-box .bt { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+  .guide-fig { width: 100%; height: auto; display: block; }
+  .guide-fig text { fill: var(--text); font-size: 12px; font-family: 'Segoe UI', system-ui, sans-serif; }
+  .guide-foot { padding: 0 18px 18px; display: flex; justify-content: flex-end; }
+  kbd { font-family: Consolas, 'Courier New', monospace; font-size: .82rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+
+  ol.howto { padding-left: 22px; display: grid; gap: 6px; font-size: .9rem; }
+  ol.howto li::marker { color: var(--accent); font-weight: 800; }
+
+  footer { text-align: center; font-size: .75rem; color: var(--muted); padding: 10px 16px 40px; }
+  footer button { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="pill-btn" href="../../../index.html#lab-reports" style="text-decoration:none">← Lab Reports</a>
+  <h1>🪂 <span>Energy in a Fall</span> Lab</h1>
+  <div class="progress" id="progress"></div>
+  <span class="save-state" id="save-state">Saved on this computer</span>
+  <button class="pill-btn" data-guide>📋 Lab guide</button>
+  <button class="pill-btn" id="theme-toggle">☀ Light</button>
+</header>
+
+<main>
+  <p class="intro"><span data-team>Work <b>with your partner</b> through the steps in order.</span><span data-solo hidden>Measure with your group, but <b>write this report on your own</b>, in your own words. Go through the steps in order.</span> Each step unlocks the next one. Your work is saved on this computer as you type, so a reload won't lose it. When you finish, send the report to your teacher.</p>
+
+  <!-- 1 TEAM -->
+  <section class="step" data-step="1">
+    <div class="step-head"><span class="num">1</span><h2>Your team</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="q">
+        <div class="qt">Who writes this report? Do what your teacher told you.</div>
+        <div class="choices">
+          <label><input type="radio" name="mode" value="group"> Our group: one report for the whole group</label>
+          <label><input type="radio" name="mode" value="individual"> Just me: my own report, in my own words</label>
+        </div>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>Class / session code</span><input type="text" data-bind="session" id="session-input" placeholder="e.g. 10A"></label>
+        <label class="f"><span>Group number</span><input type="text" inputmode="numeric" data-bind="group" placeholder="e.g. 4"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span data-team>Student 1</span><span data-solo hidden>Your name</span><input type="text" data-bind="students.0" placeholder="Full name"></label>
+        <label class="f" data-team><span>Student 2</span><input type="text" data-bind="students.1" placeholder="Full name"></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 PREDICT -->
+  <section class="step" data-step="2">
+    <div class="step-head"><span class="num">2</span><h2>Predict before you measure</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">You will film two falls: a <b>paper cone</b> falling inside a tube, and an object falling <b>freely</b> (a small heavy ball). From each video you will get two graphs: the kinetic energy <b>K</b> vs time and the gravitational potential energy <b>U<sub>g</sub></b> vs time. Before touching anything, <b>discuss with your partner</b>:</p>
+      <div class="q">
+        <div class="qt">While the <em>paper cone</em> falls inside the tube, its kinetic energy K will…</div>
+        <div class="choices" data-radio="prediction.coneK">
+          <label><input type="radio" name="pred-coneK" value="increase"> keep increasing all the way down</label>
+          <label><input type="radio" name="pred-coneK" value="then-constant"> increase at first, then stay about the same</label>
+          <label><input type="radio" name="pred-coneK" value="constant"> stay the same from the start</label>
+          <label><input type="radio" name="pred-coneK" value="decrease"> decrease</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">While the <em>paper cone</em> falls, the gravitational potential energy U<sub>g</sub> will…</div>
+        <div class="choices" data-radio="prediction.coneU">
+          <label><input type="radio" name="pred-coneU" value="steady"> decrease at a steady rate</label>
+          <label><input type="radio" name="pred-coneU" value="faster"> decrease faster and faster</label>
+          <label><input type="radio" name="pred-coneU" value="constant"> stay the same</label>
+          <label><input type="radio" name="pred-coneU" value="increase"> increase</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">While the <em>ball</em> falls freely, its kinetic energy K will…</div>
+        <div class="choices" data-radio="prediction.ballK">
+          <label><input type="radio" name="pred-ballK" value="increase"> keep increasing all the way down</label>
+          <label><input type="radio" name="pred-ballK" value="then-constant"> increase at first, then stay about the same</label>
+          <label><input type="radio" name="pred-ballK" value="constant"> stay the same from the start</label>
+          <label><input type="radio" name="pred-ballK" value="decrease"> decrease</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">Why do you think the cone and the ball will behave like that? Write the reason you both agree on.</div>
+        <textarea data-bind="prediction.why" data-min="10"></textarea>
+        <div class="wc" data-wc="prediction.why"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="part"><b>Part A</b><span>🔻 The paper cone</span></div>
+
+  <!-- 3 CONE: RECORD AND TRACK -->
+  <section class="step" data-step="3">
+    <div class="step-head"><span class="num">3</span><h2>Cone: record, track and bring your data</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <h3 class="sub">a · Set up and record</h3>
+      <ol class="howto">
+        <li><b>Make the cone</b> (narrower than the tube) and <b>measure its mass</b> on the balance. A paper cone is very light: use the most precise balance you have.</li>
+        <li>Fix the tube <b>vertically</b>. Put two tape marks on it, one near the top and one near the bottom, and measure the distance between them (for example 90.0 cm).</li>
+        <li>Place the camera <b>1.5 to 2 m away</b>, at the height of the middle of the tube, facing it straight on. Record at <b>60 fps</b> if you can. Don't zoom or move the camera.</li>
+        <li>Hold the cone <b>point down</b> just above the top mark and let it go without pushing. Record <b>three drops</b> and choose the best one.</li>
+      </ol>
+      <div class="grid4">
+        <label class="f"><span>Mass of the cone (g)</span><input type="text" inputmode="decimal" data-bind="cone.mass" placeholder="e.g. 2.15"></label>
+        <label class="f"><span>Frame rate of your video (fps)</span><input type="text" inputmode="decimal" data-bind="cone.fps" placeholder="e.g. 60"></label>
+        <label class="f"><span>Distance between the marks (cm)</span><input type="text" inputmode="decimal" data-bind="cone.cal" placeholder="e.g. 90"></label>
+      </div>
+      <div data-mass-note="cone"></div>
+
+      <h3 class="sub">b · Track in the Video Tracker</h3>
+      <div class="row-btns"><a class="btn primary" href="../../physics/lab-tools/VideoTracker.html" target="_blank" rel="noopener">🎬 Open the Video Tracker</a><span class="caption">It opens in a new tab, so this report stays open here.</span></div>
+      <ol class="howto">
+        <li><b>1 Load Video:</b> type the frame rate in <b>FPS</b>, then <b>📂 Load</b> your video.</li>
+        <li><b>2 Trim:</b> <b>▶In</b> on the frame where the cone is released, <b>Out◀</b> on the frame where it reaches the bottom mark.</li>
+        <li><b>3 Calibrate:</b> unit <b>cm</b>, click the top mark and then the bottom mark, and type the distance between them.</li>
+        <li><b>4 Origin:</b> drag the origin to the <b>bottom mark</b>. That is your <b>reference level</b> (U<sub>g</sub> = 0 there), so the cone's y values are positive and go down to 0. Leave the axis angle at 0°.</li>
+        <li><b>Mass:</b> type the cone's mass <b>in kilograms</b> in the <b>m=</b> box (2.15 g = 0.00215 kg). Without it the Video Tracker can't calculate energies.</li>
+        <li><b>5 Track:</b> click the <b>tip of the cone</b> in every frame.</li>
+        <li>Choose <b>K kinetic</b> in one graph and <b>U potential</b> in the other, so both graphs are on screen.</li>
+      </ol>
+      <h3 class="sub">c · Your tracking data</h3>
+      <div data-import="cone"></div>
+      <h3 class="sub">d · A screenshot of your tracking</h3>
+      <div data-shot="cone"></div>
+    </div>
+  </section>
+
+  <!-- 4 CONE: GRAPHS -->
+  <section class="step" data-step="4">
+    <div class="step-head"><span class="num">4</span><h2>Cone: the K and U<sub>g</sub> graphs</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">These are your graphs, made from the data you imported. Energies are in <b>millijoules</b> (1 J = 1000 mJ), so the numbers are easier to read.</p>
+      <div data-graphs="cone"></div>
+      <h3 class="sub">How much do K and U<sub>g</sub> change?</h3>
+      <p class="lead">Your fall is split in two halves. Use the table to calculate the <b>change</b> in each half, <span class="eq">ΔK = K<sub>end</sub> − K<sub>start</sub></span> and <span class="eq">ΔU<sub>g</sub> = U<sub>g,end</sub> − U<sub>g,start</sub></span>. Keep the sign: a decrease is negative.</p>
+      <div data-halves="cone"></div>
+      <div class="sys">
+        <div class="sys-title"><span class="pill">System</span>the cone</div>
+        <div class="q">
+          <div class="qt">If the system is <em>only the cone</em>, the energy you can follow is its kinetic energy K. What happens with K during the fall? Describe both halves, with your numbers.</div>
+          <textarea data-bind="answers.coneK" data-min="12"></textarea>
+          <div class="wc" data-wc="answers.coneK"></div>
+        </div>
+      </div>
+      <div class="sys">
+        <div class="sys-title"><span class="pill">System</span>the cone + the Earth (the floor)</div>
+        <div class="q">
+          <div class="qt">The gravitational potential energy U<sub>g</sub> belongs to the cone and the Earth <em>together</em>. If the system is the cone and the Earth, what happens with U<sub>g</sub> during the fall? Does it change at a steady rate?</div>
+          <textarea data-bind="answers.coneU" data-min="12"></textarea>
+          <div class="wc" data-wc="answers.coneU"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 CONE: TRANSFERS AND TRANSFORMATIONS -->
+  <section class="step" data-step="5">
+    <div class="step-head"><span class="num">5</span><h2>Cone: transformations and transfers</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="note">
+        <b>Remember.</b> A <b>system</b> is the object or objects you choose to study; everything else is outside it.<br>
+        An energy <b>transformation</b> happens <b>inside</b> the system: energy changes from one type to another (for example, the chemical energy of a battery becomes light in a lamp).<br>
+        An energy <b>transfer</b> crosses the <b>boundary</b> of the system: energy goes in or out because something <b>outside</b> the system interacts with it (for example, your hand pushes a cart and gives it kinetic energy).
+      </div>
+      <div data-energy="cone" data-title="the cone"></div>
+      <div data-energy="coneEarth" data-title="the cone + the Earth"></div>
+      <div class="discuss">
+        <span class="tag">💬 Stop and discuss</span>
+        <div class="qt" style="font-weight:600">In the second half of the fall, U<sub>g</sub> keeps decreasing but K hardly changes. What is different about this fall compared with something falling with nothing in its way? Which other objects interact with the cone while it falls?</div>
+        <textarea data-bind="answers.coneAir" data-min="12"></textarea>
+        <div class="wc" data-wc="answers.coneAir"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="part"><b>Part B</b><span>⚾ An object in free fall</span></div>
+
+  <!-- 6 BALL: RECORD AND TRACK -->
+  <section class="step" data-step="6">
+    <div class="step-head"><span class="num">6</span><h2>Free fall: record, track and bring your data</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <h3 class="sub">a · Set up and record</h3>
+      <ol class="howto">
+        <li>Choose a <b>small, heavy object</b> that air hardly slows down: a rubber ball, a marble, a tennis ball… Measure its <b>mass</b>.</li>
+        <li>Tape a <b>meter stick</b> vertically to the wall, with its bottom end on the floor, to calibrate the video.</li>
+        <li>Place the camera <b>2 to 3 m away</b>, facing the meter stick straight on, at the height of the middle of the fall. Record at <b>60 fps</b> if you can.</li>
+        <li>Hold the object <b>close to the wall</b> (in the same plane as the meter stick), about <b>1.5 m</b> above the floor, and let it go without pushing. Record <b>three drops</b> and choose the best one.</li>
+      </ol>
+      <div class="grid4">
+        <label class="f"><span>Object you dropped</span><input type="text" data-bind="ball.object" placeholder="e.g. tennis ball"></label>
+        <label class="f"><span>Mass of the object (g)</span><input type="text" inputmode="decimal" data-bind="ball.mass" placeholder="e.g. 57.6"></label>
+        <label class="f"><span>Frame rate of your video (fps)</span><input type="text" inputmode="decimal" data-bind="ball.fps" placeholder="e.g. 60"></label>
+        <label class="f"><span>Calibration distance (cm)</span><input type="text" inputmode="decimal" data-bind="ball.cal" placeholder="e.g. 100"></label>
+      </div>
+      <div data-mass-note="ball"></div>
+
+      <h3 class="sub">b · Track in the Video Tracker</h3>
+      <div class="row-btns"><a class="btn primary" href="../../physics/lab-tools/VideoTracker.html" target="_blank" rel="noopener">🎬 Open the Video Tracker</a></div>
+      <ol class="howto">
+        <li>Load the video and <b>trim</b> it: <b>▶In</b> on the release, <b>Out◀</b> on the <b>last frame before the object touches the floor</b>.</li>
+        <li><b>Calibrate</b> with the meter stick (unit <b>cm</b>), and drag the <b>origin to the floor</b>: your reference level.</li>
+        <li>Type the object's mass <b>in kilograms</b> in the <b>m=</b> box (57.6 g = 0.0576 kg).</li>
+        <li><b>Track</b> the <b>center</b> of the object in every frame, and show <b>K kinetic</b> and <b>U potential</b> in the two graphs.</li>
+      </ol>
+      <h3 class="sub">c · Your tracking data</h3>
+      <div data-import="ball"></div>
+      <h3 class="sub">d · A screenshot of your tracking</h3>
+      <div data-shot="ball"></div>
+    </div>
+  </section>
+
+  <!-- 7 BALL: GRAPHS -->
+  <section class="step" data-step="7">
+    <div class="step-head"><span class="num">7</span><h2>Free fall: the K and U<sub>g</sub> graphs</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div data-graphs="ball"></div>
+      <h3 class="sub">How much do K and U<sub>g</sub> change?</h3>
+      <p class="lead">Calculate <span class="eq">ΔK</span> and <span class="eq">ΔU<sub>g</sub></span> in each half of the fall, as you did for the cone. Keep the sign.</p>
+      <div data-halves="ball"></div>
+      <div class="sys">
+        <div class="sys-title"><span class="pill">System</span>the object</div>
+        <div class="q">
+          <div class="qt">If the system is <em>only the falling object</em>, what happens with its kinetic energy K? Does it change the same way in both halves? Use your numbers.</div>
+          <textarea data-bind="answers.ballK" data-min="12"></textarea>
+          <div class="wc" data-wc="answers.ballK"></div>
+        </div>
+      </div>
+      <div class="sys">
+        <div class="sys-title"><span class="pill">System</span>the object + the Earth (the floor)</div>
+        <div class="q">
+          <div class="qt">If the system is the object and the Earth, what happens with U<sub>g</sub>? Does it change at a steady rate, or faster and faster? How is that different from the cone?</div>
+          <textarea data-bind="answers.ballU" data-min="12"></textarea>
+          <div class="wc" data-wc="answers.ballU"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 BALL: TRANSFERS AND TRANSFORMATIONS -->
+  <section class="step" data-step="8">
+    <div class="step-head"><span class="num">8</span><h2>Free fall: transformations and transfers</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">Answer the same questions as for the cone, now for the object in free fall.</p>
+      <div data-energy="ball" data-title="the object"></div>
+      <div data-energy="ballEarth" data-title="the object + the Earth"></div>
+    </div>
+  </section>
+
+  <div class="part"><b>Part C</b><span>⚖️ Compare and conclude</span></div>
+
+  <!-- 9 COMPARE -->
+  <section class="step" data-step="9">
+    <div class="step-head"><span class="num">9</span><h2>Compare the two falls</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div id="compare" class="note"></div>
+      <div class="q">
+        <div class="qt">Compare the <em>K-vs-t</em> graphs of the cone and the free-falling object. How are they different? Why do you think so?</div>
+        <textarea data-bind="answers.compare" data-min="15"></textarea>
+        <div class="wc" data-wc="answers.compare"></div>
+      </div>
+      <div class="q">
+        <div class="qt">Look at the change over the <em>whole fall</em> in the table above. In which fall is the size of ΔK closest to the size of ΔU<sub>g</sub>? What is different about the other fall?</div>
+        <textarea data-bind="answers.compareD" data-min="12"></textarea>
+        <div class="wc" data-wc="answers.compareD"></div>
+      </div>
+      <div class="q">
+        <div class="qt">In step 2 you predicted that the cone's K would <em id="q-pred-cone">…</em> and the ball's K would <em id="q-pred-ball">…</em>. Were you right? Use your graphs as evidence.</div>
+        <textarea data-bind="answers.predcheck" data-min="10"></textarea>
+        <div class="wc" data-wc="answers.predcheck"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 CONCLUDE -->
+  <section class="step" data-step="10">
+    <div class="step-head"><span class="num">10</span><h2>Conclude</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="q">
+        <div class="qt">Which sources of error affected your results most? Discuss and choose.</div>
+        <div class="checks" id="err-checks"></div>
+        <textarea data-bind="conclusion.errtext" placeholder="Other sources of error, or how you could reduce them (optional)" style="min-height:60px"></textarea>
+      </div>
+      <div class="q">
+        <div class="qt">Conclusion: what happens with K and with U<sub>g</sub> in each fall, and where are there energy transformations and transfers? Say which system you mean each time, and use your numbers.</div>
+        <textarea data-bind="conclusion.text" data-min="30" style="min-height:130px"></textarea>
+        <div class="wc" data-wc="conclusion.text"></div>
+      </div>
+      <div class="q">
+        <div class="qt"><span data-team>How did you share the work?</span><span data-solo hidden>How did your group share the work, and what did you do yourself?</span> (Who dropped, who recorded, who tracked, who calculated, who wrote…)</div>
+        <textarea data-bind="conclusion.roles" data-min="5" style="min-height:60px"></textarea>
+        <div class="wc" data-wc="conclusion.roles"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 11 SUBMIT -->
+  <section class="step" data-step="11">
+    <div class="step-head"><span class="num">11</span><h2>Send your report</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="summary" id="summary"></div>
+      <div class="row-btns">
+        <button class="btn primary" id="send">📤 Send to teacher</button>
+        <button class="btn" id="download">⬇ Download backup file</button>
+        <button class="btn" id="next-group">👥 New report for the next group</button>
+      </div>
+      <div id="send-status"></div>
+    </div>
+  </section>
+</main>
+
+<dialog class="guide" id="guide">
+  <div class="guide-head"><h2>📋 Lab guide: Energy in a Fall</h2><button class="pill-btn" data-guide-close>Close</button></div>
+  <div class="guide-body">
+    <p class="note">Read this together before you start. It tells you what you'll do in this lab; the detailed instructions are inside each step of the report. You can open it again at any moment with the <b>📋 Lab guide</b> button at the top.</p>
+
+    <section>
+      <h3>Goal</h3>
+      <p>Film two falling objects, a <b>paper cone</b> and an object in <b>free fall</b>, and use the Video Tracker to get their <b>K vs t</b> and <b>U<sub>g</sub> vs t</b> graphs. Then decide what happens with K when the system is the falling object, what happens with U<sub>g</sub> when the system is the object and the Earth, and whether there are energy <b>transformations</b> and <b>transfers</b>.</p>
+    </section>
+
+    <section class="guide-cols">
+      <div>
+        <h3>What you'll do</h3>
+        <ol>
+          <li><b>Predict</b> (step 2): how K and U<sub>g</sub> will change in each fall.</li>
+          <li><b>Part A, the cone</b> (steps 3 to 5): measure its mass, film it inside the tube, track it, bring the data and a screenshot here, read your K and U<sub>g</sub> graphs and decide about transformations and transfers.</li>
+          <li><b>Part B, free fall</b> (steps 6 to 8): the same with a small heavy object dropped next to a meter stick.</li>
+          <li><b>Part C</b> (steps 9 to 11): compare both falls, conclude and send.</li>
+        </ol>
+      </div>
+      <svg class="guide-fig" viewBox="0 0 250 300" aria-label="Left: a paper cone falling inside a vertical tube with two tape marks. Right: a ball falling next to a meter stick on the wall. In both, the origin (U = 0) is at the bottom.">
+        <rect x="30" y="30" width="34" height="230" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="64" y="44" width="9" height="4" fill="var(--amber)"/><rect x="64" y="244" width="9" height="4" fill="var(--amber)"/>
+        <polygon points="39,90 55,90 47,110" fill="var(--text)" opacity=".85"/>
+        <line x1="47" y1="116" x2="47" y2="140" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+        <text x="24" y="20" font-size="11">cone in tube</text>
+        <text x="78" y="250" font-size="10" fill="var(--green)">y = 0</text>
+        <rect x="190" y="60" width="10" height="220" fill="var(--amber-soft)" stroke="var(--amber)"/>
+        <g stroke="var(--amber)">
+          <line x1="190" y1="82" x2="196" y2="82"/><line x1="190" y1="104" x2="196" y2="104"/><line x1="190" y1="126" x2="196" y2="126"/><line x1="190" y1="148" x2="196" y2="148"/><line x1="190" y1="170" x2="196" y2="170"/><line x1="190" y1="192" x2="196" y2="192"/><line x1="190" y1="214" x2="196" y2="214"/><line x1="190" y1="236" x2="196" y2="236"/><line x1="190" y1="258" x2="196" y2="258"/>
+        </g>
+        <circle cx="170" cy="80" r="9" fill="var(--k)"/>
+        <line x1="170" y1="94" x2="170" y2="130" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="3 3"/>
+        <text x="138" y="50" font-size="11">ball + meter stick</text>
+        <line x1="120" y1="280" x2="245" y2="280" stroke="var(--text)" stroke-width="2"/>
+        <text x="122" y="296" font-size="10" fill="var(--green)">floor: y = 0</text>
+      </svg>
+    </section>
+
+    <section>
+      <h3>Materials</h3>
+      <div class="guide-materials">
+        <div class="guide-box"><div class="bt">Each pair</div>
+          <ul>
+            <li>A paper cone, a clear tube (1 m) held vertical, tape and a meter stick</li>
+            <li>A small heavy ball or object for the free fall</li>
+            <li>A precise balance (a paper cone weighs only a few grams)</li>
+            <li>A camera that records video, on a stable support</li>
+            <li>A computer with this page and the Video Tracker</li>
+          </ul>
+        </div>
+        <div class="guide-box"><div class="bt">Tips</div>
+          <ul>
+            <li>Good light and a plain background keep the objects sharp in every frame.</li>
+            <li>Type the mass in the Video Tracker <b>in kilograms</b>.</li>
+            <li>Put the origin at the <b>bottom</b>: that is where U<sub>g</sub> = 0.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <div class="note warn"><b>Take care:</b> drop only small, soft objects, and never from above anyone's head. Don't climb on chairs or tables: lower the support instead.</div>
+  </div>
+  <div class="guide-foot"><button class="btn primary" data-guide-close>Got it, let's start</button></div>
+</dialog>
+
+<dialog class="guide" id="who-dlg">
+  <div class="guide-head"><h2>👋 Whose report is this?</h2></div>
+  <div class="guide-body">
+    <p>This computer already has a report for this lab:</p>
+    <div class="note" id="who-cur"></div>
+    <p>Is it yours? If not, start a new report. The one already here is <b>kept on this computer</b>, so it is not lost.</p>
+    <div class="row-btns">
+      <button class="btn primary" id="who-continue">Yes, it's ours: continue</button>
+      <button class="btn" id="who-new">No, start a new report</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="guide" id="arch-dlg">
+  <div class="guide-head"><h2>🗂 Earlier reports on this computer</h2><button class="pill-btn" id="arch-close">Close</button></div>
+  <div class="guide-body">
+    <p class="note">Reports that earlier groups left on this computer. If one was not sent, download it and give the file to your teacher.</p>
+    <div id="arch-list" style="display:grid;gap:8px"></div>
+  </div>
+</dialog>
+
+<footer>
+  Energy in a Fall Lab · Ergosfera Teaching Tools · <button id="reset">Start a new report</button> · <button id="arch-open" hidden>Earlier reports on this computer</button>
+</footer>
+
+<script src="../lab-closing.js"></script>
+<script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
+<script>
+// ── Config from the link the teacher shares ─────────────────
+const LAB_ID = 'falling-energy';
+const params = new URLSearchParams(location.search);
+const API = params.get('api') || '';
+const LINK_SESSION = params.get('session') || '';
+const LINK_MODE = ['group', 'individual'].includes(params.get('mode')) ? params.get('mode') : '';
+const STORE = 'lab_' + LAB_ID + '_' + (LINK_SESSION || 'default');
+
+const MIN_POINTS = 8;
+const G_ACC = 9.8;   // m/s², the same value the Video Tracker uses for U = m·g·y
+const OBJ = { cone: { name: 'the cone', short: 'Cone' }, ball: { name: 'the object', short: 'Free fall' } };
+const ERRORS = [
+  ['clicking', 'Not clicking exactly on the same point of the object'],
+  ['blur', 'Blurry object in some frames'],
+  ['mass', 'Mass not measured precisely (the cone is very light)'],
+  ['calibration', 'Calibration distance not measured precisely'],
+  ['plane', 'Object not in the same plane as the ruler (perspective)'],
+  ['fps', 'Wrong or low frame rate'],
+  ['walls', 'Cone touching the walls of the tube'],
+  ['trim', 'Trim not at the release or not before the landing'],
+];
+const PRED_K = { increase: 'keep increasing all the way down', 'then-constant': 'increase at first, then stay about the same', constant: 'stay the same from the start', decrease: 'decrease' };
+const TRANSFER = [['in', 'Yes: energy goes in'], ['out', 'Yes: energy goes out'], ['both', 'Yes: energy goes in and out'], ['none', 'No transfer']];
+const TRANSFORM = [['yes', 'Yes, there is a transformation'], ['no', 'No transformation']];
+
+// ── State ───────────────────────────────────────────────────
+function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+const blankObj = () => ({ object: '', mass: '', fps: '', cal: '', rows: [], source: '', screenshot: '', dK: ['', ''], dU: ['', ''] });
+const blankSys = () => ({ transfer: '', transform: '', why: '' });
+function blank() {
+  return {
+    schema: 1, lab: LAB_ID, id: rid(), session: LINK_SESSION, mode: LINK_MODE, group: '', students: ['', ''],
+    prediction: { coneK: '', coneU: '', ballK: '', why: '' },
+    cone: blankObj(), ball: blankObj(),
+    energy: { cone: blankSys(), coneEarth: blankSys(), ball: blankSys(), ballEarth: blankSys() },
+    answers: { coneK: '', coneU: '', coneAir: '', ballK: '', ballU: '', compare: '', compareD: '', predcheck: '' },
+    conclusion: { errors: [], errtext: '', text: '', roles: '' },
+    startedAt: new Date().toISOString(), unlocked: 1, sent: null,
+  };
+}
+// Older or partial saves: fill in anything missing, one level deep
+function merge(saved) {
+  const b = blank();
+  Object.keys(b).forEach(k => {
+    if (!(k in saved)) return;
+    b[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? Object.assign(b[k], saved[k]) : saved[k];
+  });
+  Object.keys(saved).forEach(k => { if (!(k in b)) b[k] = saved[k]; });
+  ['cone', 'coneEarth', 'ball', 'ballEarth'].forEach(k => { b.energy[k] = Object.assign(blankSys(), b.energy[k]); });
+  return b;
+}
+let S = blank();
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (saved && saved.lab === LAB_ID) S = merge(saved);
+} catch (e) {}
+if (LINK_SESSION) S.session = LINK_SESSION;
+if (LINK_MODE) S.mode = LINK_MODE;
+
+let saveTimer;
+function save() {
+  S.savedAt = new Date().toISOString();
+  let ok = true;
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { ok = false; }
+  const el = document.getElementById('save-state');
+  el.textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { el.textContent = ok ? 'Saved on this computer ✓' : '⚠ Could not save on this computer (too full?)'; }, 400);
+}
+
+function getPath(path) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), S); }
+function setPath(path, v) {
+  const keys = path.split('.'); let o = S;
+  keys.slice(0, -1).forEach(k => { o = o[k]; });
+  o[keys[keys.length - 1]] = v;
+}
+
+// ── Helpers ─────────────────────────────────────────────────
+const num = s => { const v = parseFloat(String(s ?? '').trim().replace(',', '.')); return isFinite(v) ? v : NaN; };
+const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+function fmt(v, sig = 3) {
+  if (!isFinite(v)) return '—';
+  if (v === 0) return '0';
+  const a = Math.abs(v);
+  if (a >= 1e5 || a < 1e-3) return v.toExponential(sig - 1);
+  return String(parseFloat(v.toPrecision(sig)));
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Tracked points with both energies, sorted by time. y in cm, K and U in mJ.
+const rowsOf = key => (S[key].rows || []).filter(p => isFinite(p.t) && isFinite(p.y)).sort((a, b) => a.t - b.t);
+const eRows = key => rowsOf(key).filter(p => p.K != null && p.U != null && isFinite(p.K) && isFinite(p.U));
+
+// Decimals for the energy tables: enough to see small changes, not more
+function decimals(rs) {
+  const top = Math.max(1e-9, ...rs.map(p => Math.abs(p.U)), ...rs.map(p => Math.abs(p.K)));
+  return top >= 100 ? 1 : top >= 10 ? 2 : 3;
+}
+const round = (v, d) => +v.toFixed(d);
+// The two halves of the fall: start, middle and end point, rounded as the table shows them
+function halves(key) {
+  const r = eRows(key), n = r.length;
+  if (n < 3) return null;
+  const d = decimals(r);
+  const P = [r[0], r[Math.round((n - 1) / 2)], r[n - 1]].map(p => ({ t: p.t, K: round(p.K, d), U: round(p.U, d) }));
+  return {
+    d, P,
+    parts: [0, 1].map(i => ({ A: P[i], B: P[i + 1], dK: round(P[i + 1].K - P[i].K, d), dU: round(P[i + 1].U - P[i].U, d) })),
+  };
+}
+// A student's Δ: ok, wrong sign, or to check. Tolerance: 3% plus a rounding step.
+function deltaCheck(v, exp, d) {
+  if (!isFinite(v)) return '';
+  const tol = 0.03 * Math.abs(exp) + 1.5 * Math.pow(10, -d);
+  if (Math.abs(v - exp) <= tol) return 'ok';
+  if (Math.abs(exp) > tol && Math.abs(-v - exp) <= tol) return 'sign';
+  return 'bad';
+}
+const deltasOk = key => {
+  const h = halves(key);
+  return !!h && [0, 1].every(i => deltaCheck(num(S[key].dK[i]), h.parts[i].dK, h.d) === 'ok' && deltaCheck(num(S[key].dU[i]), h.parts[i].dU, h.d) === 'ok');
+};
+const deltasFilled = key => [0, 1].every(i => isFinite(num(S[key].dK[i])) && isFinite(num(S[key].dU[i])));
+// The mass the Video Tracker used, from U = m·g·y (g), or NaN
+function trackerMass(key) {
+  const ms = eRows(key).filter(p => Math.abs(p.y) > 3).map(p => p.U * 100 / (G_ACC * p.y)).sort((a, b) => a - b);
+  return ms.length ? ms[Math.floor(ms.length / 2)] : NaN;
+}
+const sysDone = k => S.energy[k].transfer && S.energy[k].transform && words(S.energy[k].why) >= 10;
+
+// ── Steps: completion rules ─────────────────────────────────
+const objReady = key => num(S[key].mass) > 0 && num(S[key].fps) > 0 && num(S[key].cal) > 0 && eRows(key).length >= MIN_POINTS && !!S[key].screenshot;
+const DONE = {
+  1: () => S.mode && S.group.trim() && S.students[0].trim() && (S.mode === 'individual' || S.students[1].trim()) && S.session.trim(),
+  2: () => S.prediction.coneK && S.prediction.coneU && S.prediction.ballK && words(S.prediction.why) >= 10,
+  3: () => objReady('cone'),
+  4: () => deltasFilled('cone') && words(S.answers.coneK) >= 12 && words(S.answers.coneU) >= 12,
+  5: () => sysDone('cone') && sysDone('coneEarth') && words(S.answers.coneAir) >= 12,
+  6: () => S.ball.object.trim() && objReady('ball'),
+  7: () => deltasFilled('ball') && words(S.answers.ballK) >= 12 && words(S.answers.ballU) >= 12,
+  8: () => sysDone('ball') && sysDone('ballEarth'),
+  9: () => words(S.answers.compare) >= 15 && words(S.answers.compareD) >= 12 && words(S.answers.predcheck) >= 10,
+  10: () => words(S.conclusion.text) >= 30 && words(S.conclusion.roles) >= 5,
+  11: () => !!S.sent,
+};
+const NSTEPS = 11;
+
+// ── Repeated blocks, built once for the cone and the free fall ──
+document.querySelectorAll('[data-import]').forEach(el => {
+  const k = el.dataset.import;
+  el.innerHTML = `
+    <div class="box">
+      <p class="caption">In the Video Tracker, click <b>⬇ CSV</b>. Check <b>Time</b>, <b>y position</b>, <b>K kinetic energy</b> and <b>U and E = K + U</b>, then click <b>Export</b>. Choose the downloaded file here.</p>
+      <div class="row-btns"><label class="btn primary" for="${k}-csv">⬆ Import the CSV file</label><input type="file" id="${k}-csv" data-csv="${k}" accept=".csv,text/csv,text/plain" hidden></div>
+      <div id="${k}-msg"></div>
+      <div id="${k}-view" hidden><div class="scroll-table"><table class="data" id="${k}-table"></table></div></div>
+    </div>`;
+});
+document.querySelectorAll('[data-shot]').forEach(el => {
+  const k = el.dataset.shot;
+  el.innerHTML = `
+    <div class="box">
+      <p class="caption">Make sure the video with your tracked points <b>and</b> both graphs (<b>K</b> and <b>U</b>) are visible. Take the screenshot with <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> (Windows) or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>4</kbd> (Mac), then click this box and press <kbd>Ctrl</kbd>+<kbd>V</kbd>, drop the image file here, or choose it.</p>
+      <div class="drop" id="${k}-drop" data-drop="${k}" tabindex="0">
+        <div id="${k}-shot-empty">📷 Click here and paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>), or drop your screenshot</div>
+        <img id="${k}-shot-img" alt="Tracking screenshot" hidden>
+        <div class="row-btns"><label class="btn" for="${k}-shot-file">Choose an image file</label><input type="file" id="${k}-shot-file" data-shot-file="${k}" accept="image/*" hidden><button class="btn" data-shot-remove="${k}" hidden>Remove</button></div>
+      </div>
+    </div>`;
+});
+document.querySelectorAll('[data-graphs]').forEach(el => {
+  const k = el.dataset.graphs;
+  el.innerHTML = `
+    <div class="plots">
+      <div class="plot-card"><div class="pt-title" style="color:var(--k)">K vs t · system: ${OBJ[k].name}</div><svg class="plot" id="${k}-K-plot" viewBox="0 0 440 300"></svg></div>
+      <div class="plot-card"><div class="pt-title" style="color:var(--u)">U<sub>g</sub> vs t · system: ${OBJ[k].name} + the Earth</div><svg class="plot" id="${k}-U-plot" viewBox="0 0 440 300"></svg></div>
+    </div>`;
+});
+document.querySelectorAll('[data-halves]').forEach(el => {
+  const k = el.dataset.halves;
+  el.innerHTML = `<div class="table-wrap"><table class="data" id="${k}-halves"></table></div>`;
+});
+document.querySelectorAll('[data-energy]').forEach(el => {
+  const k = el.dataset.energy;
+  el.innerHTML = `
+    <div class="sys">
+      <div class="sys-title"><span class="pill">System</span>${esc(el.dataset.title)}</div>
+      <div class="q"><div class="qt">Is there an energy <em>transfer</em> (in or out of this system)?</div>
+        <div class="choices row" data-radio="energy.${k}.transfer">${TRANSFER.map(([v, t]) => `<label><input type="radio" name="${k}-transfer" value="${v}"> ${t}</label>`).join('')}</div></div>
+      <div class="q"><div class="qt">Is there an energy <em>transformation</em> (inside this system)?</div>
+        <div class="choices row" data-radio="energy.${k}.transform">${TRANSFORM.map(([v, t]) => `<label><input type="radio" name="${k}-transform" value="${v}"> ${t}</label>`).join('')}</div></div>
+      <div class="q"><div class="qt">Explain your two answers. Which types of energy change? Which objects outside the system interact with it?</div>
+        <textarea data-bind="energy.${k}.why" data-min="10"></textarea>
+        <div class="wc" data-wc="energy.${k}.why"></div></div>
+    </div>`;
+});
+
+function refresh() {
+  // unlock progressively; once unlocked, a step stays open
+  let firstOpen = 1;
+  while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
+  S.unlocked = Math.max(S.unlocked || 1, firstOpen);
+
+  const prog = document.getElementById('progress');
+  prog.innerHTML = '';
+  document.querySelectorAll('.step').forEach(sec => {
+    const i = +sec.dataset.step;
+    const done = !!DONE[i]();
+    const locked = i > S.unlocked;
+    sec.classList.toggle('done', done);
+    sec.classList.toggle('locked', locked);
+    sec.classList.toggle('active', !done && !locked);
+    sec.querySelector('.status').textContent = done ? '✓ Done' : locked ? '🔒' : 'In progress';
+    sec.querySelector('.step-lock').textContent = '🔒 Finish step ' + (i - 1) + ' to unlock this one.';
+    const dot = document.createElement('i');
+    if (done) dot.className = 'done'; else if (!locked) dot.className = 'current';
+    prog.appendChild(dot);
+  });
+
+  document.querySelectorAll('[data-wc]').forEach(el => {
+    const path = el.dataset.wc;
+    const min = +document.querySelector(`[data-bind="${path}"]`).dataset.min;
+    const w = words(getPath(path));
+    el.textContent = w + (w === 1 ? ' word' : ' words') + ' · at least ' + min;
+    el.classList.toggle('ok', w >= min);
+  });
+
+  ['cone', 'ball'].forEach(k => { refreshMass(k); refreshTrack(k); refreshShot(k); refreshGraphs(k); refreshHalves(k); });
+  refreshCompare();
+  refreshSummary();
+}
+
+// ── Generic bindings ────────────────────────────────────────
+function bindInputs(root) {
+  root.querySelectorAll('[data-bind]').forEach(el => {
+    const path = el.dataset.bind;
+    el.value = getPath(path) ?? '';
+    el.addEventListener('input', () => { setPath(path, el.value); save(); refresh(); });
+  });
+}
+bindInputs(document);
+if (LINK_SESSION) document.getElementById('session-input').readOnly = true;
+
+function applyMode() {
+  const solo = S.mode === 'individual';
+  document.querySelectorAll('[data-solo]').forEach(el => { el.hidden = !solo; });
+  document.querySelectorAll('[data-team]').forEach(el => { el.hidden = solo; });
+}
+document.querySelectorAll('input[name=mode]').forEach(r => {
+  r.checked = r.value === S.mode;
+  r.disabled = !!LINK_MODE;
+  r.addEventListener('change', () => { S.mode = r.value; applyMode(); save(); refresh(); });
+});
+applyMode();
+
+document.querySelectorAll('[data-radio]').forEach(box => {
+  const path = box.dataset.radio;
+  box.querySelectorAll('input').forEach(r => {
+    r.checked = r.value === getPath(path);
+    r.addEventListener('change', () => { setPath(path, r.value); save(); refresh(); });
+  });
+});
+
+const errBox = document.getElementById('err-checks');
+ERRORS.forEach(([id, text]) => {
+  const lab = document.createElement('label');
+  lab.innerHTML = `<input type="checkbox" value="${id}"> <span>${esc(text)}</span>`;
+  const cb = lab.querySelector('input');
+  cb.checked = S.conclusion.errors.includes(id);
+  cb.addEventListener('change', () => {
+    S.conclusion.errors = ERRORS.map(e => e[0]).filter(k => errBox.querySelector(`input[value=${k}]`).checked);
+    save(); refresh();
+  });
+  errBox.appendChild(lab);
+});
+
+// ── Mass: the one typed here and the one the Video Tracker used ──
+function refreshMass(k) {
+  const el = document.querySelector(`[data-mass-note="${k}"]`);
+  const m = num(S[k].mass), mt = trackerMass(k), notes = [];
+  if (isFinite(m) && m > 0 && isFinite(mt) && Math.abs(mt - m) / m > 0.1)
+    notes.push(`<div class="note warn">Your data says the Video Tracker used a mass of about <b>${fmt(mt)} g</b>, but you measured <b>${fmt(m)} g</b>. In the <b>m=</b> box, type the mass <b>in kilograms</b>: ${fmt(m)} g = ${fmt(m / 1000)} kg. Then export the CSV again.</div>`);
+  if (k === 'cone' && isFinite(m) && m > 30) notes.push('<div class="note warn">That is heavy for a paper cone. Is the mass in grams?</div>');
+  el.innerHTML = notes.join('');
+}
+
+// ── Tracking data: a Video Tracker CSV with time, y, K and U ──
+function parseTrack(text) {
+  const lines = String(text).split(/\r?\n/).map(l => l.trim());
+  const end = lines.findIndex((l, i) => i > 0 && (!l || /^notes$/i.test(l)));
+  const body = (end > 0 ? lines.slice(0, end) : lines).filter(Boolean);
+  if (body.length < 2) return { error: 'The file has no data rows.' };
+  const split = l => l.split(l.includes('\t') ? '\t' : l.includes(';') ? ';' : ',').map(c => c.trim().replace(/^"|"$/g, ''));
+  const head = split(body[0]).map(h => h.toLowerCase());
+  if (head.includes('object')) return { error: 'This file has several objects. In the export window, choose only the object you tracked (not "All objects").' };
+  const ti = head.indexOf('time_s'), yi = head.findIndex(h => /^y_(cm|m)$/.test(h));
+  const ki = head.indexOf('k_j'), ui = head.indexOf('u_j');
+  if (ti < 0 || yi < 0) return { error: 'This file has no <b>Time</b> and <b>y position</b> columns. Export the CSV from the Video Tracker with Time and y position checked.' };
+  if (ki < 0 || ui < 0) return { error: 'This file has no energies. In the export window, check <b>K kinetic energy</b> and <b>U and E = K + U</b>. They need the mass: type it in kilograms in the <b>m=</b> box first.' };
+  const unit = head[yi].slice(2), k = unit === 'm' ? 100 : 1;
+  const cell = (c, i) => { const v = num(c[i]); return isFinite(v) ? v : null; };
+  const pts = body.slice(1).map(split).map(c => {
+    const t = cell(c, ti), y = cell(c, yi), K = cell(c, ki), U = cell(c, ui);
+    return { t, y: y == null ? null : +(y * k).toFixed(3), K: K == null ? null : +(K * 1000).toFixed(4), U: U == null ? null : +(U * 1000).toFixed(4) };
+  }).filter(p => p.t != null && p.y != null);
+  if (pts.length < 2) return { error: 'Found fewer than 2 data rows.' };
+  if (!pts.some(p => p.K != null && p.U != null)) return { error: 'The K and U columns are empty: the Video Tracker had no mass for this object. Type it in kilograms in the <b>m=</b> box and export again.' };
+  return { pts, unit };
+}
+document.querySelectorAll('[data-csv]').forEach(inp => inp.addEventListener('change', async e => {
+  const k = inp.dataset.csv, f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const r = parseTrack(await f.text()), msg = document.getElementById(k + '-msg');
+  if (r.error) { msg.innerHTML = `<div class="note warn">${r.error}</div>`; return; }
+  S[k].rows = r.pts.map(p => ({ t: +p.t.toFixed(4), y: p.y, K: p.K, U: p.U }));
+  S[k].source = 'csv'; S[k].originalUnit = r.unit;
+  S[k].dK = ['', '']; S[k].dU = ['', ''];
+  document.querySelectorAll(`[data-half^="${k}."]`).forEach(i => { i.value = ''; });
+  msg.innerHTML = `<div class="note good">✓ Imported ${r.pts.length} points${r.unit === 'm' ? ' (y converted from m to cm)' : ''}. Energies are shown in mJ.</div>`;
+  save(); refresh();
+}));
+
+function refreshTrack(k) {
+  const r = rowsOf(k), er = eRows(k);
+  document.getElementById(k + '-view').hidden = !r.length;
+  if (!r.length) return;
+  const d = decimals(er.length ? er : [{ K: 1, U: 1 }]);
+  const cell = v => v == null || !isFinite(v) ? '—' : v.toFixed(d);
+  document.getElementById(k + '-table').innerHTML = '<thead><tr><th>#</th><th>t (s)</th><th>y (cm)</th><th>K (mJ)</th><th>U<sub>g</sub> (mJ)</th></tr></thead><tbody>' +
+    r.map((p, i) => `<tr><td>${i + 1}</td><td>${p.t.toFixed(4)}</td><td>${p.y.toFixed(2)}</td><td>${cell(p.K)}</td><td>${cell(p.U)}</td></tr>`).join('') + '</tbody>';
+  const msg = document.getElementById(k + '-msg'), warn = [];
+  if (er.length < MIN_POINTS) warn.push(`Only ${er.length} points have energies. Track at least ${MIN_POINTS}, ideally one per frame from the release to the bottom.`);
+  if (er.length && er.filter(p => p.y < -1).length > er.length / 2) warn.push('Most of your y values are negative: the origin is not at the bottom. In the Video Tracker, drag the origin to the bottom mark (the floor) and export again.');
+  const extra = document.getElementById(k + '-msg-extra') || Object.assign(document.createElement('div'), { id: k + '-msg-extra' });
+  msg.after(extra);
+  extra.innerHTML = warn.map(t => `<div class="note warn" style="margin-top:8px">${t}</div>`).join('');
+}
+
+// ── Screenshots (reduced to max 1200 px wide, JPEG) ──
+let pasteTarget = null;
+function setScreenshot(k, file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    let w = Math.min(1200, img.width), h = Math.round(img.height * w / img.width), q = 0.8, data;
+    const canvas = document.createElement('canvas');
+    do {
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      data = canvas.toDataURL('image/jpeg', q);
+      if (q > 0.5) q -= 0.1; else { w = Math.round(w * 0.8); h = Math.round(h * 0.8); }
+    } while (data.length > 250000 && w > 400);
+    URL.revokeObjectURL(url);
+    S[k].screenshot = data; save(); refresh();
+  };
+  img.src = url;
+}
+document.querySelectorAll('[data-drop]').forEach(drop => {
+  const k = drop.dataset.drop;
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); setScreenshot(k, e.dataTransfer.files[0]); });
+  drop.addEventListener('click', () => { pasteTarget = k; markTarget(); });
+  drop.addEventListener('focus', () => { pasteTarget = k; markTarget(); });
+});
+function markTarget() { document.querySelectorAll('[data-drop]').forEach(d => d.classList.toggle('target', d.dataset.drop === pasteTarget)); }
+document.querySelectorAll('[data-shot-file]').forEach(inp => inp.addEventListener('change', e => { setScreenshot(inp.dataset.shotFile, e.target.files[0]); e.target.value = ''; }));
+document.querySelectorAll('[data-shot-remove]').forEach(b => b.addEventListener('click', () => {
+  if (!confirm('Remove the screenshot?')) return;
+  S[b.dataset.shotRemove].screenshot = ''; save(); refresh();
+}));
+document.addEventListener('paste', e => {
+  if (S.unlocked < 3) return;
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (!item) return;
+  e.preventDefault();
+  // the box last clicked; otherwise the free fall once its step is open and the cone already has one
+  const k = pasteTarget || (S.unlocked >= 6 && S.cone.screenshot ? 'ball' : 'cone');
+  setScreenshot(k, item.getAsFile());
+});
+function refreshShot(k) {
+  const img = document.getElementById(k + '-shot-img'), has = !!S[k].screenshot;
+  img.hidden = !has;
+  if (has && img.src !== S[k].screenshot) img.src = S[k].screenshot;
+  document.getElementById(k + '-shot-empty').hidden = has;
+  document.querySelector(`[data-shot-remove="${k}"]`).hidden = !has;
+}
+
+// ── Graphs ──────────────────────────────────────────────────
+function niceStep(range, n) {
+  const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+// Scatter plot joined by a thin line; pts: [{x, y}]
+function plot(svg, pts, { W = 440, H = 300, xLabel, yLabel, color } = {}) {
+  const M = { l: 58, r: 16, t: 16, b: 46 };
+  if (!pts.length) { svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Import your data first</text>`; return; }
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y).concat([0]);
+  const xa = Math.min(...xs), xb = Math.max(...xs), ya = Math.min(...ys), yb = Math.max(...ys);
+  const xStep = niceStep((xb - xa) || 1, 5), yStep = niceStep((yb - ya) || Math.abs(yb) || 1, 5);
+  const x0 = Math.floor(xa / xStep) * xStep, x1 = Math.ceil(xb / xStep) * xStep || xStep;
+  const y0 = Math.floor(ya / yStep) * yStep, y1 = Math.ceil(yb / yStep) * yStep || yStep;
+  const X = v => M.l + (v - x0) / ((x1 - x0) || 1) * (W - M.l - M.r);
+  const Y = v => H - M.b - (v - y0) / ((y1 - y0) || 1) * (H - M.t - M.b);
+  let s = '';
+  for (let v = x0; v <= x1 + 1e-9; v += xStep) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${M.t}" y2="${H - M.b}"/><text x="${X(v)}" y="${H - M.b + 17}" text-anchor="middle">${fmt(v)}</text>`;
+  for (let v = y0; v <= y1 + 1e-9; v += yStep) s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${M.l - 7}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  s += `<line class="axis" x1="${M.l}" x2="${M.l}" y1="${M.t}" y2="${H - M.b}"/><line class="axis" x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  s += `<text class="lbl" x="${(M.l + W - M.r) / 2}" y="${H - 8}" text-anchor="middle">${xLabel}</text>`;
+  s += `<text class="lbl" transform="translate(15 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">${yLabel}</text>`;
+  s += `<polyline points="${pts.map(p => `${X(p.x)},${Y(p.y)}`).join(' ')}" fill="none" stroke="${color}" stroke-width="1.3" stroke-opacity=".5"/>`;
+  pts.forEach(p => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.6" fill="${color}" stroke="var(--bg)" stroke-width="1"/>`; });
+  svg.innerHTML = s;
+}
+function refreshGraphs(k) {
+  const r = eRows(k);
+  plot(document.getElementById(k + '-K-plot'), r.map(p => ({ x: p.t, y: p.K })), { xLabel: 't (s)', yLabel: 'K (mJ)', color: 'var(--k)' });
+  plot(document.getElementById(k + '-U-plot'), r.map(p => ({ x: p.t, y: p.U })), { xLabel: 't (s)', yLabel: 'Ug (mJ)', color: 'var(--u)' });
+}
+
+// ── The two halves: ΔK and ΔUg, calculated by the students ──
+const halfSig = {};
+function renderHalves(k, h) {
+  const t = document.getElementById(k + '-halves');
+  if (!h) { t.innerHTML = '<tbody><tr><td class="caption">Import your tracking data first.</td></tr></tbody>'; return; }
+  const v = x => x.toFixed(h.d);
+  t.innerHTML = `<thead><tr><th>Half</th><th>Start: t (s) · K · U<sub>g</sub> (mJ)</th><th>End: t (s) · K · U<sub>g</sub> (mJ)</th><th>Your ΔK (mJ)</th><th></th><th>Your ΔU<sub>g</sub> (mJ)</th><th></th></tr></thead><tbody>` +
+    h.parts.map((p, i) => `<tr><td>${i ? 'Second' : 'First'}</td>
+      <td>${p.A.t.toFixed(3)} · ${v(p.A.K)} · ${v(p.A.U)}</td><td>${p.B.t.toFixed(3)} · ${v(p.B.K)} · ${v(p.B.U)}</td>
+      <td><input type="text" inputmode="decimal" data-half="${k}.dK.${i}" value="${esc(S[k].dK[i] ?? '')}"></td><td data-check="${k}.dK.${i}"></td>
+      <td><input type="text" inputmode="decimal" data-half="${k}.dU.${i}" value="${esc(S[k].dU[i] ?? '')}"></td><td data-check="${k}.dU.${i}"></td></tr>`).join('') + '</tbody>';
+}
+document.addEventListener('input', e => {
+  const p = e.target.dataset?.half;
+  if (!p) return;
+  const [k, q, i] = p.split('.');
+  S[k][q][+i] = e.target.value; save(); refresh();
+});
+function refreshHalves(k) {
+  const h = halves(k);
+  const sig = JSON.stringify(h ? h.P : null);
+  if (sig !== halfSig[k]) { halfSig[k] = sig; renderHalves(k, h); }
+  if (!h) return;
+  h.parts.forEach((p, i) => ['dK', 'dU'].forEach(q => {
+    const cell = document.querySelector(`[data-check="${k}.${q}.${i}"]`);
+    const c = deltaCheck(num(S[k][q][i]), p[q], h.d);
+    cell.textContent = { ok: '✓', sign: '⚠ sign?', bad: '⚠ check', '': '' }[c];
+    cell.className = c === 'ok' ? 'ok' : c ? 'bad' : '';
+  }));
+}
+
+// ── Step 9: both falls side by side ─────────────────────────
+function refreshCompare() {
+  const line = k => {
+    const h = halves(k);
+    if (!h) return `<b>${OBJ[k].short}:</b> no data yet`;
+    const P = h.P, dK = P[2].K - P[0].K, dU = P[2].U - P[0].U;
+    return `<b>${OBJ[k].short}</b> (whole fall, from ${P[0].t.toFixed(3)} s to ${P[2].t.toFixed(3)} s): ΔK = <b>${fmt(dK)} mJ</b> · ΔU<sub>g</sub> = <b>${fmt(dU)} mJ</b>`;
+  };
+  document.getElementById('compare').innerHTML = line('cone') + '<br>' + line('ball');
+  document.getElementById('q-pred-cone').textContent = PRED_K[S.prediction.coneK] || '…';
+  document.getElementById('q-pred-ball').textContent = PRED_K[S.prediction.ballK] || '…';
+}
+
+// ── Step 11: submit ─────────────────────────────────────────
+function payload() {
+  const { unlocked, sent, guideSeen, ...data } = S;
+  return labHistory.seal({ ...data, submittedAt: new Date().toISOString(), client: 'falling_energy_lab/1' });
+}
+function refreshSummary() {
+  const names = ['Team', 'Prediction', 'Cone: data and screenshot', 'Cone: K and Ug', 'Cone: transformations and transfers',
+    'Free fall: data and screenshot', 'Free fall: K and Ug', 'Free fall: transformations and transfers', 'Comparison', 'Conclusion'];
+  const warn = ['cone', 'ball'].filter(k => halves(k) && deltasFilled(k) && !deltasOk(k)).map(k => OBJ[k].short);
+  document.getElementById('summary').innerHTML = names.map((n, i) => `<div class="${DONE[i + 1]() ? 'ok' : ''}">${n}</div>`).join('') +
+    (warn.length ? `<div class="note warn" style="margin-top:6px">Some ΔK or ΔU<sub>g</sub> values are marked ⚠ (${warn.join(', ')}). You can still send, but check them first.</div>` : '');
+  document.getElementById('send').disabled = !API;
+  const st = document.getElementById('send-status');
+  if (!API && !st.dataset.msg) st.innerHTML = '<div class="note warn">This link has no connection to your teacher. Use <b>Download backup file</b> and hand the file in, or ask your teacher for the class link.</div>';
+  else if (S.sent && !st.dataset.msg) st.innerHTML = `<div class="note good">Sent at ${new Date(S.sent).toLocaleTimeString()}. You can still edit and send again: your teacher sees the latest version.</div>`;
+}
+function setStatus(html) { const st = document.getElementById('send-status'); st.dataset.msg = '1'; st.innerHTML = html; }
+
+document.getElementById('send').addEventListener('click', async () => {
+  const missing = Array.from({ length: NSTEPS - 1 }, (_, i) => i + 1).filter(i => !DONE[i]());
+  if (missing.length && !confirm('Steps ' + missing.join(', ') + ' are not complete. Send anyway?')) return;
+  const btn = document.getElementById('send');
+  btn.disabled = true; setStatus('<div class="note">Sending…</div>');
+  const body = JSON.stringify(payload());
+  let ok = false, unconfirmed = false, error = '', closed = null;
+  for (let attempt = 0; attempt < 3 && !ok && !error; attempt++) {
+    try {
+      const r = await fetch(API, { method: 'POST', body });
+      const j = await r.json();
+      if (j.closed) closed = j;
+      if (j.busy) { await new Promise(res => setTimeout(res, 3000 + Math.random() * 4000)); continue; }
+      if (!j.ok) { error = j.error || 'server error'; break; }
+      ok = true;
+    } catch (e) {
+      try { await fetch(API, { method: 'POST', mode: 'no-cors', body }); ok = true; unconfirmed = true; } catch (e2) {}
+      break;
+    }
+  }
+  btn.disabled = false;
+  if (ok) {
+    S.sent = new Date().toISOString(); save();
+    setStatus(`<div class="note good">✓ Sent${unconfirmed ? ' (the server did not confirm, so also download a backup to be safe)' : ''} at ${new Date().toLocaleTimeString()}. You can still edit and send again: your teacher sees the latest version.</div>`);
+  } else if (closed) {
+    setStatus(labClosing.refused(closed));
+  } else if (error) {
+    setStatus(`<div class="note warn">Your teacher's sheet could not save this report (${esc(error)}). Use <b>Download backup file</b> and give the file to your teacher.</div>`);
+  } else {
+    setStatus('<div class="note warn">Could not send: check the internet connection and try again. If it keeps failing, use <b>Download backup file</b> and give the file to your teacher.</div>');
+  }
+  refresh();
+});
+
+document.getElementById('download').addEventListener('click', () => downloadReport(S));
+
+// ── Theme (shared with the tools index) ─────────────────────
+function applyTheme(light) {
+  document.body.classList.toggle('light', light);
+  document.getElementById('theme-toggle').textContent = light ? '☽ Dark' : '☀ Light';
+  try { localStorage.setItem('et_theme', light ? 'light' : 'dark'); } catch (e) {}
+}
+let savedTheme = null; try { savedTheme = localStorage.getItem('et_theme'); } catch (e) {}
+applyTheme(savedTheme === 'light');
+document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(!document.body.classList.contains('light')));
+
+// ── Lab guide: opens by itself the first time, and from the header anytime ──
+const guide = document.getElementById('guide');
+function openGuide() { if (!guide.open) guide.showModal(); }
+document.querySelectorAll('[data-guide]').forEach(b => b.addEventListener('click', openGuide));
+document.querySelectorAll('[data-guide-close]').forEach(b => b.addEventListener('click', () => guide.close()));
+guide.addEventListener('click', e => { if (e.target === guide) guide.close(); });
+guide.addEventListener('close', () => { if (!S.guideSeen) { S.guideSeen = true; save(); } });
+if (!S.guideSeen) openGuide();
+
+// ── Several groups on one computer: a report already here is kept, never overwritten ──
+const ARCHIVE = STORE + '_archive', ACK = 'ack_' + STORE;
+function readArchive() { try { return JSON.parse(localStorage.getItem(ARCHIVE) || '[]'); } catch (e) { return []; } }
+const hasWork = r => !!(String(r.group || '').trim() || String((r.students || [])[0] || '').trim());
+const reportWho = r => ['Group ' + (String(r.group || '').trim() || '?'),
+  (r.mode === 'individual' ? [(r.students || [])[0]] : r.students || []).filter(s => s && s.trim()).join(' & ')].filter(Boolean).join(' · ');
+const reportWhen = r => (r.savedAt ? 'last saved ' + new Date(r.savedAt).toLocaleString() : '');
+function ack() { try { sessionStorage.setItem(ACK, S.id); } catch (e) {} }
+function downloadReport(r) {
+  const keep = S;
+  let body;
+  S = merge(r);
+  try { body = JSON.stringify(payload(), null, 2); } finally { S = keep; }
+  const tag = [r.session, 'group' + (r.group || 'X'), r.mode === 'individual' ? (r.students || [])[0] : ''].filter(Boolean).join('_').replace(/[^\w-]+/g, '-');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  a.download = `${LAB_ID}_${tag}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function newReport() {
+  let wait = 0;
+  if (hasWork(S)) {
+    const list = readArchive();
+    list.unshift({ ...S, archivedAt: new Date().toISOString() });
+    // Screenshots take most of the room: keep fewer archived reports than the other labs
+    let kept = false;
+    for (let n = 8; n >= 1 && !kept; n = Math.floor(n / 2)) {
+      try { localStorage.setItem(ARCHIVE, JSON.stringify(list.slice(0, n))); kept = true; } catch (e) {}
+    }
+    if (!kept) {
+      alert('This computer has no room to keep a copy, so the report will be downloaded as a file. Give that file to your teacher.');
+      downloadReport(S); wait = 1500;
+    }
+  }
+  try { localStorage.removeItem(STORE); sessionStorage.removeItem(ACK); } catch (e) {}
+  setTimeout(() => location.reload(), wait);
+}
+function confirmNew() {
+  if (hasWork(S) && !S.sent && !confirm('This report was not sent yet. It will be kept on this computer, so it is not lost. Start a new report?')) return;
+  newReport();
+}
+
+const whoDlg = document.getElementById('who-dlg');
+whoDlg.addEventListener('cancel', e => e.preventDefault());
+document.getElementById('who-continue').addEventListener('click', () => { ack(); whoDlg.close(); });
+document.getElementById('who-new').addEventListener('click', confirmNew);
+document.getElementById('next-group').addEventListener('click', confirmNew);
+document.getElementById('reset').addEventListener('click', confirmNew);
+let acked = null; try { acked = sessionStorage.getItem(ACK); } catch (e) {}
+if (hasWork(S) && acked !== S.id) {
+  document.getElementById('who-cur').innerHTML = `<b>${esc(reportWho(S))}</b>` +
+    (reportWhen(S) ? ' · ' + reportWhen(S) : '') + (S.sent ? ' · sent to the teacher ✓' : ' · <b>not sent yet</b>');
+  if (guide.open) guide.close();
+  whoDlg.showModal();
+} else ack();
+
+const archDlg = document.getElementById('arch-dlg');
+function renderArchive() {
+  const list = readArchive();
+  document.getElementById('arch-open').hidden = !list.length;
+  document.getElementById('arch-open').textContent = `Earlier reports on this computer (${list.length})`;
+  document.getElementById('arch-list').innerHTML = list.map((r, i) => `
+    <div class="note${r.sent ? ' good' : ' warn'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1;min-width:200px"><b>${esc(reportWho(r))}</b>${r.session ? ' · session ' + esc(r.session) : ''}<br>
+      <span style="font-size:.8rem">${esc(reportWhen(r))}${r.sent ? ' · sent ✓' : ' · not sent'}</span></span>
+      <button class="btn" data-arch="${i}">⬇ Download</button>
+    </div>`).join('');
+}
+document.getElementById('arch-open').addEventListener('click', () => { renderArchive(); archDlg.showModal(); });
+document.getElementById('arch-close').addEventListener('click', () => archDlg.close());
+document.getElementById('arch-list').addEventListener('click', e => {
+  const i = e.target.dataset.arch;
+  if (i != null) downloadReport(readArchive()[+i]);
+});
+renderArchive();
+
+refresh();
+labHistory.init({ state: () => S, save });
+labPrivacy.init({ api: API, live: false });
+labClosing.watch(API, LAB_ID, S.session);
+</script>
+</body>
+</html>

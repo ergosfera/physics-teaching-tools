@@ -33,6 +33,12 @@ const LAB_TOPICS = [
         teacher: 'mechanics/falling_cone_teacher.html',
       },
       {
+        id: 'falling-energy', icon: '🪂', title: 'Energy in a Fall',
+        desc: 'Film a paper cone falling in a tube and a ball in free fall, and get their K vs t and Ug vs t graphs with the Video Tracker. Decide what happens with K when the system is the falling object, and with Ug when the system includes the Earth: are there transformations? transfers?',
+        student: 'mechanics/falling_energy_lab.html',
+        teacher: 'mechanics/falling_energy_teacher.html',
+      },
+      {
         id: 'net-force-rest', icon: '⚖️', title: 'Net Force at Rest',
         desc: 'Hold a ring at rest with two spring scales and a hanging mass. Measure the forces and their angles in a photo, decompose each force, and find the net force on the ring.',
         student: 'mechanics/net_force_rest_lab.html',

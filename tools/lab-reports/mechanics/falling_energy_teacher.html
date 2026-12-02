@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Energy in a Fall Teacher</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+<link rel="stylesheet" href="../lab-teacher.css">
+<style>
+  .quad { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 980px) { .quad { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script src="../lab-teacher.js"></script>
+<script>
+// Energy in a Fall: the parts specific to this lab. Everything else comes from ../lab-teacher.js.
+// Energies in the reports are in mJ and y in cm (the student page converts the Video Tracker's J and m).
+const G_ACC = 9.8;
+const OBJS = ['cone', 'ball'];
+const OBJ_NAME = { cone: 'Cone', ball: 'Free fall' };
+const K_TEXT = { increase: 'Keeps increasing', 'then-constant': 'Increases, then constant', constant: 'Constant from the start', decrease: 'Decreases' };
+const U_TEXT = { steady: 'Decreases at a steady rate', faster: 'Decreases faster and faster', constant: 'Stays the same', increase: 'Increases' };
+const TRANSFER_TEXT = { in: 'Transfer in', out: 'Transfer out', both: 'Transfer in and out', none: 'No transfer' };
+const TRANSFORM_TEXT = { yes: 'Transformation', no: 'No transformation' };
+const SYS_NAME = { cone: 'the cone', coneEarth: 'the cone + the Earth', ball: 'the object', ballEarth: 'the object + the Earth' };
+const relDiff = (a, b) => Math.abs(Math.abs(a) - Math.abs(b)) / Math.abs(b);
+const predSummary = s => s.prediction?.coneK || s.prediction?.ballK
+  ? `Cone K: ${K_TEXT[s.prediction.coneK] || '—'} · Cone Ug: ${U_TEXT[s.prediction.coneU] || '—'} · Ball K: ${K_TEXT[s.prediction.ballK] || '—'}.` : '';
+const sysSummary = (s, k) => { const e = s.energy?.[k] || {}; return e.transfer || e.transform ? `${TRANSFER_TEXT[e.transfer] || '—'} · ${TRANSFORM_TEXT[e.transform] || '—'}.` : ''; };
+
+// ── Per object: the same numbers the student page shows ─────
+function decimals(rs) {
+  const top = Math.max(1e-9, ...rs.map(p => Math.abs(p.U)), ...rs.map(p => Math.abs(p.K)));
+  return top >= 100 ? 1 : top >= 10 ? 2 : 3;
+}
+function halvesOf(rows) {
+  const n = rows.length;
+  if (n < 3) return null;
+  const d = decimals(rows), r = (v) => +v.toFixed(d);
+  const P = [rows[0], rows[Math.round((n - 1) / 2)], rows[n - 1]].map(p => ({ t: p.t, K: r(p.K), U: r(p.U) }));
+  return { d, P, parts: [0, 1].map(i => ({ dK: r(P[i + 1].K - P[i].K), dU: r(P[i + 1].U - P[i].U) })) };
+}
+function deltaCheck(v, exp, d) {
+  if (!isFinite(v)) return '';
+  const tol = 0.05 * Math.abs(exp) + 1.5 * Math.pow(10, -d);
+  if (Math.abs(v - exp) <= tol) return 'ok';
+  if (Math.abs(exp) > tol && Math.abs(-v - exp) <= tol) return 'sign';
+  return 'bad';
+}
+// y = a·t² + b·t + c by least squares; returns a (cm/s²) or NaN
+function quadA(rows) {
+  const n = rows.length;
+  if (n < 4) return NaN;
+  const t0 = rows[0].t;
+  let S = [0, 0, 0, 0, 0], T = [0, 0, 0];
+  rows.forEach(p => { const t = p.t - t0; for (let i = 0; i < 5; i++) S[i] += t ** i; for (let i = 0; i < 3; i++) T[i] += p.y * t ** i; });
+  const A = [[S[4], S[3], S[2], T[2]], [S[3], S[2], S[1], T[1]], [S[2], S[1], S[0], T[0]]];
+  for (let i = 0; i < 3; i++) {
+    const m = A[i][i]; if (!m) return NaN;
+    for (let j = i; j < 4; j++) A[i][j] /= m;
+    for (let r = 0; r < 3; r++) if (r !== i) { const f = A[r][i]; for (let j = i; j < 4; j++) A[r][j] -= f * A[i][j]; }
+  }
+  return A[0][3];
+}
+function analyzeObj(o) {
+  o = o || {};
+  const all = (o.rows || []).map(p => ({ t: num(p.t), y: num(p.y), K: p.K == null ? NaN : num(p.K), U: p.U == null ? NaN : num(p.U) }))
+    .filter(p => isFinite(p.t) && isFinite(p.y)).sort((a, b) => a.t - b.t);
+  const rows = all.filter(p => isFinite(p.K) && isFinite(p.U));
+  const h = halvesOf(rows);
+  const ms = rows.filter(p => Math.abs(p.y) > 3).map(p => p.U * 100 / (G_ACC * p.y));
+  const second = rows.slice(Math.round((rows.length - 1) / 2));
+  const fit2 = linfit(second.map(p => ({ x: p.t, y: p.y })));
+  const dK = h ? h.P[2].K - h.P[0].K : NaN, dU = h ? h.P[2].U - h.P[0].U : NaN;
+  return {
+    rows, h, mass: num(o.mass), massTracker: ms.length ? median(ms) : NaN,
+    dK, dU, ratio: isFinite(dK) && dU < 0 ? dK / -dU : NaN,
+    vEnd: fit2 ? Math.abs(fit2.k) : NaN,
+    g: -2 * quadA(rows) / 100,
+    checks: h ? [0, 1].flatMap(i => [['ΔK', deltaCheck(num(o.dK?.[i]), h.parts[i].dK, h.d), i], ['ΔUg', deltaCheck(num(o.dU?.[i]), h.parts[i].dU, h.d), i]]) : [],
+  };
+}
+
+// ── Plots ───────────────────────────────────────────────────
+// One energy for every group, against the time since each group's first point
+function plotAll(svg, groups, key, field, yLabel, W = 560, H = 360) {
+  const M = { l: 62, r: 16, t: 16, b: 48 };
+  const series = groups.map(G => ({ G, pts: G[key].rows.map(p => ({ x: p.t - G[key].rows[0].t, y: p[field] })) })).filter(s => s.pts.length);
+  if (!series.length) { svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">No data yet</text>`; return; }
+  const xs = series.flatMap(s => s.pts.map(p => p.x)), ys = series.flatMap(s => s.pts.map(p => p.y)).concat([0]);
+  const xStep = niceStep(Math.max(0.05, ...xs), 6), x1 = Math.ceil(Math.max(0.05, ...xs) / xStep) * xStep;
+  const yStep = niceStep((Math.max(...ys) - Math.min(...ys)) || 1, 6);
+  const y0 = Math.floor(Math.min(...ys) / yStep) * yStep, y1 = Math.ceil(Math.max(...ys) / yStep) * yStep || yStep;
+  const X = v => M.l + v / x1 * (W - M.l - M.r);
+  const Y = v => H - M.b - (v - y0) / ((y1 - y0) || 1) * (H - M.t - M.b);
+  let s = '';
+  for (let v = 0; v <= x1 + 1e-9; v += xStep) s += `<line class="grid" x1="${X(v)}" x2="${X(v)}" y1="${M.t}" y2="${H - M.b}"/><text x="${X(v)}" y="${H - M.b + 18}" text-anchor="middle">${fmt(v)}</text>`;
+  for (let v = y0; v <= y1 + 1e-9; v += yStep) s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+  s += `<line class="axis" x1="${M.l}" x2="${M.l}" y1="${M.t}" y2="${H - M.b}"/><line class="axis" x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  s += `<text class="lbl" x="${(M.l + W - M.r) / 2}" y="${H - 8}" text-anchor="middle">Time since the first tracked point (s)</text>`;
+  s += `<text class="lbl" transform="translate(16 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">${yLabel}</text>`;
+  series.forEach(({ G, pts }) => {
+    s += `<polyline points="${pts.map(p => `${X(p.x)},${Y(p.y)}`).join(' ')}" fill="none" stroke="${G.color}" stroke-width="1.5" stroke-opacity=".6"/>`;
+    pts.forEach(p => { s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="${G.color}"><title>${esc(label(G))}: t = ${fmt(p.x)} s, ${fmt(p.y)} mJ</title></circle>`; });
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+const quadPlots = (prefix) => `
+  <div class="quad">
+    <div class="card"><h3>🔻 Cone · K vs t (system: the cone)</h3><svg class="plot" id="${prefix}-cone-K"></svg></div>
+    <div class="card"><h3>🔻 Cone · Ug vs t (system: cone + Earth)</h3><svg class="plot" id="${prefix}-cone-U"></svg></div>
+    <div class="card"><h3>⚾ Free fall · K vs t (system: the object)</h3><svg class="plot" id="${prefix}-ball-K"></svg></div>
+    <div class="card"><h3>⚾ Free fall · Ug vs t (system: object + Earth)</h3><svg class="plot" id="${prefix}-ball-U"></svg></div>
+  </div>`;
+function drawQuad(prefix, groups) {
+  OBJS.forEach(k => {
+    plotAll(document.getElementById(`${prefix}-${k}-K`), groups, k, 'K', 'K (mJ)');
+    plotAll(document.getElementById(`${prefix}-${k}-U`), groups, k, 'U', 'Ug (mJ)');
+  });
+}
+
+const shotCard = k => (G, i) => `<div class="shot"><div class="who" data-i="${i}" style="cursor:pointer" title="Open full report"><span class="dot" style="background:${G.color}"></span>${esc(label(G))}${CFG.names ? ' · ' + esc(who(G)) : ''}</div>
+  ${G.s[k]?.screenshot ? `<img class="zoomable" src="${G.s[k].screenshot}" alt="${esc(label(G))}: ${OBJ_NAME[k]} screenshot">` : '<div class="empty">No screenshot</div>'}</div>`;
+
+function energyTiles() {
+  const c = GROUPS.map(G => G.cone).filter(o => o.h);
+  const b = GROUPS.map(G => G.ball).filter(o => o.h);
+  // the cone's K in the second half barely changes, compared with its Ug
+  const flat = c.filter(o => Math.abs(o.h.parts[1].dK) < 0.15 * Math.abs(o.h.parts[1].dU));
+  const gs = b.map(o => o.g).filter(v => isFinite(v) && v > 0);
+  const rc = c.map(o => o.ratio).filter(isFinite), rb = b.map(o => o.ratio).filter(isFinite);
+  return `
+    <div class="tile"><div class="k">Cone: K flat in 2nd half</div><div class="v">${flat.length}<small>/${c.length}</small></div><div class="s">|ΔK| &lt; 15% of |ΔUg| in the second half</div></div>
+    <div class="tile"><div class="k">ΔK / |ΔUg|, whole fall</div><div class="v" style="font-size:1.3rem">${rc.length ? fmt(median(rc), 2) : '—'} <small>cone</small> · ${rb.length ? fmt(median(rb), 2) : '—'} <small>free fall</small></div><div class="s">medians · for your eyes: students only compare sizes</div></div>
+    <div class="tile"><div class="k">Free fall: g from y(t)</div><div class="v">${gs.length ? fmt(median(gs)) : '—'} <small>m/s²</small></div><div class="s">${gs.length ? `quadratic fit · range ${fmt(Math.min(...gs))}–${fmt(Math.max(...gs))}` : ''}</div></div>`;
+}
+
+const deltaCell = (o, q, i) => {
+  const c = o.checks.find(x => x[0] === q && x[2] === i)?.[1];
+  return c === 'ok' ? '✓' : c === 'sign' ? '⚠ sign' : c === 'bad' ? '⚠' : '';
+};
+function halvesTable(G, k) {
+  const o = G[k], s = G.s[k] || {};
+  if (!o.h) return '<div class="empty">No energy data</div>';
+  const v = x => x.toFixed(o.h.d);
+  return `<div class="table-wrap"><table class="t"><thead><tr><th>Half</th><th>Start t · K · Ug</th><th>End t · K · Ug</th><th>ΔK</th><th>They wrote</th><th>ΔUg</th><th>They wrote</th></tr></thead><tbody>
+    ${[0, 1].map(i => `<tr><td>${i ? 'Second' : 'First'}</td>
+      <td>${o.h.P[i].t.toFixed(3)} · ${v(o.h.P[i].K)} · ${v(o.h.P[i].U)}</td><td>${o.h.P[i + 1].t.toFixed(3)} · ${v(o.h.P[i + 1].K)} · ${v(o.h.P[i + 1].U)}</td>
+      <td>${v(o.h.parts[i].dK)}</td><td>${esc(s.dK?.[i] || '—')} ${deltaCell(o, 'ΔK', i)}</td>
+      <td>${v(o.h.parts[i].dU)}</td><td>${esc(s.dU?.[i] || '—')} ${deltaCell(o, 'ΔUg', i)}</td></tr>`).join('')}
+  </tbody></table></div><p class="muted" style="font-size:.78rem;margin-top:6px">Energies in mJ.</p>`;
+}
+
+LabTeacher({
+  id: 'falling-energy',
+  title: 'Energy in a Fall',
+  icon: '🪂',
+  studentPage: 'falling_energy_lab.html',
+  tagline: 'K vs t and Ug vs t from video · a paper cone and a free fall · systems, transformations and transfers',
+  backendVersion: 2,
+
+  errors: {
+    clicking: 'Clicking on different points of the object', blur: 'Blurry object in some frames', mass: 'Mass not precise (light cone)',
+    calibration: 'Calibration not precise', plane: 'Object not in the plane of the ruler', fps: 'Wrong or low frame rate',
+    walls: 'Cone touching the walls', trim: 'Trim not at release / before landing',
+  },
+  questions: [
+    { id: 'prediction', title: 'Prediction: how will K and Ug change? Why?', get: s => s.prediction?.why, chart: 'pred' },
+    { id: 'coneK', title: 'Cone, system = the cone: what happens with K?', get: s => s.answers?.coneK },
+    { id: 'coneU', title: 'Cone, system = cone + Earth: what happens with Ug?', get: s => s.answers?.coneU },
+    { id: 'sys-cone', title: 'Cone, system = the cone: transfers? transformations?', get: s => s.energy?.cone?.why, chart: 'cone' },
+    { id: 'sys-coneEarth', title: 'Cone, system = cone + Earth: transfers? transformations?', get: s => s.energy?.coneEarth?.why, chart: 'coneEarth' },
+    { id: 'coneAir', title: 'Ug keeps decreasing but K hardly changes: what is different? What interacts with the cone?', get: s => s.answers?.coneAir },
+    { id: 'ballK', title: 'Free fall, system = the object: what happens with K?', get: s => s.answers?.ballK },
+    { id: 'ballU', title: 'Free fall, system = object + Earth: what happens with Ug?', get: s => s.answers?.ballU },
+    { id: 'sys-ball', title: 'Free fall, system = the object: transfers? transformations?', get: s => s.energy?.ball?.why, chart: 'ball' },
+    { id: 'sys-ballEarth', title: 'Free fall, system = object + Earth: transfers? transformations?', get: s => s.energy?.ballEarth?.why, chart: 'ballEarth' },
+    { id: 'compare', title: 'How are the K-vs-t graphs of the two falls different? Why?', get: s => s.answers?.compare },
+    { id: 'compareD', title: 'In which fall is |ΔK| closest to |ΔUg|? What is different about the other?', get: s => s.answers?.compareD },
+    { id: 'predcheck', title: 'Was your prediction right?', get: s => s.answers?.predcheck },
+    { id: 'errors', title: 'Sources of error', get: s => s.conclusion?.errtext, chart: 'errors' },
+    { id: 'conclusion', title: 'Conclusion', get: s => s.conclusion?.text },
+    { id: 'roles', title: 'How did they share the work?', get: s => s.conclusion?.roles },
+  ],
+  jump: () => [['prediction', 'Prediction'], ['coneK', 'Cone K'], ['sys-cone', 'Cone systems'], ['ballK', 'Free fall K'], ['sys-ball', 'Free fall systems'], ['compare', 'Compare'], ['conclusion', 'Conclusion']],
+  questionChart(q) {
+    const count = (get, texts, title) => {
+      const counts = {}; GROUPS.forEach(G => { const c = get(G.s); if (c) counts[c] = (counts[c] || 0) + 1; });
+      return `<div class="muted" style="font-weight:700;margin:4px 0 8px">${title}</div><div class="bars">${Object.keys(texts).map(c => bar(texts[c], counts[c] || 0)).join('')}</div>`;
+    };
+    const gap = '<div style="height:14px"></div>';
+    if (q.chart === 'pred') return count(s => s.prediction?.coneK, K_TEXT, 'The cone\'s K will…') + gap + count(s => s.prediction?.coneU, U_TEXT, 'The cone\'s Ug will…') + gap + count(s => s.prediction?.ballK, K_TEXT, 'The ball\'s K will…');
+    const k = q.chart;
+    return count(s => s.energy?.[k]?.transfer, TRANSFER_TEXT, `System ${SYS_NAME[k]}: transfer?`) + gap + count(s => s.energy?.[k]?.transform, TRANSFORM_TEXT, `System ${SYS_NAME[k]}: transformation?`);
+  },
+  answerPrefix: (q, s) => q.id === 'prediction' ? predSummary(s) : q.id.startsWith('sys-') ? sysSummary(s, q.id.slice(4)) : '',
+
+  analyze(s) {
+    return { cone: analyzeObj(s.cone), ball: analyzeObj(s.ball) };
+  },
+  checks(G) {
+    const out = [], s = G.s;
+    OBJS.forEach(k => {
+      const o = G[k], n = OBJ_NAME[k], so = s[k] || {};
+      if (o.rows.length < 8) out.push([`${n}: ${o.rows.length ? 'only ' + o.rows.length + ' points' : 'no energy data'}`, 'red']);
+      if (!so.screenshot) out.push([`${n}: no screenshot`, 'red']);
+      if (isFinite(o.mass) && isFinite(o.massTracker) && relDiff(o.massTracker, o.mass) > 0.1) out.push([`${n}: tracker mass ${fmt(o.massTracker)} g ≠ ${fmt(o.mass)} g`, 'red']);
+      if (o.rows.length && o.rows.filter(p => p.y < -1).length > o.rows.length / 2) out.push([`${n}: origin not at the bottom`, '']);
+      const sign = o.checks.filter(c => c[1] === 'sign').length, bad = o.checks.filter(c => c[1] === 'bad').length;
+      if (sign) out.push([`${n}: Δ sign?`, '']);
+      if (bad) out.push([`${n}: Δ calculation? (${bad})`, '']);
+    });
+    if (isFinite(G.ball.g) && (G.ball.g < 7 || G.ball.g > 12.5)) out.push([`Free fall: g = ${fmt(G.ball.g)} m/s² (calibration?)`, 'red']);
+    if (isFinite(G.cone.vEnd) && (G.cone.vEnd < 20 || G.cone.vEnd > 400)) out.push(['Cone: unusual speed (calibration?)', 'red']);
+    return out;
+  },
+
+  summaryHtml: `
+    ${quadPlots('sum')}
+    <div class="legend" id="legend"></div>
+    <div class="muted" style="font-size:.78rem;margin-top:6px">Each group's tracked points from the CSV they imported, starting at their first point. Energies in mJ; groups with heavier objects have bigger energies.</div>`,
+  renderSummary(on) {
+    document.getElementById('tiles').innerHTML = `
+      <div class="tile"><div class="k">Reports</div><div class="v">${GROUPS.length}</div><div class="s">${CFG.session ? 'session ' + esc(CFG.session) : 'all sessions'}</div></div>
+      ${energyTiles()}`;
+    drawQuad('sum', on);
+  },
+
+  resultsHead: '<th>Cone m (g)</th><th>Cone pts</th><th>Cone ΔK · ΔUg (mJ)</th><th>Cone v end (cm/s)</th><th>Ball m (g)</th><th>Ball pts</th><th>Ball ΔK · ΔUg (mJ)</th><th>g (m/s²)</th>',
+  resultsRow: G => {
+    const d = (o) => o.h ? `${fmt(o.dK)} · ${fmt(o.dU)}` : '—';
+    return `
+      <td>${fmt(G.cone.mass)}</td><td>${G.cone.rows.length}</td><td>${d(G.cone)}</td><td>${fmt(G.cone.vEnd)}</td>
+      <td>${fmt(G.ball.mass)}</td><td>${G.ball.rows.length}</td><td>${d(G.ball)}</td><td>${isFinite(G.ball.g) ? fmt(G.ball.g) : '—'}</td>`;
+  },
+
+  sections: [{
+    id: 'shots', title: 'Tracking screenshots',
+    render(el) {
+      el.innerHTML = OBJS.map(k => `<h3 style="margin:6px 0 10px">${k === 'cone' ? '🔻' : '⚾'} ${OBJ_NAME[k]}</h3><div class="shots">${GROUPS.map(shotCard(k)).join('')}</div>`).join('<div style="height:16px"></div>') +
+        '<p class="muted" style="font-size:.78rem;margin-top:8px">Click a screenshot to see it full size.</p>';
+    },
+  }],
+
+  slides(on) {
+    const slides = [
+      { html: `<h2>Cone and free fall: K and Ug</h2><div class="tiles">${energyTiles()}</div>${quadPlots('show')}`, draw: () => drawQuad('show', on) },
+    ];
+    OBJS.forEach(k => {
+      const shots = GROUPS.map(shotCard(k)), per = 6, pages = Math.ceil(shots.length / per);
+      for (let p = 0; p < shots.length; p += per)
+        slides.push({ html: `<h2>${OBJ_NAME[k]}: tracking screenshots${pages > 1 ? `<span class="page">${p / per + 1}/${pages}</span>` : ''}</h2><div class="shots">${shots.slice(p, p + per).join('')}</div>` });
+    });
+    return slides;
+  },
+
+  detail(G) {
+    const s = G.s, c = s.conclusion || {}, a = s.answers || {};
+    const objCard = k => {
+      const o = G[k], so = s[k] || {};
+      return `<div class="card"><h3>${k === 'cone' ? '🔻' : '⚾'} ${OBJ_NAME[k]}${k === 'ball' && so.object ? ': ' + esc(so.object) : ''}</h3>
+        <p class="muted" style="font-size:.82rem">Mass ${esc(so.mass || '—')} g (tracker used ${fmt(o.massTracker)} g) · ${esc(so.fps || '—')} fps · calibration ${esc(so.cal || '—')} cm · ${o.rows.length} points
+        ${k === 'cone' ? ` · speed in the 2nd half ${fmt(o.vEnd)} cm/s` : ` · g from y(t) ${fmt(o.g)} m/s²`}</p>
+        ${so.screenshot ? `<img class="zoomable" src="${so.screenshot}" alt="${esc(label(G))}: ${OBJ_NAME[k]} screenshot" style="margin-top:8px">` : '<div class="empty">No screenshot</div>'}
+        <div class="quad" style="margin-top:10px"><svg class="plot" id="det-${k}-K"></svg><svg class="plot" id="det-${k}-U"></svg></div>
+        ${halvesTable(G, k)}</div>`;
+    };
+    return `
+      <div class="tiles">
+        <div class="tile"><div class="k">Cone, whole fall</div><div class="v" style="font-size:1.2rem">ΔK ${fmt(G.cone.dK)} · ΔUg ${fmt(G.cone.dU)} <small>mJ</small></div></div>
+        <div class="tile"><div class="k">Free fall, whole fall</div><div class="v" style="font-size:1.2rem">ΔK ${fmt(G.ball.dK)} · ΔUg ${fmt(G.ball.dU)} <small>mJ</small></div></div>
+        ${sentTile(G)}
+      </div>
+      ${G.checks.length ? `<div>${flagsHtml(G)}</div>` : ''}
+      ${objCard('cone')}
+      ${objCard('ball')}
+      <div class="answers">
+        ${detailAnswer('Prediction: ' + (predSummary(s) || '—'), s.prediction?.why)}
+        ${detailAnswer('Cone, system = the cone: K', a.coneK)}
+        ${detailAnswer('Cone, system = cone + Earth: Ug', a.coneU)}
+        ${detailAnswer('System the cone: ' + (sysSummary(s, 'cone') || '—'), s.energy?.cone?.why)}
+        ${detailAnswer('System cone + Earth: ' + (sysSummary(s, 'coneEarth') || '—'), s.energy?.coneEarth?.why)}
+        ${detailAnswer('Ug decreases, K constant: what interacts?', a.coneAir)}
+        ${detailAnswer('Free fall, system = the object: K', a.ballK)}
+        ${detailAnswer('Free fall, system = object + Earth: Ug', a.ballU)}
+        ${detailAnswer('System the object: ' + (sysSummary(s, 'ball') || '—'), s.energy?.ball?.why)}
+        ${detailAnswer('System object + Earth: ' + (sysSummary(s, 'ballEarth') || '—'), s.energy?.ballEarth?.why)}
+        ${detailAnswer('Comparing the K graphs', a.compare)}
+        ${detailAnswer('|ΔK| vs |ΔUg|', a.compareD)}
+        ${detailAnswer('Was the prediction right?', a.predcheck)}
+        ${detailAnswer(errorsTitle(c), c.errtext)}
+        ${detailAnswer('Conclusion', c.text)}
+        ${detailAnswer('How they shared the work', c.roles)}
+      </div>`;
+  },
+  drawDetail: G => OBJS.forEach(k => {
+    plotAll(document.getElementById(`det-${k}-K`), [G], k, 'K', 'K (mJ)', 440, 300);
+    plotAll(document.getElementById(`det-${k}-U`), [G], k, 'U', 'Ug (mJ)', 440, 300);
+  }),
+
+  computed: G => Object.fromEntries(OBJS.flatMap(k => {
+    const o = G[k];
+    return [[k, {
+      points: o.rows.length, mass_g: o.mass, tracker_mass_g: o.massTracker,
+      dK_whole_mJ: o.dK, dUg_whole_mJ: o.dU, dK_over_minus_dUg: o.ratio,
+      halves_mJ: o.h ? o.h.parts : null, halves_reported: { dK: G.s[k]?.dK || [], dU: G.s[k]?.dU || [] },
+      ...(k === 'cone' ? { v_second_half_cm_s: o.vEnd } : { g_from_quadratic_fit_m_s2: o.g }),
+    }]];
+  })),
+  csv: {
+    head: ['session', 'group', 'students',
+      'cone_mass_g', 'cone_points', 'cone_dK_mJ', 'cone_dUg_mJ', 'cone_dK_half2_mJ', 'cone_v_end_cm_s', 'cone_transfer', 'cone_transform', 'coneEarth_transfer', 'coneEarth_transform',
+      'ball_object', 'ball_mass_g', 'ball_points', 'ball_dK_mJ', 'ball_dUg_mJ', 'ball_g_m_s2', 'ball_transfer', 'ball_transform', 'ballEarth_transfer', 'ballEarth_transform', 'screenshots'],
+    rows: G => {
+      const e = k => [G.s.energy?.[k]?.transfer || '', G.s.energy?.[k]?.transform || ''];
+      return [[G.s.session, G.s.group, who(G),
+        G.cone.mass, G.cone.rows.length, G.cone.dK, G.cone.dU, G.cone.h ? G.cone.h.parts[1].dK : '', G.cone.vEnd, ...e('cone'), ...e('coneEarth'),
+        G.s.ball?.object || '', G.ball.mass, G.ball.rows.length, G.ball.dK, G.ball.dU, G.ball.g, ...e('ball'), ...e('ballEarth'),
+        OBJS.filter(k => G.s[k]?.screenshot).length]];
+    },
+  },
+
+  demo() {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const names = ['Ana Ruiz', 'Juan Pérez', 'Laura Gómez', 'Andrés Díaz', 'Sofía Castro', 'Mateo Rojas', 'Valentina Mora', 'Samuel Ortiz',
+      'Isabella Vargas', 'Tomás Herrera', 'Mariana López', 'Nicolás Silva', 'Camila Torres', 'Daniel Ramírez'];
+    // A fall sampled at fps, from rest at y0 (cm); vT = terminal speed (cm/s), Infinity for free fall.
+    // K and U (mJ) as the Video Tracker computes them: v from neighbouring points, U = m·g·y.
+    function fall(y0, vT, fps, mKg, noise) {
+      const pts = []; let y = y0, v = 0, t = 0;
+      const dt = 1 / fps, sub = 20;
+      while (y > 0 && pts.length < 200) {
+        pts.push({ t, y: y + rnd(-noise, noise) });
+        for (let i = 0; i < sub; i++) { const a = 980 * (1 - (isFinite(vT) ? v * v / (vT * vT) : 0)); v += a * dt / sub; y -= v * dt / sub; }
+        t += dt;
+      }
+      return pts.map((p, i) => {
+        const A = pts[Math.max(0, i - 1)], B = pts[Math.min(pts.length - 1, i + 1)];
+        const vy = (B.y - A.y) / (B.t - A.t);
+        return { t: +p.t.toFixed(4), y: +p.y.toFixed(3), K: +(0.5 * mKg * (vy / 100) ** 2 * 1000).toFixed(4), U: +(mKg * G_ACC * p.y / 100 * 1000).toFixed(4) };
+      });
+    }
+    const shot = (color, label) => {
+      const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+      const x = c.getContext('2d');
+      x.fillStyle = '#008080'; x.fillRect(0, 0, 640, 360);
+      x.fillStyle = '#c0c0c0'; x.fillRect(8, 8, 624, 344);
+      x.fillStyle = '#000080'; x.fillRect(8, 8, 624, 22); x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.fillText('Video Tracker · ' + label, 16, 24);
+      x.fillStyle = '#eee'; x.fillRect(16, 38, 250, 306);
+      for (let i = 0; i < 16; i++) { x.fillStyle = color; x.beginPath(); x.arc(140, 56 + i * (label === 'cone' ? 17 : 1.1 * i + 2), 3, 0, 7); x.fill(); }
+      x.fillStyle = '#fff'; x.fillRect(274, 38, 350, 150); x.fillRect(274, 194, 350, 150);
+      x.fillStyle = '#000080'; x.font = '12px sans-serif'; x.fillText('K (J)', 282, 54); x.fillText('U (J)', 282, 210);
+      for (let i = 0; i < 16; i++) {
+        const f = i / 15;
+        x.beginPath(); x.arc(300 + i * 19, 176 - 110 * (label === 'cone' ? Math.min(1, f * 6) * 0.5 : f * f), 2.5, 0, 7); x.fill();
+        x.beginPath(); x.arc(300 + i * 19, 222 + 110 * (label === 'cone' ? f : f * f), 2.5, 0, 7); x.fill();
+      }
+      return c.toDataURL('image/jpeg', 0.7);
+    };
+    const T = {
+      why: ['The cone starts from rest so K grows, but air pushes up on it more as it goes faster, so K stops growing. Ug decreases because it gets lower. The ball is heavy, so air hardly matters and K keeps growing.', 'Things fall faster and faster.'],
+      coneK: ['K grows from 0 to about 1.3 mJ in the first half, and in the second half it changes only 0.02 mJ, so K stays almost constant once the cone reaches its final speed.', 'K goes up and then it stays the same.'],
+      coneU: ['Ug goes down from 18.9 mJ to 0 at a steady rate: it loses about the same in each half (−8.8 and −10.1 mJ), because the cone falls the same distance every second.', 'Ug decreases because it falls.'],
+      sysCone: ['The Earth pulls the cone down (gravity) and the air pushes it up. Both are outside the system, so energy goes in and out. There is only one type of energy we measure in the system (K), so no transformation.', 'Gravity gives it energy.'],
+      sysConeEarth: ['Now gravity is inside the system, so Ug changes into K at the start (transformation). The air is still outside and pushes on the cone, so energy goes out of the system.', 'Ug turns into K.'],
+      coneAir: ['The air is in the way: it pushes up on the cone and gets stronger with speed. In free fall nothing pushes back, so K would keep growing. The air and the tube interact with the cone.', 'The air slows it down.'],
+      ballK: ['K increases all the way down, and more in the second half (+212 mJ) than in the first (+70 mJ), because the ball keeps going faster.', 'K increases.'],
+      ballU: ['Ug decreases faster and faster: −70 mJ in the first half and −213 mJ in the second, because the ball falls more distance every second. The cone lost Ug at a steady rate.', 'It goes down.'],
+      sysBall: ['Only the Earth pulls on the ball from outside, so energy goes in. There is only K in the system, so there is no transformation.', 'Energy comes in from gravity.'],
+      sysBallEarth: ['Ug of the ball and the Earth turns into K of the ball: a transformation inside the system. The air hardly does anything, so we think there is almost no transfer.', 'There is a transformation.'],
+      compare: ['The ball\'s K keeps growing like a parabola, but the cone\'s K grows fast and then is flat. The air pushes much more on the light cone, so it stops speeding up.', 'The cone is flat and the ball goes up.'],
+      compareD: ['In free fall ΔK (+282 mJ) is almost the same size as ΔUg (−283 mJ). In the cone ΔK is only 1.3 mJ but ΔUg is −19 mJ: the air is interacting with the cone the whole time.', 'In the ball.'],
+      predcheck: ['We were right about the cone (K increases, then constant) and about the ball (K keeps increasing), and Ug of the cone decreased at a steady rate as we said.', 'Yes.'],
+      conclusion: ['For the cone, K (system: cone) grew to 1.3 mJ and then stayed constant, while Ug (system: cone + Earth) decreased at a steady rate from 19 mJ to 0. For the ball, K increased all the way to 282 mJ and Ug decreased faster and faster. In the cone + Earth system Ug transforms into K only at the start; then the air outside the system takes energy out. In free fall Ug transforms into K with almost no transfer.', 'The cone has constant K and the ball has increasing K. Ug always decreases.'],
+      roles: ['Laura dropped, Andrés filmed, we tracked one video each and wrote together.', 'Together.'],
+    };
+    const reports = [];
+    for (let gi = 1; gi <= 8; gi++) {
+      const good = ![4, 7].includes(gi), p = k => good ? T[k][0] : T[k][1];
+      const mc = rnd(1.6, 2.8), mb = rnd(45, 60), fps = gi % 3 ? 60 : 30;
+      const massTypo = gi === 3;   // typed the cone's mass in grams in the m= box
+      const coneRows = fall(90, rnd(100, 125), fps, (massTypo ? mc : mc / 1000), 0.25);
+      const ballRows = fall(rnd(140, 160), Infinity, fps, mb / 1000, 0.3);
+      const half = rows => {
+        const h = halvesOf(rows);
+        return { dK: h.parts.map(x => String(x.dK)), dU: h.parts.map((x, i) => String(gi === 5 && i === 1 ? -x.dU : x.dU)) };
+      };
+      const cH = half(coneRows), bH = half(ballRows);
+      if (gi === 2) bH.dK[1] = String(+bH.dK[1] * 0.8);
+      reports.push({
+        schema: 1, lab: 'falling-energy', id: 'demo' + gi, session: 'DEMO', group: String(gi), students: [names[gi * 2 - 2], names[gi * 2 - 1]],
+        prediction: { coneK: ['then-constant', 'then-constant', 'increase', 'increase', 'then-constant', 'constant', 'increase', 'then-constant'][gi - 1],
+          coneU: ['steady', 'steady', 'faster', 'faster', 'steady', 'steady', 'faster', 'steady'][gi - 1], ballK: gi === 6 ? 'then-constant' : 'increase', why: p('why') },
+        cone: { object: '', mass: mc.toFixed(2), fps: String(fps), cal: '90', rows: coneRows, source: 'csv', screenshot: shot(COLORS[(gi - 1) % COLORS.length], 'cone'), ...cH },
+        ball: { object: ['tennis ball', 'rubber ball', 'tennis ball', 'golf ball', 'rubber ball', 'tennis ball', 'marble bag', 'tennis ball'][gi - 1], mass: mb.toFixed(1), fps: String(fps), cal: '100',
+          rows: ballRows, source: 'csv', screenshot: gi === 6 ? '' : shot(COLORS[(gi - 1) % COLORS.length], 'ball'), ...bH },
+        energy: {
+          cone: { transfer: good ? 'both' : 'in', transform: good ? 'no' : 'yes', why: p('sysCone') },
+          coneEarth: { transfer: good ? 'out' : 'none', transform: 'yes', why: p('sysConeEarth') },
+          ball: { transfer: 'in', transform: good ? 'no' : 'yes', why: p('sysBall') },
+          ballEarth: { transfer: good ? 'none' : 'in', transform: 'yes', why: p('sysBallEarth') },
+        },
+        answers: { coneK: p('coneK'), coneU: p('coneU'), coneAir: p('coneAir'), ballK: p('ballK'), ballU: p('ballU'), compare: p('compare'), compareD: p('compareD'), predcheck: p('predcheck') },
+        conclusion: { errors: ['clicking', 'blur', 'mass', 'calibration', 'plane'].filter(() => Math.random() < 0.45), errtext: gi === 1 ? 'The ball was blurry near the floor, so we clicked the middle of the blur.' : '', text: p('conclusion'), roles: p('roles') },
+        startedAt: new Date().toISOString(), submittedAt: new Date(Date.now() - (9 - gi) * 60000).toISOString(),
+      });
+    }
+    return reports;
+  },
+});
+</script>
+</body>
+</html>
