@@ -145,6 +145,7 @@ LabTeacher({
     return '';
   },
   answerPrefix: (q, s) => q.id === 'prediction' ? predSummary(s) : '',
+  jump: () => [['prediction', 'Prediction'], ['R0', 'R₀'], ['material', 'Materials'], ['metal', 'Copper'], ['intercept', 'Intercept'], ['diameter', 'Diameter'], ['improve', 'Measuring metals'], ['conclusion', 'Conclusion']],
 
   analyze(s) { return { a: RES.analyze(s) }; },
   checks(G) {
