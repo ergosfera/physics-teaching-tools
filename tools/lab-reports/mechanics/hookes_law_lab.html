@@ -409,6 +409,8 @@
         <li>Use your value of k to <b>calculate</b> the length L the spring will have, and type it with the mass.</li>
         <li><b>Lock your prediction before</b> you hang the masses. Then hang them, wait until the spring is still, and measure L.</li>
       </ol>
+      <div class="checks" style="grid-template-columns:1fr"><label><input type="checkbox" id="test-skip"> <span>We are <b>not in the lab anymore</b>, so we can't hang the masses. Skip this test.</span></label></div>
+      <div id="test-work">
       <div class="grid2">
         <label class="f">Mass to test (g)<input type="text" inputmode="decimal" data-bind="test.m" id="test-m"></label>
         <label class="f">Your predicted length L (cm)<input type="text" inputmode="decimal" data-bind="test.pred" id="test-pred"></label>
@@ -419,6 +421,7 @@
       </div>
       <div id="test-result"></div>
       <div class="note">When you finish: remove all the masses and check that the spring goes back to L₀. If it doesn't, it was overstretched: tell your teacher.</div>
+      </div>
     </div>
   </section>
 
@@ -600,7 +603,7 @@ function blank() {
     data: [{ m: '', L: '' }, { m: '', L: '' }, { m: '', L: '' }],
     discuss: { linear: '' },
     answers: { slope: '', intercept: '', predcheck: '' },
-    test: { m: '', pred: '', locked: false, meas: '' },
+    test: { m: '', pred: '', locked: false, meas: '', skipped: false },
     conclusion: { k: '', dk: '', errors: [], errtext: '', text: '', roles: '' },
     startedAt: new Date().toISOString(), unlocked: 1, sent: null,
   };
@@ -674,7 +677,7 @@ const DONE = {
   3: () => num(S.L0) > 0,
   4: () => points().length >= MIN_POINTS && words(S.discuss.linear) >= 8,
   5: () => words(S.answers.slope) >= 10 && words(S.answers.intercept) >= 10 && words(S.answers.predcheck) >= 8,
-  6: () => S.test.locked && isFinite(num(S.test.meas)),
+  6: () => !!S.test.skipped || (S.test.locked && isFinite(num(S.test.meas))),
   7: () => isFinite(num(S.conclusion.k)) && isFinite(num(S.conclusion.dk)) && words(S.conclusion.text) >= 25 && words(S.conclusion.roles) >= 5,
   8: () => !!S.sent,
 };
@@ -684,6 +687,7 @@ function refresh() {
   // unlock progressively; once unlocked, a step stays open
   let firstOpen = 1;
   while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
+  const firstUndone = firstOpen;
   S.unlocked = Math.max(S.unlocked || 1, firstOpen);
 
   const prog = document.getElementById('progress');
@@ -696,7 +700,8 @@ function refresh() {
     sec.classList.toggle('locked', locked);
     sec.classList.toggle('active', !done && !locked);
     sec.querySelector('.status').textContent = done ? '✓ Done' : locked ? '🔒' : 'In progress';
-    sec.querySelector('.step-lock').textContent = '🔒 Finish step ' + (i - 1) + ' to unlock this one.';
+    // name the step that really blocks it: an earlier one may have become incomplete
+    sec.querySelector('.step-lock').textContent = '🔒 Finish step ' + Math.min(i - 1, firstUndone) + ' to unlock this one.';
     const dot = document.createElement('i');
     if (done) dot.className = 'done'; else if (!locked) dot.className = 'current';
     prog.appendChild(dot);
@@ -874,7 +879,11 @@ document.getElementById('lock-pred').addEventListener('click', () => {
   if (!confirm('Lock your prediction? You won\'t be able to change it afterward.')) return;
   S.test.locked = true; save(); refresh();
 });
+const skipBox = document.getElementById('test-skip');
+skipBox.checked = !!S.test.skipped;
+skipBox.addEventListener('change', () => { S.test.skipped = skipBox.checked; save(); refresh(); });
 function refreshTest() {
+  document.getElementById('test-work').hidden = !!S.test.skipped;
   const m = num(S.test.m), pred = num(S.test.pred), meas = num(S.test.meas);
   const locked = S.test.locked;
   document.getElementById('test-m').readOnly = locked;

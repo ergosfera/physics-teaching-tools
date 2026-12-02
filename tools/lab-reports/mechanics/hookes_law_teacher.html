@@ -149,7 +149,8 @@ LabTeacher({
       }
       if (!(num(s.conclusion?.dk) > 0)) out.push(['No uncertainty', '']);
     }
-    if (!s.test?.locked) out.push(['Model test not done', '']);
+    if (s.test?.skipped) out.push(['Model test skipped (not in the lab)', '']);
+    else if (!s.test?.locked) out.push(['Model test not done', '']);
     return out;
   },
 
@@ -207,7 +208,7 @@ LabTeacher({
       <div class="tiles">
         <div class="tile"><div class="k">k from graph</div><div class="v">${f ? fmt(f.k) : '—'} <small>N/m</small></div><div class="s">± ${f ? fmt(f.sk, 2) : '—'} · R² ${f ? f.r2.toFixed(4) : '—'} · b ${f ? fmt(f.b) : '—'} N</div></div>
         <div class="tile"><div class="k">k they reported</div><div class="v">${esc(c.k || '—')} <small>± ${esc(c.dk || '—')} N/m</small></div><div class="s">spring ${esc(s.spring || '—')}${isFinite(G.ref) ? ` · ${G.refSrc} ${fmt(G.ref)}` : ''}</div></div>
-        <div class="tile"><div class="k">Model test</div><div class="v">${isFinite(G.test) ? fmt(G.test, 2) + '<small>% off</small>' : '—'}</div><div class="s">${esc(t.m || '—')} g: predicted ${esc(t.pred || '—')} cm, measured ${esc(t.meas || '—')} cm</div></div>
+        <div class="tile"><div class="k">Model test</div><div class="v">${isFinite(G.test) ? fmt(G.test, 2) + '<small>% off</small>' : '—'}</div><div class="s">${t.skipped ? 'Skipped: not in the lab anymore' : `${esc(t.m || '—')} g: predicted ${esc(t.pred || '—')} cm, measured ${esc(t.meas || '—')} cm`}</div></div>
         ${sentTile(G)}
       </div>
       ${G.checks.length ? `<div>${flagsHtml(G)}</div>` : ''}
