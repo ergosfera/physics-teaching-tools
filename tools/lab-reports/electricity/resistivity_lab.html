@@ -681,7 +681,7 @@ document.getElementById('vn-check').addEventListener('click', () => {
   const main = Math.floor(value + 1e-9), j = Math.round((value - main) / lc);
   if (!VN.checked) { S.caliper.practice.push({ value, N, answer: ans, ok }); VN.checked = true; save(); refresh(); }
   drawVernier(true);
-  const how = `Main scale: <b>${main} mm</b> (the last mm line before the vernier's 0, in blue). Vernier: line <b>${j}</b> lines up best (in green), so ${j} × ${fmt(lc)} mm = <b>${fmt(j * lc)} mm</b>. Reading: ${main} + ${fmt(j * lc)} = <b>${value.toFixed(2)} mm</b>.`;
+  const how = `Main scale: <b>${main} mm</b> (the last mm line before the vernier's 0, in blue). Vernier: line <b>${j}</b> lines up best (in green${N === 20 ? `, ${j % 2 ? `halfway between the labels ${(j - 1) / 2} and ${(j + 1) / 2}` : `at the label ${j / 2}`}` : ''}), so ${j} × ${fmt(lc)} mm = <b>${fmt(j * lc)} mm</b>. Reading: ${main} + ${fmt(j * lc)} = <b>${value.toFixed(2)} mm</b>.`;
   msg.innerHTML = ok ? `<div class="note good">✓ Right. ${how}</div>`
     : `<div class="note warn">Not quite: you wrote ${fmt(ans)} mm. ${how}${Math.abs(ans - value) >= 0.9 ? ' Check the whole millimetres first.' : ''}</div>`;
 });
