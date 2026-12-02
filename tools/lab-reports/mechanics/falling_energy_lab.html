@@ -459,18 +459,26 @@
       </div>
 
       <h3 class="sub">a · See it on your own graph</h3>
-      <p class="lead">This is the position graph of your object. Choose an instant, then make Δt bigger and smaller. The line joins A and B: its <b>slope</b> is Δy/(2Δt), the velocity you would calculate.</p>
+      <p class="lead">This is the position graph of your object. Choose an instant (the white point), then make Δt bigger and smaller. The <b>slope</b> of a line is Δy/Δt: the velocity you would calculate with it.</p>
+      <ul class="tips">
+        <li><b style="color:var(--k)">Orange line, Δt only after:</b> from the instant to the point B, Δt later. This is how you calculated v in uniform motion.</li>
+        <li><b style="color:var(--accent)">Blue line, equal Δt before and after:</b> from A (Δt before) to B (Δt after).</li>
+        <li><b>Dashed line:</b> the tangent to the curve at the instant. Its slope is the velocity <b>at that instant</b>.</li>
+      </ul>
       <svg class="plot" id="calc-plot" viewBox="0 0 640 360"></svg>
       <div class="calc-ctl">
         <label class="f"><span>Instant t (choose a point)</span><input type="range" id="calc-i" min="1" max="2" value="1"></label>
-        <label class="f"><span>Δt before and after (frames)</span><input type="range" id="calc-k" min="1" max="1" value="1"></label>
+        <label class="f"><span>Δt (frames)</span><input type="range" id="calc-k" min="1" max="1" value="1"></label>
       </div>
       <div class="note readout" id="calc-readout"></div>
-      <ul class="tips">
-        <li><b>Big Δt:</b> A and B are far apart. The line gives the <b>average</b> velocity over a long time, not the velocity at the instant you chose.</li>
-        <li><b>Small Δt:</b> the line almost touches the curve only at that instant (it becomes the <b>tangent</b>). Its slope is the velocity <b>at that instant</b>.</li>
-        <li><b>Equal Δt before and after:</b> the object speeds up during the interval, so the slower part before and the faster part after balance out, and the result belongs to the middle instant.</li>
-      </ul>
+      <div class="discuss">
+        <span class="tag">💬 What to notice</span>
+        <ul class="tips" style="color:var(--text)">
+          <li><b>Big Δt, only after:</b> the object keeps speeding up during Δt, so the orange line gives the <b>average</b> velocity over that long time, bigger than the velocity at the instant. K = ½·m·v² comes out even more wrong, because v is squared.</li>
+          <li><b>Make Δt small:</b> the orange line turns until it almost lies on the tangent. A small Δt gives the velocity <b>at that instant</b>.</li>
+          <li><b>Equal Δt before and after:</b> the slower part before and the faster part after balance out, so the blue line stays close to the tangent even with a bigger Δt. That's why we use <b>small, equal Δt on both sides</b>: the Video Tracker uses one frame before and one frame after.</li>
+        </ul>
+      </div>
 
       <h3 class="sub">b · Calculate it yourself</h3>
       <p class="lead">For three instants of your fall, the table gives the point <b>one frame before</b> (A) and <b>one frame after</b> (B). Calculate:</p>
@@ -1288,27 +1296,35 @@ function drawCalc() {
   s += `<line class="axis" x1="${M.l}" x2="${M.l}" y1="${M.t}" y2="${H - M.b}"/><line class="axis" x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
   s += `<text class="lbl" x="${(M.l + W - M.r) / 2}" y="${H - 8}" text-anchor="middle">t (s)</text>`;
   s += `<text class="lbl" transform="translate(15 ${(M.t + H - M.b) / 2}) rotate(-90)" text-anchor="middle">y (cm)</text>`;
-  // the two equal intervals, shaded on the time axis
-  s += `<rect x="${X(A.t)}" y="${M.t}" width="${X(C.t) - X(A.t)}" height="${H - M.b - M.t}" fill="var(--amber-soft)"/>`;
-  s += `<rect x="${X(C.t)}" y="${M.t}" width="${X(B.t) - X(C.t)}" height="${H - M.b - M.t}" fill="var(--green-soft)"/>`;
-  s += `<text x="${(X(A.t) + X(C.t)) / 2}" y="${M.t + 14}" text-anchor="middle" style="fill:var(--amber);font-weight:700">Δt</text>`;
-  s += `<text x="${(X(C.t) + X(B.t)) / 2}" y="${M.t + 14}" text-anchor="middle" style="fill:var(--green);font-weight:700">Δt</text>`;
+  // the Δt before and the Δt after, shaded on the time axis
+  s += `<rect x="${X(A.t)}" y="${M.t}" width="${X(C.t) - X(A.t)}" height="${H - M.b - M.t}" fill="var(--accent-soft)"/>`;
+  s += `<rect x="${X(C.t)}" y="${M.t}" width="${X(B.t) - X(C.t)}" height="${H - M.b - M.t}" fill="var(--amber-soft)"/>`;
+  s += `<text x="${(X(A.t) + X(C.t)) / 2}" y="${M.t + 14}" text-anchor="middle" style="fill:var(--accent);font-weight:700">Δt</text>`;
+  s += `<text x="${(X(C.t) + X(B.t)) / 2}" y="${M.t + 14}" text-anchor="middle" style="fill:var(--amber);font-weight:700">Δt</text>`;
   r.forEach(p => { s += `<circle cx="${X(p.t)}" cy="${Y(p.y)}" r="3" fill="var(--muted)"/>`; });
-  // the line through A and B, extended across the graph and clipped to it
-  const slope = (B.y - A.y) / (B.t - A.t), at = t => A.y + slope * (t - A.t);
+  // lines through two points, extended across the graph and clipped to it
   s += `<clipPath id="calc-clip"><rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}"/></clipPath>`;
-  s += `<line clip-path="url(#calc-clip)" x1="${X(x0)}" y1="${Y(at(x0))}" x2="${X(x1)}" y2="${Y(at(x1))}" stroke="var(--accent)" stroke-width="2.2"/>`;
-  s += `<line x1="${X(C.t)}" x2="${X(C.t)}" y1="${M.t}" y2="${H - M.b}" stroke="var(--text)" stroke-dasharray="3 4"/>`;
-  [[A, 'A', 'var(--amber)'], [B, 'B', 'var(--green)']].forEach(([p, l, c]) => {
+  const line = (P, Q, attrs, ta = x0, tb = x1) => {
+    const k2 = (Q.y - P.y) / (Q.t - P.t), at = t => P.y + k2 * (t - P.t);
+    return `<line clip-path="url(#calc-clip)" x1="${X(ta)}" y1="${Y(at(ta))}" x2="${X(tb)}" y2="${Y(at(tb))}" ${attrs}/>`;
+  };
+  // the tangent at the instant: slope from one frame before and one after (what the Video Tracker uses), drawn short
+  const span = (x1 - x0) * 0.16;
+  s += line(r[i - 1], r[i + 1], 'stroke="var(--text)" stroke-width="2" stroke-dasharray="6 4"', C.t - span, C.t + span);
+  s += line(A, B, 'stroke="var(--accent)" stroke-width="2.2"');
+  s += line(C, B, 'stroke="var(--k)" stroke-width="2.2"');
+  [[A, 'A', 'var(--accent)'], [B, 'B', 'var(--amber)']].forEach(([p, l, c]) => {
     s += `<circle cx="${X(p.t)}" cy="${Y(p.y)}" r="6" fill="${c}" stroke="var(--bg)" stroke-width="1.5"/><text x="${X(p.t) + 9}" y="${Y(p.y) - 8}" style="fill:${c};font-weight:800">${l}</text>`;
   });
-  s += `<circle cx="${X(C.t)}" cy="${Y(C.y)}" r="5" fill="var(--text)"/>`;
+  s += `<circle cx="${X(C.t)}" cy="${Y(C.y)}" r="6" fill="#fff" stroke="var(--text)" stroke-width="1.5"/>`;
   svg.innerHTML = s;
-  const dt = (B.t - A.t) / 2, v = Math.abs(slope) / 100, m = num(S.ball.mass);
-  out.innerHTML = `Instant t = <b>${C.t.toFixed(3)} s</b> · Δt = <b>${k} frame${k > 1 ? 's' : ''}</b> = ${fmt(dt)} s before and after<br>
-    v ≈ |y<sub>B</sub> − y<sub>A</sub>| / (2Δt) = |${B.y.toFixed(1)} − ${A.y.toFixed(1)}| cm / ${fmt(2 * dt)} s = <b>${fmt(v)} m/s</b>
-    ${m > 0 ? ` → K = ½·m·v² ≈ <b>${fmt(0.5 * m * v * v)} mJ</b>` : ''}
-    ${C.K != null && isFinite(C.K) ? `<br><span class="caption">The Video Tracker (Δt = 1 frame) says K = ${fmt(C.K)} mJ at this instant.${k > 1 ? ' Make Δt smaller and watch your value get closer.' : ''}</span>` : ''}`;
+  const dt = B.t - C.t, m = num(S.ball.mass);
+  const vF = Math.abs(B.y - C.y) / (B.t - C.t) / 100, vC = Math.abs(B.y - A.y) / (B.t - A.t) / 100;
+  const K = v => m > 0 ? ` → K ≈ <b>${fmt(0.5 * m * v * v)} mJ</b>` : '';
+  out.innerHTML = `Instant t = <b>${C.t.toFixed(3)} s</b> · Δt = <b>${k} frame${k > 1 ? 's' : ''}</b> = ${fmt(dt)} s<br>
+    <span style="color:var(--k);font-weight:700">Orange, Δt only after:</span> v ≈ |y<sub>B</sub> − y<sub>t</sub>| / Δt = <b>${fmt(vF)} m/s</b>${K(vF)}<br>
+    <span style="color:var(--accent);font-weight:700">Blue, equal Δt before and after:</span> v ≈ |y<sub>B</sub> − y<sub>A</sub>| / (2Δt) = <b>${fmt(vC)} m/s</b>${K(vC)}
+    ${C.K != null && isFinite(C.K) ? `<br><span class="caption">Tangent (the Video Tracker, one frame before and after): K = ${fmt(C.K)} mJ.${k > 1 ? ' Make Δt smaller and watch the orange line turn toward the tangent.' : ''}</span>` : ''}`;
 }
 
 // ── Step 10: both falls side by side ────────────────────────
