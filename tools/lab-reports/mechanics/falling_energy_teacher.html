@@ -75,12 +75,29 @@ function analyzeObj(o) {
   const fit2 = linfit(second.map(p => ({ x: p.t, y: p.y })));
   const dK = h ? h.P[2].K - h.P[0].K : NaN, dU = h ? h.P[2].U - h.P[0].U : NaN;
   return {
-    rows, h, mass: num(o.mass), massTracker: ms.length ? median(ms) : NaN,
+    rows, all, h, mass: num(o.mass), massTracker: ms.length ? median(ms) : NaN,
     dK, dU, ratio: isFinite(dK) && dU < 0 ? dK / -dU : NaN,
     vEnd: fit2 ? Math.abs(fit2.k) : NaN,
     g: -2 * quadA(rows) / 100,
     checks: h ? [0, 1].flatMap(i => [['ΔK', deltaCheck(num(o.dK?.[i]), h.parts[i].dK, h.d), i], ['ΔUg', deltaCheck(num(o.dU?.[i]), h.parts[i].dU, h.d), i]]) : [],
   };
+}
+
+// Step 7: v and K at three instants from the points one frame before and after, exactly as the student page
+// shows them (v in m/s, K in mJ = ½·m(g)·v²), with the students' values and how they compare
+function calcOf(s, ball) {
+  const r = ball.all, n = r.length, m = num(s.ball?.mass), c = s.calc || {};
+  if (n < 5) return [];
+  const idx = [...new Set([0.25, 0.5, 0.75].map(f => Math.min(n - 2, Math.max(1, Math.round(f * (n - 1))))))];
+  return idx.map((i, j) => {
+    const A = { t: +r[i - 1].t.toFixed(4), y: +r[i - 1].y.toFixed(2) }, B = { t: +r[i + 1].t.toFixed(4), y: +r[i + 1].y.toFixed(2) };
+    const v = Math.abs(B.y - A.y) / (B.t - A.t) / 100, K = 0.5 * m * v * v;
+    const sv = num(c.v?.[j]), sk = num(c.K?.[j]);
+    const okV = isFinite(sv) && Math.abs(Math.abs(sv) - v) <= 0.05 * v, okK = isFinite(sk) && Math.abs(sk - K) <= 0.07 * K + 0.001;
+    const cmV = isFinite(sv) && Math.abs(Math.abs(sv) - v * 100) <= 5 * v;
+    const unitsK = isFinite(sk) && [1000, 0.001, 1e6, 1e-6].some(f => Math.abs(sk - K * f) <= 0.07 * K * f);
+    return { t: r[i].t, v, K, tracker: r[i].K, sv, sk, okV, okK, cmV, unitsK };
+  });
 }
 
 // ── Plots ───────────────────────────────────────────────────
@@ -183,6 +200,7 @@ LabTeacher({
     { id: 'sys-cone', title: 'Cone, system = the cone: transfers? transformations?', get: s => s.energy?.cone?.why, chart: 'cone' },
     { id: 'sys-coneEarth', title: 'Cone, system = cone + Earth: transfers? transformations?', get: s => s.energy?.coneEarth?.why, chart: 'coneEarth' },
     { id: 'coneAir', title: 'Ug keeps decreasing but K hardly changes: what is different? What interacts with the cone?', get: s => s.answers?.coneAir },
+    { id: 'calcwhy', title: 'Why must Δt be small to find the velocity when the speed changes?', get: s => s.calc?.why },
     { id: 'ballK', title: 'Free fall, system = the object: what happens with K?', get: s => s.answers?.ballK },
     { id: 'ballU', title: 'Free fall, system = object + Earth: what happens with Ug?', get: s => s.answers?.ballU },
     { id: 'sys-ball', title: 'Free fall, system = the object: transfers? transformations?', get: s => s.energy?.ball?.why, chart: 'ball' },
@@ -194,7 +212,7 @@ LabTeacher({
     { id: 'conclusion', title: 'Conclusion', get: s => s.conclusion?.text },
     { id: 'roles', title: 'How did they share the work?', get: s => s.conclusion?.roles },
   ],
-  jump: () => [['prediction', 'Prediction'], ['coneK', 'Cone K'], ['sys-cone', 'Cone systems'], ['ballK', 'Free fall K'], ['sys-ball', 'Free fall systems'], ['compare', 'Compare'], ['conclusion', 'Conclusion']],
+  jump: () => [['prediction', 'Prediction'], ['coneK', 'Cone K'], ['sys-cone', 'Cone systems'], ['calcwhy', 'Small Δt'], ['ballK', 'Free fall K'], ['sys-ball', 'Free fall systems'], ['compare', 'Compare'], ['conclusion', 'Conclusion']],
   questionChart(q) {
     const count = (get, texts, title) => {
       const counts = {}; GROUPS.forEach(G => { const c = get(G.s); if (c) counts[c] = (counts[c] || 0) + 1; });
@@ -208,7 +226,8 @@ LabTeacher({
   answerPrefix: (q, s) => q.id === 'prediction' ? predSummary(s) : q.id.startsWith('sys-') ? sysSummary(s, q.id.slice(4)) : '',
 
   analyze(s) {
-    return { cone: analyzeObj(s.cone), ball: analyzeObj(s.ball) };
+    const ball = analyzeObj(s.ball);
+    return { cone: analyzeObj(s.cone), ball, calc: calcOf(s, ball) };
   },
   checks(G) {
     const out = [], s = G.s;
@@ -222,6 +241,13 @@ LabTeacher({
       if (sign) out.push([`${n}: Δ sign?`, '']);
       if (bad) out.push([`${n}: Δ calculation? (${bad})`, '']);
     });
+    const filled = G.calc.filter(p => isFinite(p.sv) || isFinite(p.sk));
+    if (filled.length) {
+      if (filled.some(p => p.cmV)) out.push(['v·K step: v in cm/s?', '']);
+      if (filled.some(p => p.unitsK)) out.push(['v·K step: K units (g/kg, J/mJ)?', '']);
+      const bad = filled.filter(p => (isFinite(p.sv) && !p.okV && !p.cmV) || (isFinite(p.sk) && !p.okK && !p.unitsK)).length;
+      if (bad) out.push([`v·K step: calculation? (${bad})`, '']);
+    }
     if (isFinite(G.ball.g) && (G.ball.g < 7 || G.ball.g > 12.5)) out.push([`Free fall: g = ${fmt(G.ball.g)} m/s² (calibration?)`, 'red']);
     if (isFinite(G.cone.vEnd) && (G.cone.vEnd < 20 || G.cone.vEnd > 400)) out.push(['Cone: unusual speed (calibration?)', 'red']);
     return out;
@@ -286,6 +312,11 @@ LabTeacher({
       ${G.checks.length ? `<div>${flagsHtml(G)}</div>` : ''}
       ${objCard('cone')}
       ${objCard('ball')}
+      <div class="card"><h3>⚾ Velocity and K with Δt = one frame (step 7)</h3>
+        ${G.calc.length ? `<div class="table-wrap"><table class="t"><thead><tr><th>Instant t (s)</th><th>v (m/s)</th><th>They wrote</th><th>K (mJ)</th><th>They wrote</th><th>Video Tracker K</th></tr></thead><tbody>
+        ${G.calc.map(p => `<tr><td>${p.t.toFixed(4)}</td><td>${fmt(p.v)}</td><td>${isFinite(p.sv) ? fmt(p.sv) : '—'} ${isFinite(p.sv) ? (p.okV ? '✓' : p.cmV ? '⚠ cm/s' : '⚠') : ''}</td>
+          <td>${fmt(p.K)}</td><td>${isFinite(p.sk) ? fmt(p.sk) : '—'} ${isFinite(p.sk) ? (p.okK ? '✓' : p.unitsK ? '⚠ units' : '⚠') : ''}</td><td>${p.tracker == null ? '—' : fmt(p.tracker)}</td></tr>`).join('')}
+        </tbody></table></div>` : '<div class="empty">No free-fall data</div>'}</div>
       <div class="answers">
         ${detailAnswer('Prediction: ' + (predSummary(s) || '—'), s.prediction?.why)}
         ${detailAnswer('Cone, system = the cone: K', a.coneK)}
@@ -293,6 +324,7 @@ LabTeacher({
         ${detailAnswer('System the cone: ' + (sysSummary(s, 'cone') || '—'), s.energy?.cone?.why)}
         ${detailAnswer('System cone + Earth: ' + (sysSummary(s, 'coneEarth') || '—'), s.energy?.coneEarth?.why)}
         ${detailAnswer('Ug decreases, K constant: what interacts?', a.coneAir)}
+        ${detailAnswer('Why a small Δt when the speed changes?', s.calc?.why)}
         ${detailAnswer('Free fall, system = the object: K', a.ballK)}
         ${detailAnswer('Free fall, system = object + Earth: Ug', a.ballU)}
         ${detailAnswer('System the object: ' + (sysSummary(s, 'ball') || '—'), s.energy?.ball?.why)}
@@ -398,6 +430,13 @@ LabTeacher({
         return { dK: h.parts.map(x => String(x.dK)), dU: h.parts.map((x, i) => String(gi === 5 && i === 1 ? -x.dU : x.dU)) };
       };
       const cH = half(coneRows), bH = half(ballRows);
+      const cp = calcOf({ ball: { mass: mb.toFixed(1) } }, analyzeObj({ rows: ballRows }));
+      const calc = {
+        v: cp.map(p => (p.v * (gi === 4 ? 100 : 1)).toFixed(gi === 4 ? 0 : 2)),
+        K: cp.map(p => (p.K * (gi === 7 ? 0.001 : 1)).toPrecision(3)),
+        why: good ? 'In uniform motion the slope is the same everywhere, so any Δt gives the same v. The ball speeds up, so with a big Δt the line through A and B gives an average and not the speed at that instant; with a small Δt the line becomes the tangent and gives the real speed.'
+          : 'Because the speed changes.',
+      };
       if (gi === 2) bH.dK[1] = String(+bH.dK[1] * 0.8);
       reports.push({
         schema: 1, lab: 'falling-energy', id: 'demo' + gi, session: 'DEMO', group: String(gi), students: [names[gi * 2 - 2], names[gi * 2 - 1]],
@@ -406,6 +445,7 @@ LabTeacher({
         cone: { object: '', mass: mc.toFixed(2), fps: String(fps), cal: '90', rows: coneRows, source: 'csv', screenshot: shot(COLORS[(gi - 1) % COLORS.length], 'cone'), ...cH },
         ball: { object: ['tennis ball', 'rubber ball', 'tennis ball', 'golf ball', 'rubber ball', 'tennis ball', 'marble bag', 'tennis ball'][gi - 1], mass: mb.toFixed(1), fps: String(fps), cal: '100',
           rows: ballRows, source: 'csv', screenshot: gi === 6 ? '' : shot(COLORS[(gi - 1) % COLORS.length], 'ball'), ...bH },
+        calc,
         energy: {
           cone: { transfer: good ? 'both' : 'in', transform: good ? 'no' : 'yes', why: p('sysCone') },
           coneEarth: { transfer: good ? 'out' : 'none', transform: 'yes', why: p('sysConeEarth') },
