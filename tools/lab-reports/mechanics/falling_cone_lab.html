@@ -593,7 +593,7 @@ const LINK_SESSION = params.get('session') || '';
 const LINK_MODE = ['group', 'individual'].includes(params.get('mode')) ? params.get('mode') : '';
 const STORE = 'lab_' + LAB_ID + '_' + (LINK_SESSION || 'default');
 
-const MIN_POINTS = 8, PARTS = 4;
+const PARTS = 4, MIN_POINTS = PARTS + 1;   // one point at each end of the four parts
 const ERRORS = [
   ['clicking', 'Not clicking exactly on the same point of the cone'],
   ['blur', 'Blurry cone in some frames'],
@@ -877,7 +877,7 @@ function refreshTrack() {
   document.getElementById('track-table').innerHTML = '<thead><tr><th>#</th><th>t (s)</th><th>y (cm)</th></tr></thead><tbody>' +
     r.map((p, i) => `<tr><td>${i + 1}</td><td>${p.t.toFixed(4)}</td><td>${p.y.toFixed(2)}</td></tr>`).join('') + '</tbody>';
   const msg = document.getElementById('track-msg');
-  if (!msg.innerHTML && r.length < MIN_POINTS) msg.innerHTML = `<div class="note warn">Only ${r.length} points. Track at least ${MIN_POINTS}, ideally one per frame from release to the bottom mark.</div>`;
+  if (!msg.innerHTML && r.length < MIN_POINTS) msg.innerHTML = `<div class="note warn">Only ${r.length} points. Track at least ${MIN_POINTS}, spread from the release to the bottom mark.</div>`;
 }
 
 // ── Step 4: screenshot ──────────────────────────────────────
