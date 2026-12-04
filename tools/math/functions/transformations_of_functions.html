@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transformations of Functions · AP Precalculus 1.12</title>
-<meta name="description" content="Interactive animation of additive and multiplicative transformations of any polynomial, rational, exponential, or logarithmic function (AP Precalculus Topic 1.12).">
+<meta name="description" content="Interactive animation of additive and multiplicative transformations of any polynomial, rational, exponential, logarithmic, or square root function (AP Precalculus Topic 1.12).">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔀</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -147,7 +147,7 @@ footer{font-size:.82rem;color:var(--muted)}
         <input id="fx" type="text" spellcheck="false" value="x^2 - 2x - 3" aria-describedby="fxHint">
         <button class="btn primary" type="submit">Graph f</button>
       </form>
-      <p class="hint" id="fxHint">Any polynomial, rational, exponential, or logarithmic function, e.g. <code>x^3 - 4x</code>, <code>(x^2 - x - 2)/(x^2 - 4)</code>, <code>(x+1)(x-2)^2</code>, <code>(x^2 + 1)/(x - 1)</code>, <code>2^x</code>, <code>3(1/2)^(x - 1) + 2</code>, <code>e^(-x) - 4</code>, <code>ln(x)</code>, <code>2log_3(x + 1) - 4</code>, <code>-log(5 - x)</code>.</p>
+      <p class="hint" id="fxHint">Any polynomial, rational, exponential, logarithmic, or square root function, e.g. <code>x^3 - 4x</code>, <code>(x^2 - x - 2)/(x^2 - 4)</code>, <code>(x+1)(x-2)^2</code>, <code>(x^2 + 1)/(x - 1)</code>, <code>2^x</code>, <code>3(1/2)^(x - 1) + 2</code>, <code>e^(-x) - 4</code>, <code>ln(x)</code>, <code>2log_3(x + 1) - 4</code>, <code>-log(5 - x)</code>, <code>sqrt(x)</code>, <code>2sqrt(x + 1) - 3</code>, <code>-√(4 - x)</code>.</p>
       <p class="msg" id="fxMsg" hidden></p>
       <p class="note" id="fxNote" hidden></p>
       <div class="canvas-box">
@@ -252,6 +252,8 @@ function tokenize(s){
     if(/[0-9.]/.test(c)){var m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);if(!m)throw new Error('Bad number near "'+s.slice(i,i+4)+'"');
       t.push({type:"num",v:parseFloat(m[0])});i+=m[0].length;continue;}
     if(s.slice(i,i+3)==="exp"){t.push({type:"fn",v:"exp"});i+=3;continue;}
+    if(s.slice(i,i+4)==="sqrt"){t.push({type:"fn",v:"sqrt"});i+=4;continue;}
+    if(c==="√"){t.push({type:"fn",v:"sqrt"});i++;continue;}
     if(s.slice(i,i+2)==="ln"){t.push({type:"fn",v:"log",base:Math.E});i+=2;continue;}
     if(s.slice(i,i+3)==="log"){ // log = base 10; log_2, log2, log_{2}, log_e give other bases
       var lb=s.slice(i+3).match(/^_?[{(]\s*(\d+\s*\/\s*\d+)\s*[})]|^_?\{?(\d+\.?\d*|\.\d+|e)\}?(?![\d.])/), base=10, used=3;
@@ -261,7 +263,7 @@ function tokenize(s){
     if(c==="e"){t.push({type:"num",v:Math.E,name:"e"});i++;continue;}
     if(c==="x"){t.push({type:"x"});i++;continue;}
     if("+-*/^()".indexOf(c)>=0){t.push({type:"op",v:c});i++;continue;}
-    if(/[a-z]/.test(c)) throw new Error('Only x, e, numbers, exp( ), ln( ), log( ), log_b( ) and + − · / ^ ( ) are allowed here (found "'+s.slice(i).match(/^[a-z]+/)[0]+'"). This tool works with polynomial, rational, exponential, and logarithmic functions.');
+    if(/[a-z]/.test(c)) throw new Error('Only x, e, numbers, sqrt( ) or √, exp( ), ln( ), log( ), log_b( ) and + − · / ^ ( ) are allowed here (found "'+s.slice(i).match(/^[a-z]+/)[0]+'"). This tool works with polynomial, rational, exponential, logarithmic, and square root functions.');
     throw new Error('Unexpected character "'+c+'"');
   }
   return t;
@@ -292,8 +294,8 @@ function parseFunction(raw){
   var s=(raw||"").trim().toLowerCase()
     .replace(/^(y|f\s*\(\s*x\s*\))\s*=\s*/,"").replace(/\*\*/g,"^").replace(/[−–]/g,"-").replace(/[·×]/g,"*")
     .replace(/²/g,"^2").replace(/³/g,"^3");
-  if(!s) throw new Error("Type a polynomial, rational, exponential, or logarithmic function of x.");
-  var toks=tokenize(s),pos=0,logs=[],hasExp=false;
+  if(!s) throw new Error("Type a polynomial, rational, exponential, logarithmic, or square root function of x.");
+  var toks=tokenize(s),pos=0,logs=[],sqrts=[],hasExp=false;
   function peek(){return toks[pos];}
   function isOp(t,v){return t&&t.type==="op"&&t.v===v;}
   function startsPrimary(t){return t&&(t.type==="num"||t.type==="x"||t.type==="fn"||isOp(t,"("));}
@@ -309,6 +311,15 @@ function parseFunction(raw){
     var c=constOf(e); if(c!==null) return Vr(R.num(Math.pow(b,c)));
     var E=e.ev; hasExp=true; return Vf(function(x){return Math.pow(b,E(x));});
   }
+  function sqrtOf(arg){ // √(px + q): the inside must be linear in x
+    var c=constOf(arg);
+    if(c!==null){ if(c<0) throw new Error("The square root of a negative number is not a real number."); return Vr(R.num(Math.sqrt(c))); }
+    if(!arg.r||deg(arg.r.d)>0||deg(arg.r.n)>1)
+      throw new Error("Inside a square root, use a linear expression in x, like √x, sqrt(x − 3) or √(4 − 2x).");
+    var d0=trim(arg.r.d)[0], an=trim(arg.r.n), sp=an[1]/d0, sq=an[0]/d0;
+    sqrts.push({p:sp,q:sq});
+    return Vf(function(x){return Math.sqrt(sp*x+sq);});
+  }
   function power(){var base=primary();
     if(!isOp(peek(),"^")) return base;
     pos++; var e=unary(), ec=constOf(e), bc=constOf(base);
@@ -320,7 +331,8 @@ function parseFunction(raw){
     var whole=Math.abs(ec-Math.round(ec))<=1e-9;
     if(bc!==null&&!whole){ if(bc<0) throw new Error("A negative number to a fractional power is not a real number."); return Vr(R.num(Math.pow(bc,ec))); }
     if(!whole){
-      if(base.r) throw new Error("Exponents on x must be whole numbers (roots are not polynomial or rational).");
+      if(base.r&&Math.abs(ec-0.5)<=1e-9) return sqrtOf(base); // (x − 3)^(1/2) = √(x − 3)
+      if(base.r) throw new Error("The only fractional power of x this tool handles is ^(1/2), a square root.");
       var B0=base.ev; return Vf(function(x){return Math.pow(B0(x),ec);});
     }
     var v=Math.round(ec); if(Math.abs(v)>20) throw new Error("Exponent too large (max 20).");
@@ -333,6 +345,12 @@ function parseFunction(raw){
     if(t.type==="x"){pos++;return Vr(R.x());}
     if(t.type==="fn"&&t.v==="exp"){pos++;if(!isOp(peek(),"("))throw new Error('Write exp( ) with parentheses, like exp(2x).');
       pos++;var a=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;return expOf(Math.E,a);}
+    if(t.type==="fn"&&t.v==="sqrt"){ // sqrt(…), √(…), or √x without parentheses
+      pos++; var sa;
+      if(isOp(peek(),"(")){pos++;sa=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;}
+      else sa=power();
+      return sqrtOf(sa);
+    }
     if(t.type==="fn"){ // logarithm: ln(…), log(…), log_b(…); "ln x" without parentheses also works
       pos++; var arg;
       if(isOp(peek(),"(")){pos++;arg=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;}
@@ -350,8 +368,8 @@ function parseFunction(raw){
   var out=expr();
   if(pos<toks.length) throw new Error('Unexpected "'+(toks[pos].v||"x")+'"');
   if(!out.r){
-    if(logs.length&&hasExp) throw new Error("Use either an exponential or a logarithm in f, not both.");
-    return {ev:out.ev,logs:logs};
+    if((logs.length>0)+(sqrts.length>0)+hasExp>1) throw new Error("Use only one kind of function in f: an exponential, a logarithm, or a square root, not a mix.");
+    return {ev:out.ev,logs:logs,sqrts:sqrts};
   }
   if(isZeroP(trim(out.r.d))) throw new Error("The denominator is zero.");
   if(deg(out.r.n)>24||deg(out.r.d)>24) throw new Error("Degree too high for this tool (max 24).");
@@ -547,6 +565,47 @@ function logHTML(F){
   var inner= P<0&&Q>0? fmt(Q)+" − "+px : (P<0?"−":"")+px+sgnTerm(Q);
   var a=F.A===1?"":F.A===-1?"−":fmt(F.A)+"·";
   return "f(x) = "+a+nm+"("+inner+")"+sgnTerm(F.C0)+" (domain x "+(F.s>0?"> ":"< ")+fmt(F.x0)+")";
+}
+/* Square root f: must reduce to f(x) = A·√(Px + Q) + C. All roots must share the same
+   endpoint x0 (√(4x) + √x is fine; √x + √(x − 1) is not). */
+function analyzeSqrt(ev,sqrts){
+  var L=sqrts[0], x0=snapY(-L.q/L.p), s=L.p>0?1:-1;
+  sqrts.forEach(function(o){
+    if(Math.abs(-o.q/o.p-x0)>1e-9*(1+Math.abs(x0))||(o.p>0?1:-1)!==s)
+      throw new Error("Use one square root, or roots that share the same inside (like √(4x) + √x). Mixes such as √x + √(x − 1) are not supported.");
+  });
+  var bad=new Error("Square root functions must reduce to the form a·√(x − h) + k, like √x, 2√(x + 1) − 3 or −√(4 − x). Mixes such as x + √x are not supported.");
+  var same=sqrts.every(function(o){return o.p===L.p&&o.q===L.q;}), P=same?snapY(L.p):s, Q=same?snapY(L.q):snapY(-s*x0);
+  var sq=function(x){return Math.sqrt(Math.max(0,P*x+Q));};
+  var x1=(1-Q)/P, x2=(4-Q)/P, y1=ev(x1), y2=ev(x2);
+  if(!isFinite(y1)||!isFinite(y2)) throw bad;
+  var A=y2-y1, C=y1-A; // √ = 1 at x1 and 2 at x2
+  [0.3,2.2,6.5,11,25].forEach(function(u){
+    var x=(u-Q)/P, want=ev(x), got=A*Math.sqrt(u)+C;
+    if(!(Math.abs(want-got)<=1e-7*(Math.abs(want)+Math.abs(A)+Math.abs(C)+1))) throw bad;
+  });
+  A=snapY(A); C=snapY(C);
+  if(A===0) throw new Error("That square root cancels out, leaving a constant. Type the constant instead.");
+  var f=function(x){var u=P*x+Q; return u>=-1e-12?A*Math.sqrt(Math.max(0,u))+C:NaN;};
+  var zeros=[], r=-C/A;
+  if(r>0) zeros.push({x:snapY((r*r-Q)/P),m:1});
+  var extra=[{x:x0,y:C,label:"endpoint"},{x:snapY(x1),y:snapY(A+C),label:"point where √ = 1"},{x:snapY(x2),y:snapY(2*A+C),label:"point where √ = 2"}];
+  if(C===0) zeros.push({x:x0,m:1});
+  var F={kind:"sqrt",A:A,C:C,P:P,Q:Q,x0:x0,s:s,N:null,D:null,f:f,va:[],holes:[],zeros:zeros,crit:[],
+    yint:s*(0-x0)>=0?{x:0,y:snapY(f(0))}:null,end:null,excl:[],dn:-1,dd:-1,isConst:false,extra:extra,
+    domIv:[s>0?{lo:x0,hi:INF,lc:true,hc:false}:{lo:-INF,hi:x0,lc:false,hc:true}]};
+  F.keys=buildKeys(F);
+  F.range=[A>0?{lo:C,hi:INF,lc:true,hc:false}:{lo:-INF,hi:C,lc:false,hc:true}];
+  return F;
+}
+function linText(P,Q){
+  var px=(Math.abs(P)===1?"":fmt(Math.abs(P)))+"x";
+  return P<0&&Q>0? fmt(Q)+" − "+px : (P<0?"−":"")+px+sgnTerm(Q);
+}
+function sqrtHTML(F){
+  var a=F.A===1?"":F.A===-1?"−":fmt(F.A)+"·";
+  var inside=linText(F.P,F.Q);
+  return "f(x) = "+a+(inside==="x"?"√x":"√("+inside+")")+sgnTerm(F.C)+" (domain x "+(F.s>0?"≥ ":"≤ ")+fmt(F.x0)+")";
 }
 /* x-intervals under the input map x → x ÷ b − h (for the domain of g) */
 function mapXIvs(ivs,p){
@@ -881,13 +940,23 @@ function niceStep(span){var raw=span/8,p=Math.pow(10,Math.floor(Math.log10(raw))
 function plot(fn,va,color,width,dash,alpha){
   ctx.save(); ctx.globalAlpha=alpha||1;
   ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=width; ctx.setLineDash(dash||[]); ctx.lineCap="round"; ctx.lineJoin="round";
-  var pen=false, px0=null, v=st.view;
+  var pen=false, px0=null, v=st.view, prevOk=false;
+  function clipY(y){return Math.max(-2*H,Math.min(3*H,sy(y)));}
+  function edge(a,b){ // a and b straddle the edge of the domain; return the x just inside it
+    var fa=isFinite(fn(a)); for(var i=0;i<44;i++){var m=(a+b)/2; if(isFinite(fn(m))===fa) a=m; else b=m;} return fa?a:b;
+  }
   for(var px=0;px<=W;px+=0.75){
-    var x=v.x0+px/W*(v.x1-v.x0), y=fn(x);
-    if(px0!==null&&va.some(function(c){return (c-px0)*(c-x)<=0;})) pen=false;
-    px0=x;
-    if(!isFinite(y)){pen=false;continue;}
-    var Y=Math.max(-2*H,Math.min(3*H,sy(y)));
+    var x=v.x0+px/W*(v.x1-v.x0), y=fn(x), ok=isFinite(y);
+    var crossVA=px0!==null&&va.some(function(c){return (c-px0)*(c-x)<=0;});
+    if(crossVA) pen=false;
+    // the domain starts or ends between samples (√ endpoint, log boundary): draw right up to it
+    if(px0!==null&&!crossVA&&ok!==prevOk){
+      var xe=edge(px0,x), ye=fn(xe), pe=(xe-v.x0)/(v.x1-v.x0)*W;
+      if(isFinite(ye)){ if(ok){ctx.moveTo(pe,clipY(ye));pen=true;} else if(pen) ctx.lineTo(pe,clipY(ye)); }
+    }
+    px0=x; prevOk=ok;
+    if(!ok){pen=false;continue;}
+    var Y=clipY(y);
     if(pen) ctx.lineTo(px,Y); else {ctx.moveTo(px,Y);pen=true;}
   }
   ctx.stroke(); ctx.restore();
@@ -1050,9 +1119,9 @@ function setMode(m){
 function setFunction(text){
   var msg=$("fxMsg"), inp=$("fx");
   try{
-    var P=parseFunction(text), F=P.rat?analyze(P.rat):P.logs.length?analyzeLog(P.ev,P.logs):analyzeExp(P.ev);
+    var P=parseFunction(text), F=P.rat?analyze(P.rat):P.logs.length?analyzeLog(P.ev,P.logs):P.sqrts.length?analyzeSqrt(P.ev,P.sqrts):analyzeExp(P.ev);
     st.F=F; msg.hidden=true; inp.classList.remove("err");
-    $("fxNote").hidden=!F.kind; if(F.kind) $("fxNote").innerHTML="Read as "+(F.kind==="exp"?expHTML(F):logHTML(F))+".";
+    $("fxNote").hidden=!F.kind; if(F.kind) $("fxNote").innerHTML="Read as "+(F.kind==="exp"?expHTML(F):F.kind==="log"?logHTML(F):sqrtHTML(F))+".";
     fitView(); setMode(st.mode);
     return true;
   }catch(e){
