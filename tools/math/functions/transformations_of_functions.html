@@ -71,6 +71,14 @@ canvas.dragging{cursor:grabbing}
 .sw.p{border-top:2px dashed var(--parent)}
 .sw.t{border-top:7px solid var(--target);opacity:.35}
 .sw.a{border-top:1.5px dashed var(--accent)}
+/* phones: a compact, see-through legend so it hides less of the graph */
+@media (max-width:600px){
+  .legend{font-size:.66rem;line-height:1.2;gap:0;padding:2px 6px;right:6px;bottom:6px;opacity:.85}
+  .legend .sw{width:14px}
+  .zoom{right:6px;top:6px}
+  .zoom button{min-width:28px;height:28px;padding:0 6px}
+  .expr{left:6px;top:6px;max-width:calc(100% - 110px)}
+}
 
 .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
 .play{appearance:none;border:none;background:var(--accent);color:var(--panel);font-weight:700;font-family:var(--font-body);border-radius:999px;padding:9px 18px;cursor:pointer;min-width:96px}
@@ -494,10 +502,11 @@ function removePoint(ivs,y){
 }
 function mapIvs(ivs,a,k){
   if(a===0) return ivs.length?[{lo:k,hi:k,lc:true,hc:true}]:[];
-  return ivs.map(function(iv){
+  var out=ivs.map(function(iv){
     var p=a*iv.lo+k,q=a*iv.hi+k;
     return a>0?{lo:p,hi:q,lc:iv.lc,hc:iv.hc}:{lo:q,hi:p,lc:iv.hc,hc:iv.lc};
   });
+  return a<0?out.reverse():out; // a reflection flips the order of the pieces
 }
 function fmtIvs(ivs){
   if(!ivs.length) return "∅ (no values)";
@@ -705,7 +714,7 @@ function updateText(){
   if(list.length){
     ah="<div class='tbl-wrap'><table><thead><tr><th>Type</th><th>On f</th><th>"+(m==="ch"?"Target":"On g")+"</th></tr></thead><tbody>"+
       list.map(function(r){return "<tr><td class='r'>"+r[0]+"</td><td class='c'>"+r[1]+"</td><td class='c'>"+r[2]+"</td></tr>";}).join("")+"</tbody></table></div>";
-  } else ah="<p class='empty'>"+(F.dd===0?"f is a polynomial, so it has no asymptotes.":"f has no vertical, horizontal, or slant asymptotes.")+"</p>";
+  } else ah="<p class='empty'>"+(F.dd===0?(F.holes.length?"After the common factor"+(F.holes.length>1?"s cancel":" cancels")+", f is a polynomial with "+(F.holes.length>1?"holes":"a hole")+", so it has no asymptotes.":"f is a polynomial, so it has no asymptotes."):"f has no vertical, horizontal, or slant asymptotes.")+"</p>";
   $("asym").innerHTML=ah;
 
   // Domain and range of f and of g (or of the student's g in the challenge)
