@@ -43,8 +43,8 @@ button, input, select { font:inherit; color:inherit; }
 .tool .k { position:absolute; top:2px; right:4px; font-size:.6rem; opacity:.6; }
 .tool-sep { height:1px; background:var(--border); margin:3px 4px; }
 
-#stage { flex:1; position:relative; min-width:0; background:var(--canvas); }
-#cv { position:absolute; inset:0; display:block; touch-action:none; }
+#stage { flex:1; position:relative; min-width:0; overflow:hidden; background:var(--canvas); }
+#cv { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
 #hint { position:absolute; left:10px; bottom:8px; right:10px; font-size:.8rem; color:var(--muted); pointer-events:none;
   display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 #legend { display:flex; gap:14px; align-items:center; }
