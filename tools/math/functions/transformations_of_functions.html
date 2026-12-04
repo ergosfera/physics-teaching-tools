@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transformations of Functions · AP Precalculus 1.12</title>
-<meta name="description" content="Interactive animation of additive and multiplicative transformations of any polynomial or rational function (AP Precalculus Topic 1.12).">
+<meta name="description" content="Interactive animation of additive and multiplicative transformations of any polynomial, rational, or exponential function (AP Precalculus Topic 1.12).">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔀</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,6 +58,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--arrow);outline-
 .hint{font-size:.84rem;color:var(--muted);margin:-4px 0 0}
 .hint code{font-family:var(--font-num);font-size:.82rem;color:var(--ink);white-space:nowrap}
 .msg{font-size:.88rem;color:var(--bad);margin:-4px 0 0;font-weight:700}
+.note{font-size:.95rem;margin:-4px 0 0;font-family:var(--font-math);font-style:italic;color:var(--ink)}
 
 .canvas-box{position:relative;width:100%;aspect-ratio:4/3;max-width:100%}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
@@ -146,8 +147,9 @@ footer{font-size:.82rem;color:var(--muted)}
         <input id="fx" type="text" spellcheck="false" value="x^2 - 2x - 3" aria-describedby="fxHint">
         <button class="btn primary" type="submit">Graph f</button>
       </form>
-      <p class="hint" id="fxHint">Any polynomial or rational function, e.g. <code>x^3 - 4x</code>, <code>(x^2 - x - 2)/(x^2 - 4)</code>, <code>(x+1)(x-2)^2</code>, <code>(2x^2 - 8)/(x^2 - x - 2)</code>, <code>(x^2 + 1)/(x - 1)</code>.</p>
+      <p class="hint" id="fxHint">Any polynomial, rational, or exponential function, e.g. <code>x^3 - 4x</code>, <code>(x^2 - x - 2)/(x^2 - 4)</code>, <code>(x+1)(x-2)^2</code>, <code>(x^2 + 1)/(x - 1)</code>, <code>2^x</code>, <code>3(1/2)^(x - 1) + 2</code>, <code>e^(-x) - 4</code>.</p>
       <p class="msg" id="fxMsg" hidden></p>
+      <p class="note" id="fxNote" hidden></p>
       <div class="canvas-box">
         <canvas id="cv" aria-label="Graph of f and its transformation g"></canvas>
         <div class="expr" id="expr">g(x) = f(x)</div>
@@ -241,7 +243,7 @@ function pdiv(n,d){n=trim(n);d=trim(d);var dn=n.length-1,dd=d.length-1;
   for(var i=dn-dd;i>=0;i--){var c=r[i+dd]/d[dd];q[i]=c;for(var j=0;j<=dd;j++)r[i+j]-=c*d[j];}
   return {q:trim(q),r:trim(r.slice(0,Math.max(dd,1)))};}
 
-/* ================= parser: text → rational function {n, d} ================= */
+/* ================= parser: text → rational function {n, d}, or an evaluator for exponentials ================= */
 function tokenize(s){
   var t=[],i=0;
   while(i<s.length){
@@ -249,9 +251,11 @@ function tokenize(s){
     if(/\s/.test(c)){i++;continue;}
     if(/[0-9.]/.test(c)){var m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);if(!m)throw new Error('Bad number near "'+s.slice(i,i+4)+'"');
       t.push({type:"num",v:parseFloat(m[0])});i+=m[0].length;continue;}
+    if(s.slice(i,i+3)==="exp"){t.push({type:"fn",v:"exp"});i+=3;continue;}
+    if(c==="e"){t.push({type:"num",v:Math.E,name:"e"});i++;continue;}
     if(c==="x"){t.push({type:"x"});i++;continue;}
     if("+-*/^()".indexOf(c)>=0){t.push({type:"op",v:c});i++;continue;}
-    if(/[a-z]/.test(c)) throw new Error('Only x, numbers and + − · / ^ ( ) are allowed here (found "'+s.slice(i).match(/^[a-z]+/)[0]+'"). This tool works with polynomial and rational functions.');
+    if(/[a-z]/.test(c)) throw new Error('Only x, e, numbers, exp( ) and + − · / ^ ( ) are allowed here (found "'+s.slice(i).match(/^[a-z]+/)[0]+'"). This tool works with polynomial, rational, and exponential functions.');
     throw new Error('Unexpected character "'+c+'"');
   }
   return t;
@@ -268,41 +272,69 @@ var R={
     if(e<0){if(isZeroP(p.n))throw new Error("Division by zero");p={n:p.d,d:p.n};e=-e;}
     var r=R.num(1);for(var i=0;i<e;i++)r=R.mul(r,p);return r;}
 };
-function parseRational(raw){
+/* A parsed value: r = exact rational form {n, d} when it has one (null once x sits in an
+   exponent), ev = numeric evaluator x → value. */
+function Vr(rat){var N=rat.n,D=rat.d;return {r:rat,ev:function(x){return peval(N,x)/peval(D,x);}};}
+function Vf(fn){return {r:null,ev:fn};}
+var OPF={add:function(u,v){return u+v;},sub:function(u,v){return u-v;},mul:function(u,v){return u*v;},div:function(u,v){return u/v;}};
+function vop(op,a,b){
+  if(a.r&&b.r) return Vr(R[op](a.r,b.r));
+  var f=OPF[op],A=a.ev,B=b.ev; return Vf(function(x){return f(A(x),B(x));});
+}
+function constOf(v){return v.r&&deg(v.r.n)===0&&deg(v.r.d)===0? v.r.n[0]/v.r.d[0] : null;}
+function parseFunction(raw){
   var s=(raw||"").trim().toLowerCase()
     .replace(/^(y|f\s*\(\s*x\s*\))\s*=\s*/,"").replace(/\*\*/g,"^").replace(/[−–]/g,"-").replace(/[·×]/g,"*")
     .replace(/²/g,"^2").replace(/³/g,"^3");
-  if(!s) throw new Error("Type a polynomial or rational function of x.");
+  if(!s) throw new Error("Type a polynomial, rational, or exponential function of x.");
   var toks=tokenize(s),pos=0;
   function peek(){return toks[pos];}
   function isOp(t,v){return t&&t.type==="op"&&t.v===v;}
-  function startsPrimary(t){return t&&(t.type==="num"||t.type==="x"||isOp(t,"("));}
-  function expr(){var n=term();while(isOp(peek(),"+")||isOp(peek(),"-")){var op=toks[pos++].v,r=term();n=op==="+"?R.add(n,r):R.sub(n,r);}return n;}
+  function startsPrimary(t){return t&&(t.type==="num"||t.type==="x"||t.type==="fn"||isOp(t,"("));}
+  function expr(){var n=term();while(isOp(peek(),"+")||isOp(peek(),"-")){var op=toks[pos++].v,r=term();n=vop(op==="+"?"add":"sub",n,r);}return n;}
   function term(){var n=unary();for(;;){var t=peek();
-      if(isOp(t,"*")){pos++;n=R.mul(n,unary());}
-      else if(isOp(t,"/")){pos++;n=R.div(n,unary());}
-      else if(startsPrimary(t))n=R.mul(n,power());
+      if(isOp(t,"*")){pos++;n=vop("mul",n,unary());}
+      else if(isOp(t,"/")){pos++;n=vop("div",n,unary());}
+      else if(startsPrimary(t))n=vop("mul",n,power());
       else return n;}}
-  function unary(){if(isOp(peek(),"-")){pos++;return R.neg(unary());}if(isOp(peek(),"+")){pos++;return unary();}return power();}
+  function unary(){if(isOp(peek(),"-")){pos++;var u=unary();return u.r?Vr(R.neg(u.r)):Vf(function(x){return -u.ev(x);});}
+    if(isOp(peek(),"+")){pos++;return unary();}return power();}
+  function expOf(b,e){ // b^e(x) for a constant base b > 0
+    var c=constOf(e); if(c!==null) return Vr(R.num(Math.pow(b,c)));
+    var E=e.ev; return Vf(function(x){return Math.pow(b,E(x));});
+  }
   function power(){var base=primary();
-    if(isOp(peek(),"^")){pos++;var e=unary();
-      if(deg(e.n)>0||deg(e.d)>0) throw new Error("Exponents must be whole numbers, not expressions with x.");
-      var v=e.n[0]/e.d[0];
-      if(Math.abs(v-Math.round(v))>1e-9) throw new Error("Exponents must be whole numbers (roots are not polynomial or rational).");
-      v=Math.round(v); if(Math.abs(v)>20) throw new Error("Exponent too large (max 20).");
-      return R.pow(base,v);}
-    return base;}
+    if(!isOp(peek(),"^")) return base;
+    pos++; var e=unary(), ec=constOf(e), bc=constOf(base);
+    if(ec===null){ // x in the exponent: an exponential
+      if(bc===null) throw new Error("When x is in the exponent, the base must be a number (like 2^x or e^x), not an expression with x.");
+      if(!(bc>0)) throw new Error("The base of an exponential must be positive (like 2^x or (1/2)^x).");
+      return expOf(bc,e);
+    }
+    var whole=Math.abs(ec-Math.round(ec))<=1e-9;
+    if(bc!==null&&!whole){ if(bc<0) throw new Error("A negative number to a fractional power is not a real number."); return Vr(R.num(Math.pow(bc,ec))); }
+    if(!whole){
+      if(base.r) throw new Error("Exponents on x must be whole numbers (roots are not polynomial or rational).");
+      var B0=base.ev; return Vf(function(x){return Math.pow(B0(x),ec);});
+    }
+    var v=Math.round(ec); if(Math.abs(v)>20) throw new Error("Exponent too large (max 20).");
+    if(base.r) return Vr(R.pow(base.r,v));
+    var B=base.ev; return Vf(function(x){return Math.pow(B(x),v);});
+  }
   function primary(){var t=peek();
     if(!t) throw new Error("The expression ends too early.");
-    if(t.type==="num"){pos++;return R.num(t.v);}
-    if(t.type==="x"){pos++;return R.x();}
+    if(t.type==="num"){pos++;return Vr(R.num(t.v));}
+    if(t.type==="x"){pos++;return Vr(R.x());}
+    if(t.type==="fn"){pos++;if(!isOp(peek(),"("))throw new Error('Write exp( ) with parentheses, like exp(2x).');
+      pos++;var a=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;return expOf(Math.E,a);}
     if(isOp(t,"(")){pos++;var e=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;return e;}
     throw new Error('Unexpected "'+t.v+'"');}
   var out=expr();
   if(pos<toks.length) throw new Error('Unexpected "'+(toks[pos].v||"x")+'"');
-  if(isZeroP(trim(out.d))) throw new Error("The denominator is zero.");
-  if(deg(out.n)>24||deg(out.d)>24) throw new Error("Degree too high for this tool (max 24).");
-  return out;
+  if(!out.r) return {ev:out.ev};
+  if(isZeroP(trim(out.r.d))) throw new Error("The denominator is zero.");
+  if(deg(out.r.n)>24||deg(out.r.d)>24) throw new Error("Degree too high for this tool (max 24).");
+  return {rat:out.r};
 }
 
 /* ================= roots ================= */
@@ -426,6 +458,43 @@ function analyze(rat){
   return F;
 }
 function snapY(y){var s=snap(y);if(Math.abs(s)<1e-12)return 0;return s;}
+
+/* Exponential f: anything with x in an exponent must reduce to f(x) = A·r^x + C
+   (2^x, 3·(1/2)^(x − 1) + 2, e^(−x), 5 − 2^(x+1), …). Fit A, r, C from f(0), f(1), f(2),
+   then check the fit at other x so mixes like x·2^x or 2^x + x are refused. */
+function analyzeExp(ev){
+  var y0=ev(0),y1=ev(1),y2=ev(2);
+  var bad=new Error("Exponential functions must reduce to the form a·bˣ + c, like 2^x, 3(1/2)^(x − 1) + 2 or e^(−x) − 4. Mixes such as x·2^x or 2^x + x are not supported.");
+  if(!isFinite(y0)||!isFinite(y1)||!isFinite(y2)) throw bad;
+  var d1=y1-y0, d2=y2-y1, sc=1+Math.abs(y0)+Math.abs(y1)+Math.abs(y2);
+  if(Math.abs(d1)<1e-12*sc&&Math.abs(d2)<1e-12*sc) return analyze({n:[snapY(y0)],d:[1]}); // e.g. 1^x
+  var r=d2/d1; if(!(r>0)||Math.abs(r-1)<1e-9) throw bad;
+  var A=d1/(r-1), C=y0-A;
+  [-2.5,-1.3,-0.4,0.7,1.5,3.2,4.1].forEach(function(x){
+    var want=ev(x), got=C+A*Math.pow(r,x);
+    if(!(Math.abs(want-got)<=1e-7*(Math.abs(want)+Math.abs(C)+Math.abs(A)+1))) throw bad;
+  });
+  A=snapY(A); C=snapY(C); r=Math.abs(r-Math.E)<1e-9?Math.E:snap(r);
+  var f=function(x){return A*Math.pow(r,x)+C;};
+  var zeros=[], q=-C/A;
+  if(q>0){var z=snapY(Math.log(q)/Math.log(r)); zeros.push({x:z,m:1});}
+  var extra=[-1,1].map(function(x){return {x:x,y:snapY(f(x)),label:"point at x = "+fmt(x)};})
+    .filter(function(p){return Math.abs(p.y)<=Math.max(60,3*Math.abs(A+C));}); // keep the view sane for e^(5x)
+  var F={kind:"exp",A:A,r:r,C:C,N:null,D:null,f:f,va:[],holes:[],zeros:zeros,crit:[],yint:{x:0,y:snapY(A+C)},
+    end:{type:"h",L:C,side:r>1?-1:1},excl:[],dn:-1,dd:-1,isConst:false,extra:extra};
+  F.keys=buildKeys(F);
+  F.range=[A>0?{lo:C,hi:INF,lc:false,hc:false}:{lo:-INF,hi:C,lc:false,hc:false}];
+  return F;
+}
+function expHTML(F){ // e.g. f(x) = 6·(1/2)<sup>x</sup> + 2, or e<sup>−x</sup> − 4 when the base is e^k
+  var nice=function(v){return !/\./.test(fmt(v));}, k=snap(Math.log(F.r)), bx;
+  if(F.r===Math.E) bx="e<sup>x</sup>";
+  else if(!nice(F.r)&&nice(k)) { var ks=fmt(k); bx="e<sup>"+(k===-1?"−":ks.indexOf("/")>=0?"("+ks+")":ks)+"x</sup>"; }
+  else { var b=fmt(F.r); bx=(b.indexOf("/")>=0?"("+b+")":b)+"<sup>x</sup>"; }
+  var a=F.A===1?"":F.A===-1?"−":fmt(F.A)+"·";
+  var kind=F.r>1?"b > 1":"0 < b < 1"; if(F.A>0) kind=(F.r>1?"growth, ":"decay, ")+kind;
+  return "f(x) = "+a+bx+sgnTerm(F.C)+" ("+kind+")";
+}
 function buildKeys(F){
   var pts=[];
   function add(x,y,label,hole){
@@ -438,6 +507,7 @@ function buildKeys(F){
   var quad=F.dn===2&&F.dd===0;
   F.crit.forEach(function(c){add(c.x,c.y,quad?"vertex":c.kind==="max"?"rel. max":"rel. min");});
   F.holes.forEach(function(h){add(h.x,h.y,"hole",true);});
+  (F.extra||[]).forEach(function(e){add(e.x,e.y,e.label);});
   pts.sort(function(p,q){return p.x-q.x||p.y-q.y;});
   pts.forEach(function(p,i){p.id=String.fromCharCode(65+(i%26))+(i>=26?Math.floor(i/26):"");});
   return pts;
@@ -564,11 +634,11 @@ function gHoles(p,F){
 }
 function gEnd(p,F){
   var e=F.end; if(!e||p.b===0||p.a===0) return null;
-  if(e.type==="h") return {type:"h",L:p.a*e.L+p.k};
+  if(e.type==="h") return {type:"h",L:p.a*e.L+p.k,side:e.side?(p.b<0?-e.side:e.side):0}; // f(bx) with b < 0 flips which end
   var m=p.a*e.m*p.b; return {type:"o",m:m,c:m*p.h+p.a*e.c+p.k};
 }
 function lineText(e){
-  if(e.type==="h") return "y = "+fmt(e.L);
+  if(e.type==="h") return "y = "+fmt(e.L)+(e.side?" (as x → "+(e.side<0?"−∞":"∞")+")":"");
   var ms=e.m===1?"":e.m===-1?"−":fmt(e.m)+"·";
   var cs=e.c===0?"":(e.c>0?" + ":" − ")+fmt(Math.abs(e.c));
   return "y = "+ms+"x"+cs;
@@ -911,8 +981,9 @@ function setMode(m){
 function setFunction(text){
   var msg=$("fxMsg"), inp=$("fx");
   try{
-    var F=analyze(parseRational(text));
+    var P=parseFunction(text), F=P.rat?analyze(P.rat):analyzeExp(P.ev);
     st.F=F; msg.hidden=true; inp.classList.remove("err");
+    $("fxNote").hidden=F.kind!=="exp"; if(F.kind==="exp") $("fxNote").innerHTML="Read as "+expHTML(F)+".";
     fitView(); setMode(st.mode);
     return true;
   }catch(e){
