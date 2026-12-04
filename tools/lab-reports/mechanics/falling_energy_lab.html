@@ -704,7 +704,7 @@ const LINK_SESSION = params.get('session') || '';
 const LINK_MODE = ['group', 'individual'].includes(params.get('mode')) ? params.get('mode') : '';
 const STORE = 'lab_' + LAB_ID + '_' + (LINK_SESSION || 'default');
 
-const MIN_POINTS = 8;
+const MIN_POINTS = 3;   // the least the two halves of the fall need (start, middle, end)
 const G_ACC = 9.8;   // m/s², the same value the Video Tracker uses for U = m·g·y
 const OBJ = { cone: { name: 'the cone', short: 'Cone' }, ball: { name: 'the object', short: 'Free fall' } };
 const ERRORS = [
@@ -1081,7 +1081,7 @@ function refreshTrack(k) {
   document.getElementById(k + '-table').innerHTML = '<thead><tr><th>#</th><th>t (s)</th><th>y (cm)</th><th>K (mJ)</th><th>U<sub>g</sub> (mJ)</th></tr></thead><tbody>' +
     r.map((p, i) => `<tr><td>${i + 1}</td><td>${p.t.toFixed(4)}</td><td>${p.y.toFixed(2)}</td><td>${cell(p.K)}</td><td>${cell(p.U)}</td></tr>`).join('') + '</tbody>';
   const msg = document.getElementById(k + '-msg'), warn = [];
-  if (er.length < MIN_POINTS) warn.push(`Only ${er.length} points have energies. Track at least ${MIN_POINTS}, ideally one per frame from the release to the bottom.`);
+  if (er.length < MIN_POINTS) warn.push(`Only ${er.length} points have energies. Track at least ${MIN_POINTS}: the start, the middle and the end of the fall.`);
   if (er.length && er.filter(p => p.y < -1).length > er.length / 2) warn.push('Most of your y values are negative: the origin is not at the bottom. In the Video Tracker, drag the origin to the bottom mark (the floor) and export again.');
   const extra = document.getElementById(k + '-msg-extra') || Object.assign(document.createElement('div'), { id: k + '-msg-extra' });
   msg.after(extra);
