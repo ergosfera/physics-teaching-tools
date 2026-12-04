@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Series & Parallel Resistors Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔀</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  :root {
+    --bg: #0d1117; --surface: #161b22; --surface2: #1c2128; --border: #30363d; --text: #e6edf3; --muted: #8b949e;
+    --accent: #58a6ff; --accent-soft: rgba(88,166,255,.12); --green: #3fb950; --green-soft: rgba(63,185,80,.12);
+    --amber: #d29922; --amber-soft: rgba(210,153,34,.14); --red: #f85149; --radius: 12px;
+  }
+  body.light {
+    --bg: #f6f8fa; --surface: #ffffff; --surface2: #f0f3f6; --border: #d0d7de; --text: #1f2328; --muted: #656d76;
+    --accent: #0969da; --accent-soft: rgba(9,105,218,.08); --green: #1a7f37; --green-soft: rgba(26,127,55,.09);
+    --amber: #9a6700; --amber-soft: rgba(154,103,0,.10); --red: #cf222e;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.5; min-height: 100vh; }
+
+  header { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header h1 { font-size: 1.1rem; font-weight: 800; letter-spacing: -.3px; }
+  header h1 span { color: var(--accent); }
+  .progress { flex: 1; min-width: 140px; display: flex; gap: 4px; }
+  .progress i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border); }
+  .progress i.done { background: var(--green); border-color: var(--green); }
+  .progress i.current { background: var(--accent); border-color: var(--accent); }
+  .save-state { font-size: .75rem; color: var(--muted); white-space: nowrap; }
+  .pill-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); border-radius: 20px; padding: 5px 12px; font: inherit; font-size: .75rem; font-weight: 600; cursor: pointer; }
+  .pill-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 60px; }
+  .intro { color: var(--muted); font-size: .92rem; margin-bottom: 20px; }
+  .intro b { color: var(--text); }
+
+  .step { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 16px; overflow: hidden; }
+  .step-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+  .step-head .num { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: .9rem; background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+  .step.done .num { background: var(--green); border-color: var(--green); color: #fff; }
+  .step.active .num { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .step-head h2 { font-size: 1.02rem; font-weight: 700; flex: 1; }
+  .step-head .status { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .step.done .status { color: var(--green); }
+  .step-body { padding: 18px; display: grid; gap: 16px; }
+  .step-lock { display: none; padding: 14px 18px; color: var(--muted); font-size: .88rem; }
+  .step.locked .step-body { display: none; }
+  .step.locked .step-lock { display: block; }
+  .step.locked .step-head { border-bottom: none; opacity: .6; }
+
+  p.lead { font-size: .93rem; }
+  h3.sub { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  label.f { display: grid; gap: 5px; font-size: .82rem; font-weight: 600; color: var(--muted); align-content: end; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+  input[type=text], input[type=number], textarea, select { width: 100%; font: inherit; font-size: .95rem; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  textarea { min-height: 84px; resize: vertical; line-height: 1.45; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent); }
+  .q { display: grid; gap: 6px; }
+  .q .qt { font-size: .93rem; font-weight: 600; }
+  .q .qt em { font-style: normal; color: var(--accent); }
+  .wc { font-size: .72rem; color: var(--muted); text-align: right; }
+  .wc.ok { color: var(--green); }
+  .choices { display: grid; gap: 6px; }
+  .choices.row { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+  .choices label { display: flex; align-items: center; gap: 10px; cursor: pointer; border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: .92rem; }
+  .choices label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px; }
+  .checks label { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; cursor: pointer; }
+  .checks input { margin-top: 4px; }
+  .btn { font: inherit; font-weight: 700; font-size: .9rem; cursor: pointer; border-radius: 8px; padding: 9px 16px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); text-decoration: none; display: inline-block; }
+  .btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.1); color: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row-btns { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .note { border-radius: 8px; padding: 10px 14px; font-size: .88rem; background: var(--accent-soft); border-left: 3px solid var(--accent); }
+  .note.warn { background: var(--amber-soft); border-left-color: var(--amber); }
+  .note.good { background: var(--green-soft); border-left-color: var(--green); }
+  .note ul { padding-left: 18px; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 12px; }
+  .card-title { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+  .card-title .pill { font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 10px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
+  .eq { font-family: Consolas, 'Courier New', monospace; font-size: .95rem; }
+  .chk { font-size: .82rem; font-weight: 700; }
+  .chk.ok { color: var(--green); } .chk.bad { color: var(--amber); }
+  .table-wrap { overflow-x: auto; }
+  table.data { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  table.data th { text-align: left; font-size: .74rem; color: var(--muted); font-weight: 700; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.data td { padding: 5px 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.data td.ok { color: var(--green); font-weight: 700; } table.data td.bad { color: var(--amber); font-weight: 700; }
+  .plot { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+  .plot text { fill: var(--muted); font-size: 12px; font-family: 'Segoe UI', system-ui, sans-serif; }
+  .plot .axis { stroke: var(--muted); stroke-width: 1; }
+  .plot .grid { stroke: var(--border); stroke-width: 1; }
+  .plot .lbl { fill: var(--text); font-weight: 600; }
+  .caption { font-size: .82rem; color: var(--muted); }
+  .summary { display: grid; gap: 4px; font-size: .9rem; }
+  .summary div::before { content: '○ '; color: var(--muted); }
+  .summary div.ok::before { content: '✓ '; color: var(--green); font-weight: 800; }
+  ol.howto { padding-left: 22px; display: grid; gap: 6px; font-size: .9rem; }
+  ol.howto li::marker { color: var(--accent); font-weight: 800; }
+
+  /* circuit figures (SP.draw) */
+  .fig { display: grid; justify-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px; color: var(--text); }
+  .schem { width: 100%; height: auto; display: block; }
+  .schem text { font-family: 'Segoe UI', system-ui, sans-serif; }
+  .build { display: grid; grid-template-columns: minmax(240px, 1fr) 1.3fr; gap: 14px; align-items: start; }
+  @media (max-width: 760px) { .build { grid-template-columns: 1fr; } }
+
+  /* the embedded simulator */
+  .sim-wrap { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface2); }
+  .sim-wrap iframe { display: block; width: 100%; height: 560px; border: 0; }
+  .sim-wrap:fullscreen iframe { height: 100vh; }
+  .sim-wrap .fs { position: absolute; left: 8px; bottom: 8px; z-index: 2; }
+  .sim-out { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 760px) { .sim-out { grid-template-columns: 1fr; } }
+
+  dialog.guide { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); width: min(820px, 94vw); max-height: 90vh; margin: auto; padding: 0; }
+  dialog.guide::backdrop { background: rgba(0,0,0,.55); }
+  .guide-head { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 18px; display: flex; align-items: center; gap: 10px; }
+  .guide-head h2 { font-size: 1.05rem; font-weight: 800; flex: 1; }
+  .guide-body { padding: 18px; display: grid; gap: 18px; font-size: .92rem; }
+  .guide-body h3 { font-size: .76rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .guide-body ol, .guide-body ul { padding-left: 22px; display: grid; gap: 6px; }
+  .guide-materials { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 620px) { .guide-materials { grid-template-columns: 1fr; } }
+  .guide-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .guide-box .bt { font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+  .guide-foot { padding: 0 18px 18px; display: flex; justify-content: flex-end; }
+  table.code td { padding: 2px 10px 2px 0; font-size: .85rem; }
+  .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border); vertical-align: middle; margin-right: 6px; }
+  footer { text-align: center; font-size: .75rem; color: var(--muted); padding: 10px 16px 40px; }
+  footer button { background: none; border: none; color: var(--muted); text-decoration: underline; cursor: pointer; font: inherit; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="pill-btn" href="../../../index.html#lab-reports" style="text-decoration:none">← Lab Reports</a>
+  <h1>🔀 <span>Series &amp; Parallel</span> Resistors Lab</h1>
+  <div class="progress" id="progress"></div>
+  <span class="save-state" id="save-state">Saved on this computer</span>
+  <button class="pill-btn" data-guide>📋 Lab guide</button>
+  <button class="pill-btn" id="theme-toggle">☀ Light</button>
+</header>
+
+<main>
+  <p class="intro"><span data-team>Work <b>with your partner</b> through the steps in order.</span><span data-solo hidden>Measure with your group, but <b>write this report on your own</b>, in your own words. Go through the steps in order.</span> Each step unlocks the next one. You only need the <b>ohmmeter</b>: no battery. Every combination is built twice, <b>on the breadboard</b> with your real resistors, and <b>in the simulator</b> inside this page. Your work is saved on this computer as you type. When you finish, send the report to your teacher.</p>
+
+  <!-- 1 TEAM -->
+  <section class="step" data-step="1">
+    <div class="step-head"><span class="num">1</span><h2>Your team</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="q">
+        <div class="qt">Who writes this report? Do what your teacher told you.</div>
+        <div class="choices">
+          <label><input type="radio" name="mode" value="group"> Our group: one report for the whole group</label>
+          <label><input type="radio" name="mode" value="individual"> Just me: my own report, in my own words</label>
+        </div>
+      </div>
+      <div class="grid2">
+        <label class="f"><span>Class / session code</span><input type="text" data-bind="session" id="session-input" placeholder="e.g. AP2-B"></label>
+        <label class="f"><span>Group number</span><input type="text" inputmode="numeric" data-bind="group" placeholder="e.g. 4"></label>
+      </div>
+      <div class="grid2">
+        <label class="f"><span data-team>Student 1</span><span data-solo hidden>Your name</span><input type="text" data-bind="students.0" placeholder="Full name"></label>
+        <label class="f" data-team><span>Student 2</span><input type="text" data-bind="students.1" placeholder="Full name"></label>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 PREDICT -->
+  <section class="step" data-step="2">
+    <div class="step-head"><span class="num">2</span><h2>Predict before you build</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">You will connect three resistors in <b>series</b> (one after the other: a single path from one end to the other) and in <b>parallel</b> (side by side: each one connected between the same two points). The <b>equivalent resistance</b> R<sub>eq</sub> is the resistance of the whole combination, measured between its two ends: the one resistor that could replace all of them. Before you measure, <b>discuss with your partner</b>:</p>
+      <div class="q">
+        <div class="qt">You add a fourth resistor <em>in series</em> with the others. The equivalent resistance…</div>
+        <div class="choices row" data-radio="prediction.series">
+          <label><input type="radio" name="pred-s" value="up"> increases</label>
+          <label><input type="radio" name="pred-s" value="down"> decreases</label>
+          <label><input type="radio" name="pred-s" value="same"> stays the same</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">You add a fourth resistor <em>in parallel</em> with the others. The equivalent resistance…</div>
+        <div class="choices row" data-radio="prediction.parallel">
+          <label><input type="radio" name="pred-p" value="up"> increases</label>
+          <label><input type="radio" name="pred-p" value="down"> decreases</label>
+          <label><input type="radio" name="pred-p" value="same"> stays the same</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">Three different resistors <em>in parallel</em>. Their equivalent resistance is…</div>
+        <div class="choices row" data-radio="prediction.smallest">
+          <label><input type="radio" name="pred-m" value="above"> bigger than the biggest one</label>
+          <label><input type="radio" name="pred-m" value="between"> between the smallest and the biggest</label>
+          <label><input type="radio" name="pred-m" value="below"> smaller than the smallest one</label>
+        </div>
+      </div>
+      <div class="q">
+        <div class="qt">Explain your three choices. Think of what the charges have to go through, and how many paths they have.</div>
+        <textarea data-bind="prediction.why" data-min="15"></textarea>
+        <div class="wc" data-wc="prediction.why"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 RESISTORS -->
+  <section class="step" data-step="3">
+    <div class="step-head"><span class="num">3</span><h2>Your three resistors</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">Take three <b>different</b> resistors and call them R1, R2 and R3 (keep them in that order for the whole lab). For each one, read its value from the <b>color bands</b>, then <b>measure</b> it with the ohmmeter.</p>
+      <ol class="howto">
+        <li>Hold the resistor with the <b>tolerance band</b> (gold or silver, set a little apart) on the right. Read the bands from the left: first digit, second digit, then the <b>multiplier</b> (how many zeros).</li>
+        <li>The tolerance band says how far the real value may be from the label: <b>gold ±5 %</b>, <b>silver ±10 %</b>, brown ±1 %, red ±2 %.</li>
+        <li>Turn the multimeter to <b>Ω</b>, on a range just above the value you read. Touch the two leads together first: it should read about 0 Ω.</li>
+        <li>Measure each resistor <b>on its own</b>, out of the breadboard. Don't hold both ends with your fingers.</li>
+      </ol>
+      <details class="card"><summary class="sub" style="cursor:pointer;list-style-position:inside">🎨 The color code</summary>
+        <div class="table-wrap"><table class="code" id="color-code"></table></div>
+      </details>
+      <div class="grid2" id="res-cards" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+      <div class="q">
+        <div class="qt">Why must each resistor be measured on its own, out of the circuit, and why must your fingers not touch both ends?</div>
+        <textarea data-bind="answers.ohm" data-min="10"></textarea>
+        <div class="wc" data-wc="answers.ohm"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 SERIES · 5 PARALLEL · 6 COMBINATION: built by renderCircuitStep() -->
+  <section class="step" data-step="4">
+    <div class="step-head"><span class="num">4</span><h2>Series: R1, R2 and R3 one after the other</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body" id="cs-series"></div>
+  </section>
+  <section class="step" data-step="5">
+    <div class="step-head"><span class="num">5</span><h2>Parallel: R1, R2 and R3 side by side</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body" id="cs-parallel"></div>
+  </section>
+  <section class="step" data-step="6">
+    <div class="step-head"><span class="num">6</span><h2>Combination: R1 in series with R2 ∥ R3</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body" id="cs-combo"></div>
+  </section>
+
+  <!-- 7 COMPARE -->
+  <section class="step" data-step="7">
+    <div class="step-head"><span class="num">7</span><h2>Your three combinations side by side</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="table-wrap"><table class="data" id="summary-table"></table></div>
+      <p class="caption">Each bar is how far a measured R<sub>eq</sub> is from the one you calculated from your three measured resistances. The shaded band is ±5 %.</p>
+      <svg class="plot" id="diff-plot" viewBox="0 0 640 280"></svg>
+      <div class="q">
+        <div class="qt">The simulator reads almost exactly what you calculated, but your real ohmmeter doesn't. Which real measurement was farthest off, and what in the real circuit (and not in the simulator) could explain it?</div>
+        <textarea data-bind="answers.compare" data-min="15"></textarea>
+        <div class="wc" data-wc="answers.compare"></div>
+      </div>
+      <div class="q">
+        <div class="qt">Your parallel R<sub>eq</sub> is smaller than even the smallest of the three resistors. Explain why connecting a resistor <em>in parallel</em> lowers the resistance, while connecting it <em>in series</em> raises it.</div>
+        <textarea data-bind="answers.why" data-min="20"></textarea>
+        <div class="wc" data-wc="answers.why"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 THINK -->
+  <section class="step" data-step="8">
+    <div class="step-head"><span class="num">8</span><h2>Think like a physicist</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <p class="lead">Use the simulators in steps 4–6 to <b>test</b> your answers: change the circuit, read the ohmmeter, then put it back the way it was.</p>
+      <div class="q">
+        <div class="qt">In the simulator, add a fourth resistor <em>in parallel</em> to your parallel circuit, then a fourth resistor <em>in series</em> to your series circuit. What happened to R<sub>eq</sub> each time (give the readings)? Were your predictions in step 2 right?</div>
+        <textarea data-bind="answers.add" data-min="20"></textarea>
+        <div class="wc" data-wc="answers.add"></div>
+      </div>
+      <div class="q">
+        <div class="qt">Two <em>identical</em> resistors R in parallel: what is R<sub>eq</sub>? And n identical resistors in parallel? Show it with the formula, then check it in the simulator.</div>
+        <textarea data-bind="answers.identical" data-min="15"></textarea>
+        <div class="wc" data-wc="answers.identical"></div>
+      </div>
+      <div class="q">
+        <div class="qt">With your three resistors, which arrangement gives the <em>largest</em> R<sub>eq</sub>, and which the <em>smallest</em>? Find one more arrangement (not one of the three you built), calculate its R<sub>eq</sub>, and say where it falls.</div>
+        <textarea data-bind="answers.arrange" data-min="20"></textarea>
+        <div class="wc" data-wc="answers.arrange"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9 CONCLUDE -->
+  <section class="step" data-step="9">
+    <div class="step-head"><span class="num">9</span><h2>Conclude</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="q">
+        <div class="qt">Which sources of error affected your real measurements most? Discuss and choose.</div>
+        <div class="checks" id="err-checks"></div>
+        <textarea data-bind="conclusion.errtext" placeholder="Other sources of error, or how you could reduce them (optional)" style="min-height:60px"></textarea>
+      </div>
+      <div class="q">
+        <div class="qt">Conclusion: how does the equivalent resistance behave in series and in parallel? Support each claim with your numbers (calculated, measured and simulated).</div>
+        <textarea data-bind="conclusion.text" data-min="40" style="min-height:130px"></textarea>
+        <div class="wc" data-wc="conclusion.text"></div>
+      </div>
+      <div class="q">
+        <div class="qt"><span data-team>How did you share the work?</span><span data-solo hidden>How did your group share the work, and what did you do yourself?</span></div>
+        <textarea data-bind="conclusion.roles" data-min="5" style="min-height:60px"></textarea>
+        <div class="wc" data-wc="conclusion.roles"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10 SUBMIT -->
+  <section class="step" data-step="10">
+    <div class="step-head"><span class="num">10</span><h2>Send your report</h2><span class="status"></span></div>
+    <div class="step-lock"></div>
+    <div class="step-body">
+      <div class="summary" id="summary"></div>
+      <div class="row-btns">
+        <button class="btn primary" id="send">📤 Send to teacher</button>
+        <button class="btn" id="download">⬇ Download backup file</button>
+        <button class="btn" id="next-group">👥 New report for the next group</button>
+      </div>
+      <div id="send-status"></div>
+    </div>
+  </section>
+</main>
+
+<dialog class="guide" id="guide">
+  <div class="guide-head"><h2>📋 Lab guide: Series &amp; Parallel Resistors</h2><button class="pill-btn" data-guide-close>Close</button></div>
+  <div class="guide-body">
+    <p class="note">Read this together before you start. The detailed instructions are inside each step. You can open this guide again with the <b>📋 Lab guide</b> button at the top.</p>
+    <section>
+      <h3>Goal</h3>
+      <p>Find how the <b>equivalent resistance</b> of three resistors depends on how they are connected: in series, in parallel, and a combination of both. You calculate it, measure it with the <b>ohmmeter</b> on a breadboard, and build the same combination in a <b>simulator</b>.</p>
+    </section>
+    <section>
+      <h3>What you'll do</h3>
+      <ol>
+        <li><b>Predict</b> (step 2) and <b>measure your three resistors</b> (step 3).</li>
+        <li><b>Build three combinations</b> (steps 4, 5 and 6): series, parallel and R1 + (R2 ∥ R3). For each one: calculate R<sub>eq</sub>, measure it with the ohmmeter on the breadboard, and measure it in the simulator.</li>
+        <li><b>Compare and think</b> (steps 7 and 8).</li>
+        <li><b>Conclude and send</b> (steps 9 and 10).</li>
+      </ol>
+    </section>
+    <section>
+      <h3>Materials</h3>
+      <div class="guide-materials">
+        <div class="guide-box"><div class="bt">Each group</div>
+          <ul><li>Three different resistors</li><li>A breadboard and jumper wires</li><li>A multimeter (used as an ohmmeter)</li><li>A computer with this page</li></ul>
+        </div>
+        <div class="guide-box"><div class="bt">Tips</div>
+          <ul><li><b>No battery</b> in this lab: an ohmmeter measures with its own tiny current, and must never be connected to a powered circuit.</li><li>Press the leads firmly on the ends of the combination.</li><li>Don't touch both leads with your fingers while you measure.</li></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="guide-foot"><button class="btn primary" data-guide-close>Got it, let's start</button></div>
+</dialog>
+
+<dialog class="guide" id="who-dlg">
+  <div class="guide-head"><h2>👋 Whose report is this?</h2></div>
+  <div class="guide-body">
+    <p>This computer already has a report for this lab:</p>
+    <div class="note" id="who-cur"></div>
+    <p>Is it yours? If not, start a new report. The one already here is <b>kept on this computer</b>, so it is not lost.</p>
+    <div class="row-btns"><button class="btn primary" id="who-continue">Yes, it's ours: continue</button><button class="btn" id="who-new">No, start a new report</button></div>
+  </div>
+</dialog>
+
+<dialog class="guide" id="arch-dlg">
+  <div class="guide-head"><h2>🗂 Earlier reports on this computer</h2><button class="pill-btn" id="arch-close">Close</button></div>
+  <div class="guide-body">
+    <p class="note">Reports that earlier groups left on this computer. If one was not sent, download it and give the file to your teacher.</p>
+    <div id="arch-list" style="display:grid;gap:8px"></div>
+  </div>
+</dialog>
+
+<footer>
+  Series &amp; Parallel Resistors Lab · Ergosfera Teaching Tools · <button id="reset">Start a new report</button> · <button id="arch-open" hidden>Earlier reports on this computer</button>
+</footer>
+
+<script src="../lab-closing.js"></script>
+<script src="../lab-privacy.js"></script>
+<script src="../lab-history.js"></script>
+<script src="../lab-missing.js"></script>
+<script src="series_parallel_common.js"></script>
+<script>
+const LAB_ID = 'series-parallel';
+const params = new URLSearchParams(location.search);
+const API = params.get('api') || '';
+const LINK_SESSION = params.get('session') || '';
+const LINK_MODE = ['group', 'individual'].includes(params.get('mode')) ? params.get('mode') : '';
+const STORE = 'lab_' + LAB_ID + '_' + (LINK_SESSION || 'default');
+// The simulator offers only what this lab uses: wires, resistors and the ohmmeter
+const SIM_PAGE = '../../physics/electricity/circuit_lab.html?embed=1&parts=wire,resistor,ohmmeter';
+const { num, fmt, ohms, KINDS } = SP;
+const ERRORS = [
+  ['tolerance', 'Real resistances differ from the color code (tolerance)'],
+  ['leads', 'Resistance of the ohmmeter\'s own leads (it doesn\'t read exactly 0 Ω with them touching)'],
+  ['contacts', 'Loose contacts in the breadboard or at the leads'],
+  ['fingers', 'Fingers touching both leads (the body in parallel)'],
+  ['range', 'Meter range or resolution (too few digits)'],
+  ['wiring', 'A resistor in the wrong place, or a wrong connection'],
+];
+const STEP_OF = { series: 4, parallel: 5, combo: 6 };
+
+// ── State ───────────────────────────────────────────────────
+function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+const blankRes = () => ({ colors: '', nominal: '', tol: '', measured: '' });
+const blankReal = () => ({ Rth: '', Rohm: '' });
+function blank() {
+  return {
+    schema: 2, lab: LAB_ID, id: rid(), session: LINK_SESSION, mode: LINK_MODE, group: '', students: ['', ''],
+    prediction: { series: '', parallel: '', smallest: '', why: '' },
+    resistors: [blankRes(), blankRes(), blankRes()],
+    real: { series: blankReal(), parallel: blankReal(), combo: blankReal() },
+    sim: { series: null, parallel: null, combo: null },
+    answers: { ohm: '', combo: '', compare: '', why: '', add: '', identical: '', arrange: '' },
+    conclusion: { errors: [], errtext: '', text: '', roles: '' },
+    startedAt: new Date().toISOString(), unlocked: 1, sent: null,
+  };
+}
+function merge(saved) {
+  const b = blank();
+  Object.keys(b).forEach(k => {
+    if (!(k in saved)) return;
+    b[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? Object.assign(b[k], saved[k]) : saved[k];
+  });
+  Object.keys(saved).forEach(k => { if (!(k in b)) b[k] = saved[k]; });
+  b.resistors = Array.from({ length: 3 }, (_, i) => Object.assign(blankRes(), (saved.resistors || [])[i] || {}));
+  KINDS.forEach(k => { b.real[k] = Object.assign(blankReal(), (saved.real || {})[k] || {}); });
+  return b;
+}
+let S = blank();
+try { const saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved && saved.lab === LAB_ID) S = merge(saved); } catch (e) {}
+if (LINK_SESSION) S.session = LINK_SESSION;
+if (LINK_MODE) S.mode = LINK_MODE;
+
+let saveTimer;
+function save() {
+  S.savedAt = new Date().toISOString();
+  let ok = true;
+  try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { ok = false; }
+  const el = document.getElementById('save-state');
+  el.textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { el.textContent = ok ? 'Saved on this computer ✓' : '⚠ Could not save on this computer'; }, 400);
+}
+function getPath(path, root = S) { return path.split('.').reduce((o, k) => (o == null ? o : o[k]), root); }
+function setPath(path, v, root = S) {
+  const keys = path.split('.'); let o = root;
+  keys.slice(0, -1).forEach(k => { o = o[k]; });
+  o[keys[keys.length - 1]] = v;
+}
+const words = s => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const A = () => SP.analyze(S);
+const fin = x => isFinite(num(x));
+
+// ── Steps ───────────────────────────────────────────────────
+const realDone = kind => fin(S.real[kind].Rth) && fin(S.real[kind].Rohm);
+const DONE = {
+  1: () => S.mode && S.group.trim() && S.students[0].trim() && (S.mode === 'individual' || S.students[1].trim()) && S.session.trim(),
+  2: () => S.prediction.series && S.prediction.parallel && S.prediction.smallest && words(S.prediction.why) >= 15,
+  3: () => S.resistors.every(r => num(r.nominal) > 0 && r.tol && num(r.measured) > 0) && words(S.answers.ohm) >= 10,
+  4: () => realDone('series') && A().c.series.sim.ok,
+  5: () => realDone('parallel') && A().c.parallel.sim.ok,
+  6: () => realDone('combo') && A().c.combo.sim.ok && words(S.answers.combo) >= 12,
+  7: () => words(S.answers.compare) >= 15 && words(S.answers.why) >= 20,
+  8: () => words(S.answers.add) >= 20 && words(S.answers.identical) >= 15 && words(S.answers.arrange) >= 20,
+  9: () => words(S.conclusion.text) >= 40 && words(S.conclusion.roles) >= 5,
+  10: () => !!S.sent,
+};
+const NSTEPS = 10;
+// What still blocks a combination step when only the simulator is wrong
+const simHint = kind => () => {
+  const s = A().c[kind].sim;
+  return realDone(kind) && !s.ok ? s.problems.map(text => ({ text: 'Simulator: ' + text, el: `#sim-${kind}` })) : [];
+};
+
+// ── Step 3: resistors ───────────────────────────────────────
+const BANDS = [['black', '#000'], ['brown', '#7b4a12'], ['red', '#d42a2a'], ['orange', '#f07d16'], ['yellow', '#f3d21b'], ['green', '#2e9e44'], ['blue', '#2563eb'], ['violet', '#8b46d1'], ['grey', '#8a8a8a'], ['white', '#fff']];
+document.getElementById('color-code').innerHTML = '<tr><th>Color</th><th>Digit</th><th>Multiplier</th><th>Tolerance</th></tr>' +
+  BANDS.map(([n, c], i) => `<tr><td><span class="sw" style="background:${c}"></span>${n}</td><td>${i}</td><td>×${(10 ** i).toLocaleString('en')}</td><td>${{ 1: '±1 %', 2: '±2 %' }[i] || ''}</td></tr>`).join('') +
+  '<tr><td><span class="sw" style="background:#cfa23a"></span>gold</td><td></td><td>×0.1</td><td>±5 %</td></tr><tr><td><span class="sw" style="background:#c0c0c0"></span>silver</td><td></td><td>×0.01</td><td>±10 %</td></tr>';
+document.getElementById('res-cards').innerHTML = [0, 1, 2].map(i => `
+  <div class="card">
+    <div class="card-title"><span class="pill">R${i + 1}</span></div>
+    <label class="f"><span>Its color bands</span><input type="text" data-bind="resistors.${i}.colors" placeholder="the colors, from the left"></label>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <label class="f"><span>Value from the bands (Ω)</span><input type="text" inputmode="decimal" data-bind="resistors.${i}.nominal" placeholder="Ω"></label>
+      <label class="f"><span>Tolerance</span><select data-bind="resistors.${i}.tol"><option value="">Choose…</option>${SP.TOLS.map(t => `<option value="${t}">±${t} %</option>`).join('')}</select></label>
+    </div>
+    <label class="f"><span>Measured with the ohmmeter (Ω)</span><input type="text" inputmode="decimal" data-bind="resistors.${i}.measured" placeholder="Ω"></label>
+    <div id="r${i}-chk"></div>
+  </div>`).join('');
+function refreshResistors(a) {
+  a.res.forEach((r, i) => {
+    const el = document.getElementById(`r${i}-chk`);
+    el.innerHTML = !isFinite(r.off) ? '' : r.inTol === null
+      ? `<span class="caption">${fmt(r.off, 2)} % from the label.</span>`
+      : `<span class="chk ${r.inTol ? 'ok' : 'bad'}">${r.inTol ? '✓' : '⚠'} ${r.off >= 0 ? '+' : ''}${fmt(r.off, 2)} % from the label: ${r.inTol ? 'within' : 'outside'} its ±${fmt(r.tol)} %${r.inTol ? '' : '. Read the bands again, or measure again'}.</span>`;
+  });
+}
+
+// ── Steps 4–6: the three combinations ───────────────────────
+const INTRO = {
+  series: 'Connect R1, R2 and R3 <b>one after the other</b>, so there is a <b>single path</b> from one end of the chain to the other: <span class="eq">R<sub>eq</sub> = R1 + R2 + R3</span>.',
+  parallel: 'Connect R1, R2 and R3 <b>side by side</b>: each one goes between the same two points, so there are <b>three paths</b>: <span class="eq">1/R<sub>eq</sub> = 1/R1 + 1/R2 + 1/R3</span>. Don\'t forget to invert at the end.',
+  combo: 'Put R2 and R3 in parallel with each other, and R1 in series with that pair: <span class="eq">R<sub>eq</sub> = R1 + (1/R2 + 1/R3)<sup>−1</sup></span>. Work out the parallel pair first.',
+};
+const HOW = {
+  series: 'Build the chain on the breadboard as in the figure. Put the ohmmeter\'s leads on the <b>two free ends</b> of the chain.',
+  parallel: 'Build it on the breadboard: one end of every resistor on one row, the other end of every resistor on another row. Put the ohmmeter\'s leads on <b>those two rows</b>.',
+  combo: 'Build the R2–R3 pair first (side by side between two rows), then connect R1 to one of those rows. Put the ohmmeter\'s leads on the <b>free end of R1</b> and on <b>the other row</b> of the pair.',
+};
+function renderCircuitStep(kind) {
+  const p = `real.${kind}`;
+  document.getElementById('cs-' + kind).innerHTML = `
+    <p class="lead">${INTRO[kind]}</p>
+    <div class="build">
+      <div class="fig" id="fig-${kind}"></div>
+      <div style="display:grid;gap:12px">
+        <h3 class="sub">a · Calculate first</h3>
+        <label class="f"><span>R<sub>eq</sub> from your three <b>measured</b> resistances (Ω)</span><input type="text" inputmode="decimal" data-bind="${p}.Rth" placeholder="Ω"></label>
+        <div id="${kind}-th"></div>
+        <h3 class="sub">b · Build it on the breadboard and measure</h3>
+        <p style="font-size:.9rem">${HOW[kind]}</p>
+        <label class="f"><span>R<sub>eq</sub> read on the ohmmeter (Ω)</span><input type="text" inputmode="decimal" data-bind="${p}.Rohm" placeholder="Ω"></label>
+      </div>
+    </div>
+    <h3 class="sub">c · Build the same combination in the simulator</h3>
+    <ol class="howto">
+      <li>Pick a part on the left and drag on the grid to place it; parts connect only at their ends. Click a resistor to set its value on the right.</li>
+      <li>Set R1, R2 and R3 to <b>your measured resistances</b>.</li>
+      <li>Connect the <b>ohmmeter</b>'s two leads to the two ends of the combination, as in the figure, and read it.</li>
+    </ol>
+    <div class="sim-wrap" id="sim-${kind}"><iframe title="Circuit Lab: ${SP.KIND_NAME[kind]}" data-kind="${kind}"></iframe>
+      <button class="pill-btn fs" data-fs="${kind}">⛶ Full screen</button></div>
+    <div class="sim-out"><div id="${kind}-simmsg"></div><div class="table-wrap" id="${kind}-simtab"></div></div>
+    <h3 class="sub">d · Compare</h3>
+    <div class="table-wrap" id="${kind}-cmp"></div>
+    ${kind === 'combo' ? `<div class="q">
+      <div class="qt">Without calculating: is R1 + (R2 ∥ R3) bigger or smaller than <em>R1 alone</em>? And than <em>R1 + R2</em>? Explain why, then check with your numbers.</div>
+      <textarea data-bind="answers.combo" data-min="12"></textarea>
+      <div class="wc" data-wc="answers.combo"></div></div>` : ''}`;
+}
+KINDS.forEach(renderCircuitStep);
+
+const CHECK_TEXT = {
+  ok: ['✓ right', 'ok'], bad: ['⚠ check your calculation', 'bad'], invert: ['⚠ that is 1/R<sub>eq</sub>: invert it', 'bad'],
+  allseries: ['⚠ that is R1 + R2 + R3: they are not all in series', 'bad'], allparallel: ['⚠ that is all three in parallel: R1 is in series with the pair', 'bad'],
+  swapped: ['⚠ check which resistor is in series: it is R1', 'bad'],
+};
+const chk = c => c ? `<span class="chk ${CHECK_TEXT[c][1]}">${CHECK_TEXT[c][0]}</span>` : '';
+const pctCell = d => !isFinite(d) ? '<td></td>' : `<td class="${Math.abs(d) <= 5 ? 'ok' : 'bad'}">${Math.abs(d) < 0.01 ? '0.00' : (d >= 0 ? '+' : '') + fmt(d, 2)} %</td>`;
+const figKey = {};
+function refreshCircuits(a) {
+  KINDS.forEach(kind => {
+    const c = a.c[kind];
+    // the figure: the combination to build, with their resistances once they have measured them
+    const key = a.R.map(r => fmt(r, 4)).join('|');
+    if (figKey[kind] !== key) { figKey[kind] = key; document.getElementById('fig-' + kind).innerHTML = SP.draw(SP.template(kind, a.R.map(r => r > 0 ? +fmt(r, 4) : NaN)), { readings: false }); }
+    document.getElementById(kind + '-th').innerHTML = chk(c.thCheck);
+    // simulator
+    const s = c.sim;
+    document.getElementById(kind + '-simmsg').innerHTML = s.ok
+      ? `<div class="note good">✓ This is the right combination. The simulated ohmmeter reads <b>${ohms(s.reading)}</b>.</div>`
+      : `<div class="note warn">${s.empty ? 'Build the combination in the simulator above.' : `<b>Not yet:</b><ul>${s.problems.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`}</div>`;
+    document.getElementById(kind + '-simtab').innerHTML = !s.parts.length ? '' : `<table class="data"><thead><tr><th>In the simulator</th><th>R</th></tr></thead><tbody>
+      ${s.parts.map(p => `<tr><td>${esc(p.name)}${p.as && p.as !== p.name ? ` (your ${p.as})` : p.as ? '' : ' <span class="caption">(not one of your values)</span>'}</td><td>${ohms(p.R)}</td></tr>`).join('')}</tbody></table>`;
+    // comparison
+    const rows = [
+      ['Calculated from your measured R1, R2, R3', c.th, null],
+      ['Ohmmeter on the breadboard', c.ohm, c.diffOhm],
+      ['Ohmmeter in the simulator', c.simR, c.diffSim],
+    ];
+    document.getElementById(kind + '-cmp').innerHTML = `<table class="data"><thead><tr><th>R<sub>eq</sub></th><th>Value</th><th>Difference from the calculation</th></tr></thead><tbody>` +
+      rows.map(([n, v, d]) => `<tr><td>${n}</td><td>${ohms(v)}</td>${d === null ? '<td></td>' : pctCell(d)}</tr>`).join('') + '</tbody></table>';
+  });
+}
+
+// ── The embedded simulators ─────────────────────────────────
+const FRAMES = Object.fromEntries(KINDS.map(k => [k, document.querySelector(`iframe[data-kind="${k}"]`)]));
+const isLight = () => document.body.classList.contains('light');
+function post(kind, msg) { try { FRAMES[kind].contentWindow.postMessage({ circuitLab: 1, ...msg }, '*'); } catch (e) {} }
+function loadFrames() {   // a frame loads only once its step is open
+  KINDS.forEach(kind => {
+    const f = FRAMES[kind];
+    if (!f.getAttribute('src') && STEP_OF[kind] <= S.unlocked) f.src = `${SIM_PAGE}&theme=${isLight() ? 'light' : 'dark'}`;
+  });
+}
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || d.circuitLab !== 1) return;
+  const kind = KINDS.find(k => FRAMES[k].contentWindow === e.source);
+  if (!kind) return;
+  if (d.type === 'ready') post(kind, { type: 'load', circuit: S.sim[kind] });
+  if (d.type === 'change' && d.circuit && Array.isArray(d.circuit.els)) { S.sim[kind] = d.circuit; save(); refresh(); }
+});
+document.addEventListener('click', e => {
+  const k = e.target.dataset?.fs;
+  if (!k) return;
+  const w = document.getElementById('sim-' + k);
+  if (document.fullscreenElement) document.exitFullscreen(); else w.requestFullscreen?.();
+});
+document.addEventListener('fullscreenchange', () => document.querySelectorAll('[data-fs]').forEach(b => { b.textContent = document.fullscreenElement ? '✕ Exit full screen' : '⛶ Full screen'; }));
+
+// ── Step 7: the three combinations side by side ─────────────
+function refreshSummaryTable(a) {
+  document.getElementById('summary-table').innerHTML = `<thead><tr><th>Combination</th><th>Calculated</th><th>Breadboard</th><th>Simulator</th></tr></thead><tbody>` +
+    KINDS.map(k => { const c = a.c[k]; return `<tr><td><b>${SP.KIND_NAME[k]}</b></td><td>${ohms(c.th)}</td><td>${ohms(c.ohm)}</td><td>${ohms(c.simR)}</td></tr>`; }).join('') +
+    `<tr><td class="caption">For reference: R1, R2, R3</td><td colspan="3" class="caption">${a.R.map(r => ohms(r)).join(' · ')}</td></tr></tbody>`;
+}
+function plotDiff(a) {
+  const svg = document.getElementById('diff-plot'), W = 640, H = 280, M = { l: 56, r: 16, t: 16, b: 56 };
+  const SERIES = [['Ohmmeter on the breadboard', 'diffOhm', 'var(--accent)'], ['Ohmmeter in the simulator', 'diffSim', 'var(--green)']];
+  const all = KINDS.flatMap(k => SERIES.map(s => a.c[k][s[1]])).filter(isFinite);
+  const lim = Math.max(10, ...all.map(Math.abs)) * 1.1, step = SP.niceStep(2 * lim, 6), top = Math.ceil(lim / step) * step;
+  const Y = v => M.t + (top - v) / (2 * top) * (H - M.t - M.b), gw = (W - M.l - M.r) / 3, bw = gw / 4;
+  let s = `<rect x="${M.l}" y="${Y(5)}" width="${W - M.l - M.r}" height="${Y(-5) - Y(5)}" fill="var(--green-soft)"/>`;
+  for (let v = -top; v <= top + 1e-9; v += step) s += `<line class="grid" x1="${M.l}" x2="${W - M.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${M.l - 6}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}%</text>`;
+  s += `<line class="axis" x1="${M.l}" x2="${W - M.r}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  KINDS.forEach((k, i) => {
+    s += `<text class="lbl" x="${M.l + gw * (i + 0.5)}" y="${H - M.b + 18}" text-anchor="middle">${SP.KIND_NAME[k]}</text>`;
+    SERIES.forEach(([n, key, col], j) => {
+      const v = a.c[k][key], x = M.l + gw * i + bw * (j + 1);
+      if (!isFinite(v)) { s += `<text x="${x + bw / 2}" y="${Y(0) - 4}" text-anchor="middle" style="font-size:10px">—</text>`; return; }
+      const vv = Math.max(-top, Math.min(top, v));
+      s += `<rect x="${x}" y="${Math.min(Y(0), Y(vv))}" width="${bw * 0.9}" height="${Math.max(1, Math.abs(Y(vv) - Y(0)))}" fill="${col}"><title>${n}: ${fmt(v, 2)} %</title></rect>`;
+    });
+  });
+  SERIES.forEach(([n, , col], j) => { s += `<rect x="${M.l + 10 + j * 230}" y="${H - 20}" width="12" height="12" fill="${col}"/><text x="${M.l + 28 + j * 230}" y="${H - 10}">${n}</text>`; });
+  svg.innerHTML = s;
+}
+
+// ── refresh ─────────────────────────────────────────────────
+labMissing.attach({ done: DONE, getPath, setPath, hints: { 4: simHint('series'), 5: simHint('parallel'), 6: simHint('combo') } });
+function refresh() {
+  let firstOpen = 1;
+  while (firstOpen < NSTEPS && DONE[firstOpen]()) firstOpen++;
+  S.unlocked = Math.max(S.unlocked || 1, firstOpen);
+  const prog = document.getElementById('progress');
+  prog.innerHTML = '';
+  document.querySelectorAll('.step').forEach(sec => {
+    const i = +sec.dataset.step, done = !!DONE[i](), locked = i > S.unlocked;
+    sec.classList.toggle('done', done); sec.classList.toggle('locked', locked); sec.classList.toggle('active', !done && !locked);
+    sec.querySelector('.status').textContent = done ? '✓ Done' : locked ? '🔒' : 'In progress';
+    sec.querySelector('.step-lock').textContent = '🔒 Finish step ' + (i - 1) + ' to unlock this one.';
+    const dot = document.createElement('i');
+    if (done) dot.className = 'done'; else if (!locked) dot.className = 'current';
+    prog.appendChild(dot);
+  });
+  document.querySelectorAll('[data-wc]').forEach(el => {
+    const path = el.dataset.wc, src = document.querySelector(`[data-bind="${path}"]`);
+    const min = +(src?.dataset.min || 0), w = words(getPath(path));
+    el.textContent = w + (w === 1 ? ' word' : ' words') + ' · at least ' + min;
+    el.classList.toggle('ok', w >= min);
+  });
+  const a = A();
+  refreshResistors(a);
+  refreshCircuits(a);
+  refreshSummaryTable(a);
+  plotDiff(a);
+  refreshSummary();
+  loadFrames();
+  labMissing.update(firstOpen, S.unlocked);
+}
+
+// ── Generic bindings ────────────────────────────────────────
+document.querySelectorAll('[data-bind]').forEach(el => {
+  const path = el.dataset.bind;
+  el.value = getPath(path) ?? '';
+  el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { setPath(path, el.value); save(); refresh(); });
+});
+if (LINK_SESSION) document.getElementById('session-input').readOnly = true;
+function applyMode() {
+  const solo = S.mode === 'individual';
+  document.querySelectorAll('[data-solo]').forEach(el => { el.hidden = !solo; });
+  document.querySelectorAll('[data-team]').forEach(el => { el.hidden = solo; });
+}
+document.querySelectorAll('input[name=mode]').forEach(r => {
+  r.checked = r.value === S.mode; r.disabled = !!LINK_MODE;
+  r.addEventListener('change', () => { S.mode = r.value; applyMode(); save(); refresh(); });
+});
+applyMode();
+document.querySelectorAll('[data-radio]').forEach(box => {
+  const path = box.dataset.radio;
+  box.querySelectorAll('input').forEach(r => {
+    r.checked = r.value === getPath(path);
+    r.addEventListener('change', () => { setPath(path, r.value); save(); refresh(); });
+  });
+});
+const errBox = document.getElementById('err-checks');
+ERRORS.forEach(([id, text]) => {
+  const lab = document.createElement('label');
+  lab.innerHTML = `<input type="checkbox" value="${id}"> <span>${esc(text)}</span>`;
+  const cb = lab.querySelector('input');
+  cb.checked = S.conclusion.errors.includes(id);
+  cb.addEventListener('change', () => { S.conclusion.errors = ERRORS.map(e => e[0]).filter(k => errBox.querySelector(`input[value=${k}]`).checked); save(); refresh(); });
+  errBox.appendChild(lab);
+});
+
+// ── Submit ──────────────────────────────────────────────────
+function payload() {
+  const { unlocked, sent, guideSeen, ...data } = S;
+  return labHistory.seal({ ...data, submittedAt: new Date().toISOString(), client: 'series_parallel_lab/2' });
+}
+function refreshSummary() {
+  const names = ['Team', 'Prediction', 'Resistors', 'Series', 'Parallel', 'Combination', 'Comparison', 'Questions', 'Conclusion'];
+  document.getElementById('summary').innerHTML = names.map((n, i) => `<div class="${DONE[i + 1]() ? 'ok' : ''}">${n}</div>`).join('');
+  document.getElementById('send').disabled = !API;
+  const st = document.getElementById('send-status');
+  if (!API && !st.dataset.msg) st.innerHTML = '<div class="note warn">This link has no connection to your teacher. Use <b>Download backup file</b> and hand the file in, or ask your teacher for the class link.</div>';
+  else if (S.sent && !st.dataset.msg) st.innerHTML = `<div class="note good">Sent at ${new Date(S.sent).toLocaleTimeString()}. You can still edit and send again: your teacher sees the latest version.</div>`;
+}
+function setStatus(html) { const st = document.getElementById('send-status'); st.dataset.msg = '1'; st.innerHTML = html; }
+document.getElementById('send').addEventListener('click', async () => {
+  const missing = Array.from({ length: NSTEPS - 1 }, (_, i) => i + 1).filter(i => !DONE[i]());
+  if (missing.length && !confirm('Steps ' + missing.join(', ') + ' are not complete. Send anyway?')) return;
+  const btn = document.getElementById('send');
+  btn.disabled = true; setStatus('<div class="note">Sending…</div>');
+  const body = JSON.stringify(payload());
+  let ok = false, unconfirmed = false, error = '', closed = null;
+  for (let attempt = 0; attempt < 3 && !ok && !error; attempt++) {
+    try {
+      const j = await (await fetch(API, { method: 'POST', body })).json();
+      if (j.closed) closed = j;
+      if (j.busy) { await new Promise(r => setTimeout(r, 3000 + Math.random() * 4000)); continue; }
+      if (!j.ok) { error = j.error || 'server error'; break; }
+      ok = true;
+    } catch (e) {
+      try { await fetch(API, { method: 'POST', mode: 'no-cors', body }); ok = true; unconfirmed = true; } catch (e2) {}
+      break;
+    }
+  }
+  btn.disabled = false;
+  if (ok) { S.sent = new Date().toISOString(); save(); setStatus(`<div class="note good">✓ Sent${unconfirmed ? ' (the server did not confirm, so also download a backup to be safe)' : ''} at ${new Date().toLocaleTimeString()}. You can still edit and send again: your teacher sees the latest version.</div>`); }
+  else if (closed) setStatus(labClosing.refused(closed));
+  else if (error) setStatus(`<div class="note warn">Your teacher's sheet could not save this report (${esc(error)}). Use <b>Download backup file</b> and give the file to your teacher.</div>`);
+  else setStatus('<div class="note warn">Could not send: check the internet connection and try again. If it keeps failing, use <b>Download backup file</b> and give the file to your teacher.</div>');
+  refresh();
+});
+document.getElementById('download').addEventListener('click', () => downloadReport(S));
+
+// ── Theme ───────────────────────────────────────────────────
+function applyTheme(light) {
+  document.body.classList.toggle('light', light);
+  document.getElementById('theme-toggle').textContent = light ? '☽ Dark' : '☀ Light';
+  try { localStorage.setItem('et_theme', light ? 'light' : 'dark'); } catch (e) {}
+  KINDS.forEach(k => post(k, { type: 'theme', dark: !light }));
+}
+let savedTheme = null; try { savedTheme = localStorage.getItem('et_theme'); } catch (e) {}
+applyTheme(savedTheme === 'light');
+document.getElementById('theme-toggle').addEventListener('click', () => applyTheme(!document.body.classList.contains('light')));
+
+// ── Lab guide ───────────────────────────────────────────────
+const guide = document.getElementById('guide');
+function openGuide() { if (!guide.open) guide.showModal(); }
+document.querySelectorAll('[data-guide]').forEach(b => b.addEventListener('click', openGuide));
+document.querySelectorAll('[data-guide-close]').forEach(b => b.addEventListener('click', () => guide.close()));
+guide.addEventListener('click', e => { if (e.target === guide) guide.close(); });
+guide.addEventListener('close', () => { if (!S.guideSeen) { S.guideSeen = true; save(); } });
+if (!S.guideSeen) openGuide();
+
+// ── Several groups on one computer ──────────────────────────
+const ARCHIVE = STORE + '_archive', ACK = 'ack_' + STORE;
+function readArchive() { try { return JSON.parse(localStorage.getItem(ARCHIVE) || '[]'); } catch (e) { return []; } }
+const hasWork = r => !!(String(r.group || '').trim() || String((r.students || [])[0] || '').trim());
+const reportWho = r => ['Group ' + (String(r.group || '').trim() || '?'),
+  (r.mode === 'individual' ? [(r.students || [])[0]] : r.students || []).filter(s => s && s.trim()).join(' & ')].filter(Boolean).join(' · ');
+const reportWhen = r => (r.savedAt ? 'last saved ' + new Date(r.savedAt).toLocaleString() : '');
+function ack() { try { sessionStorage.setItem(ACK, S.id); } catch (e) {} }
+function downloadReport(r) {
+  const keep = S; let body;
+  S = merge(r);
+  try { body = JSON.stringify(payload(), null, 2); } finally { S = keep; }
+  const tag = [r.session, 'group' + (r.group || 'X'), r.mode === 'individual' ? (r.students || [])[0] : ''].filter(Boolean).join('_').replace(/[^\w-]+/g, '-');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  a.download = `${LAB_ID}_${tag}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function newReport() {
+  let wait = 0;
+  if (hasWork(S)) {
+    const list = readArchive();
+    list.unshift({ ...S, archivedAt: new Date().toISOString() });
+    try { localStorage.setItem(ARCHIVE, JSON.stringify(list.slice(0, 12))); }
+    catch (e) { alert('This computer has no room to keep a copy, so the report will be downloaded as a file. Give that file to your teacher.'); downloadReport(S); wait = 1500; }
+  }
+  try { localStorage.removeItem(STORE); sessionStorage.removeItem(ACK); } catch (e) {}
+  setTimeout(() => location.reload(), wait);
+}
+function confirmNew() {
+  if (hasWork(S) && !S.sent && !confirm('This report was not sent yet. It will be kept on this computer, so it is not lost. Start a new report?')) return;
+  newReport();
+}
+const whoDlg = document.getElementById('who-dlg');
+whoDlg.addEventListener('cancel', e => e.preventDefault());
+document.getElementById('who-continue').addEventListener('click', () => { ack(); whoDlg.close(); });
+document.getElementById('who-new').addEventListener('click', confirmNew);
+document.getElementById('next-group').addEventListener('click', confirmNew);
+document.getElementById('reset').addEventListener('click', confirmNew);
+let acked = null; try { acked = sessionStorage.getItem(ACK); } catch (e) {}
+if (hasWork(S) && acked !== S.id) {
+  document.getElementById('who-cur').innerHTML = `<b>${esc(reportWho(S))}</b>` + (reportWhen(S) ? ' · ' + reportWhen(S) : '') + (S.sent ? ' · sent to the teacher ✓' : ' · <b>not sent yet</b>');
+  if (guide.open) guide.close();
+  whoDlg.showModal();
+} else ack();
+const archDlg = document.getElementById('arch-dlg');
+function renderArchive() {
+  const list = readArchive();
+  document.getElementById('arch-open').hidden = !list.length;
+  document.getElementById('arch-open').textContent = `Earlier reports on this computer (${list.length})`;
+  document.getElementById('arch-list').innerHTML = list.map((r, i) => `
+    <div class="note${r.sent ? ' good' : ' warn'}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span style="flex:1;min-width:200px"><b>${esc(reportWho(r))}</b>${r.session ? ' · session ' + esc(r.session) : ''}<br>
+      <span style="font-size:.8rem">${esc(reportWhen(r))}${r.sent ? ' · sent ✓' : ' · not sent'}</span></span>
+      <button class="btn" data-arch="${i}">⬇ Download</button></div>`).join('');
+}
+document.getElementById('arch-open').addEventListener('click', () => { renderArchive(); archDlg.showModal(); });
+document.getElementById('arch-close').addEventListener('click', () => archDlg.close());
+document.getElementById('arch-list').addEventListener('click', e => { const i = e.target.dataset.arch; if (i != null) downloadReport(readArchive()[+i]); });
+renderArchive();
+
+refresh();
+labHistory.init({ state: () => S, save });
+labPrivacy.init({ api: API, live: false });
+labClosing.watch(API, LAB_ID, S.session);
+</script>
+</body>
+</html>

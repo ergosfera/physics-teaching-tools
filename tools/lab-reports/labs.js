@@ -108,6 +108,12 @@ const LAB_TOPICS = [
         student: 'electricity/resistivity_lab.html',
         teacher: 'electricity/resistivity_teacher.html',
       },
+      {
+        id: 'series-parallel', icon: '🔀', title: 'Series & Parallel Resistors',
+        desc: 'Read the color codes of three resistors and measure them with the ohmmeter. Connect them in series, in parallel and combined on a breadboard: calculate the equivalent resistance and measure it with the ohmmeter. Each combination is also built in Circuit Lab, inside the report, with a simulated ohmmeter, and the teacher sees every simulated circuit.',
+        student: 'electricity/series_parallel_lab.html',
+        teacher: 'electricity/series_parallel_teacher.html',
+      },
     ],
   },
 ];
