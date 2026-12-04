@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Transformations of Functions · AP Precalculus 1.12</title>
-<meta name="description" content="Interactive animation of additive and multiplicative transformations of any polynomial, rational, or exponential function (AP Precalculus Topic 1.12).">
+<meta name="description" content="Interactive animation of additive and multiplicative transformations of any polynomial, rational, exponential, or logarithmic function (AP Precalculus Topic 1.12).">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔀</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -147,7 +147,7 @@ footer{font-size:.82rem;color:var(--muted)}
         <input id="fx" type="text" spellcheck="false" value="x^2 - 2x - 3" aria-describedby="fxHint">
         <button class="btn primary" type="submit">Graph f</button>
       </form>
-      <p class="hint" id="fxHint">Any polynomial, rational, or exponential function, e.g. <code>x^3 - 4x</code>, <code>(x^2 - x - 2)/(x^2 - 4)</code>, <code>(x+1)(x-2)^2</code>, <code>(x^2 + 1)/(x - 1)</code>, <code>2^x</code>, <code>3(1/2)^(x - 1) + 2</code>, <code>e^(-x) - 4</code>.</p>
+      <p class="hint" id="fxHint">Any polynomial, rational, exponential, or logarithmic function, e.g. <code>x^3 - 4x</code>, <code>(x^2 - x - 2)/(x^2 - 4)</code>, <code>(x+1)(x-2)^2</code>, <code>(x^2 + 1)/(x - 1)</code>, <code>2^x</code>, <code>3(1/2)^(x - 1) + 2</code>, <code>e^(-x) - 4</code>, <code>ln(x)</code>, <code>2log_3(x + 1) - 4</code>, <code>-log(5 - x)</code>.</p>
       <p class="msg" id="fxMsg" hidden></p>
       <p class="note" id="fxNote" hidden></p>
       <div class="canvas-box">
@@ -252,10 +252,16 @@ function tokenize(s){
     if(/[0-9.]/.test(c)){var m=s.slice(i).match(/^(\d+\.?\d*|\.\d+)/);if(!m)throw new Error('Bad number near "'+s.slice(i,i+4)+'"');
       t.push({type:"num",v:parseFloat(m[0])});i+=m[0].length;continue;}
     if(s.slice(i,i+3)==="exp"){t.push({type:"fn",v:"exp"});i+=3;continue;}
+    if(s.slice(i,i+2)==="ln"){t.push({type:"fn",v:"log",base:Math.E});i+=2;continue;}
+    if(s.slice(i,i+3)==="log"){ // log = base 10; log_2, log2, log_{2}, log_e give other bases
+      var lb=s.slice(i+3).match(/^_?[{(]\s*(\d+\s*\/\s*\d+)\s*[})]|^_?\{?(\d+\.?\d*|\.\d+|e)\}?(?![\d.])/), base=10, used=3;
+      if(lb){ var bs=lb[1]||lb[2], fr=bs.split("/"); base=bs==="e"?Math.E:fr.length===2?parseFloat(fr[0])/parseFloat(fr[1]):parseFloat(bs); used+=lb[0].length;
+        if(!(base>0)||base===1) throw new Error("A logarithm base must be positive and not 1."); }
+      t.push({type:"fn",v:"log",base:base});i+=used;continue;}
     if(c==="e"){t.push({type:"num",v:Math.E,name:"e"});i++;continue;}
     if(c==="x"){t.push({type:"x"});i++;continue;}
     if("+-*/^()".indexOf(c)>=0){t.push({type:"op",v:c});i++;continue;}
-    if(/[a-z]/.test(c)) throw new Error('Only x, e, numbers, exp( ) and + − · / ^ ( ) are allowed here (found "'+s.slice(i).match(/^[a-z]+/)[0]+'"). This tool works with polynomial, rational, and exponential functions.');
+    if(/[a-z]/.test(c)) throw new Error('Only x, e, numbers, exp( ), ln( ), log( ), log_b( ) and + − · / ^ ( ) are allowed here (found "'+s.slice(i).match(/^[a-z]+/)[0]+'"). This tool works with polynomial, rational, exponential, and logarithmic functions.');
     throw new Error('Unexpected character "'+c+'"');
   }
   return t;
@@ -286,8 +292,8 @@ function parseFunction(raw){
   var s=(raw||"").trim().toLowerCase()
     .replace(/^(y|f\s*\(\s*x\s*\))\s*=\s*/,"").replace(/\*\*/g,"^").replace(/[−–]/g,"-").replace(/[·×]/g,"*")
     .replace(/²/g,"^2").replace(/³/g,"^3");
-  if(!s) throw new Error("Type a polynomial, rational, or exponential function of x.");
-  var toks=tokenize(s),pos=0;
+  if(!s) throw new Error("Type a polynomial, rational, exponential, or logarithmic function of x.");
+  var toks=tokenize(s),pos=0,logs=[],hasExp=false;
   function peek(){return toks[pos];}
   function isOp(t,v){return t&&t.type==="op"&&t.v===v;}
   function startsPrimary(t){return t&&(t.type==="num"||t.type==="x"||t.type==="fn"||isOp(t,"("));}
@@ -301,7 +307,7 @@ function parseFunction(raw){
     if(isOp(peek(),"+")){pos++;return unary();}return power();}
   function expOf(b,e){ // b^e(x) for a constant base b > 0
     var c=constOf(e); if(c!==null) return Vr(R.num(Math.pow(b,c)));
-    var E=e.ev; return Vf(function(x){return Math.pow(b,E(x));});
+    var E=e.ev; hasExp=true; return Vf(function(x){return Math.pow(b,E(x));});
   }
   function power(){var base=primary();
     if(!isOp(peek(),"^")) return base;
@@ -325,13 +331,28 @@ function parseFunction(raw){
     if(!t) throw new Error("The expression ends too early.");
     if(t.type==="num"){pos++;return Vr(R.num(t.v));}
     if(t.type==="x"){pos++;return Vr(R.x());}
-    if(t.type==="fn"){pos++;if(!isOp(peek(),"("))throw new Error('Write exp( ) with parentheses, like exp(2x).');
+    if(t.type==="fn"&&t.v==="exp"){pos++;if(!isOp(peek(),"("))throw new Error('Write exp( ) with parentheses, like exp(2x).');
       pos++;var a=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;return expOf(Math.E,a);}
+    if(t.type==="fn"){ // logarithm: ln(…), log(…), log_b(…); "ln x" without parentheses also works
+      pos++; var arg;
+      if(isOp(peek(),"(")){pos++;arg=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;}
+      else arg=power();
+      var lc=constOf(arg), lnb=Math.log(t.base);
+      if(lc!==null){ if(!(lc>0)) throw new Error("The logarithm of zero or a negative number is undefined."); return Vr(R.num(Math.log(lc)/lnb)); }
+      if(!arg.r||deg(arg.r.d)>0||deg(arg.r.n)>1)
+        throw new Error("Inside a logarithm, use a linear expression in x, like ln(x), log_2(x − 3) or log(4 − 2x).");
+      var d0=trim(arg.r.d)[0], an=trim(arg.r.n), lp=an[1]/d0, lq=an[0]/d0;
+      logs.push({p:lp,q:lq,b:t.base});
+      return Vf(function(x){return Math.log(lp*x+lq)/lnb;});
+    }
     if(isOp(t,"(")){pos++;var e=expr();if(!isOp(peek(),")"))throw new Error('Missing ")"');pos++;return e;}
     throw new Error('Unexpected "'+t.v+'"');}
   var out=expr();
   if(pos<toks.length) throw new Error('Unexpected "'+(toks[pos].v||"x")+'"');
-  if(!out.r) return {ev:out.ev};
+  if(!out.r){
+    if(logs.length&&hasExp) throw new Error("Use either an exponential or a logarithm in f, not both.");
+    return {ev:out.ev,logs:logs};
+  }
   if(isZeroP(trim(out.r.d))) throw new Error("The denominator is zero.");
   if(deg(out.r.n)>24||deg(out.r.d)>24) throw new Error("Degree too high for this tool (max 24).");
   return {rat:out.r};
@@ -485,6 +506,54 @@ function analyzeExp(ev){
   F.keys=buildKeys(F);
   F.range=[A>0?{lo:C,hi:INF,lc:false,hc:false}:{lo:-INF,hi:C,lc:false,hc:false}];
   return F;
+}
+/* Logarithmic f: must reduce to f(x) = A·log_b(s(x − x0)) + C with s = ±1. The log terms
+   must share the boundary x0 (ln(x) + ln(2x) is fine; ln(x) + ln(x + 1) is not). */
+function analyzeLog(ev,logs){
+  var L=logs[0], x0=snapY(-L.q/L.p), s=L.p>0?1:-1, b=L.b;
+  logs.forEach(function(o){
+    if(Math.abs(-o.q/o.p-x0)>1e-9*(1+Math.abs(x0))||(o.p>0?1:-1)!==s)
+      throw new Error("Use one logarithm, or logs that share the same inside (like ln(x) + ln(2x)). Mixes such as ln(x) + ln(x + 1) are not supported.");
+    if(o.b!==b) b=Math.E;
+  });
+  var bad=new Error("Logarithmic functions must reduce to the form a·log_b(x − h) + k, like ln(x), 2log_3(x + 1) − 4 or −log(5 − x). Mixes such as x + ln(x) are not supported.");
+  var lg=function(x){return Math.log(s*(x-x0))/Math.log(b);};
+  var x1=x0+s, x2=x0+s*b, y1=ev(x1), y2=ev(x2);
+  if(!isFinite(y1)||!isFinite(y2)) throw bad;
+  var A=(y2-y1)/(lg(x2)-lg(x1)), C=y1-A*lg(x1);
+  [0.3,0.7,2.2,3.9,6.5,11].forEach(function(d){
+    var x=x0+s*d, want=ev(x), got=A*lg(x)+C;
+    if(!(Math.abs(want-got)<=1e-7*(Math.abs(want)+Math.abs(A)+Math.abs(C)+1))) throw bad;
+  });
+  A=snapY(A); C=snapY(C);
+  if(A===0) throw new Error("That logarithm cancels out, leaving a constant. Type the constant instead.");
+  var f=function(x){var u=s*(x-x0);return u>0?A*Math.log(u)/Math.log(b)+C:NaN;};
+  var zx=snapY(x0+s*Math.pow(b,-C/A)), zeros=isFinite(zx)?[{x:zx,m:1}]:[];
+  var nm=b===Math.E?"ln":b===10?"log":"log_"+fmt(b);
+  var same=logs.every(function(o){return o.p===L.p&&o.q===L.q;}), P=same?snapY(L.p):s, Q=same?snapY(L.q):snapY(-s*x0);
+  var C0=same?snapY(C-A*Math.log(Math.abs(L.p))/Math.log(b)):C; // f = A·log_b(Px + Q) + C0
+  var extra=[{x:snapY((1-Q)/P),y:C0,label:"point where "+nm+" = 0"},{x:snapY((b-Q)/P),y:snapY(A+C0),label:"point where "+nm+" = 1"}]
+    .filter(function(p){return Math.abs(p.x-x0)<=40;});
+  var F={kind:"log",A:A,b:b,x0:x0,s:s,C:C,P:P,Q:Q,C0:C0,N:null,D:null,f:f,va:[x0],holes:[],zeros:zeros,crit:[],
+    yint:s*(0-x0)>0?{x:0,y:snapY(f(0))}:null,end:null,excl:[x0],dn:-1,dd:-1,isConst:false,extra:extra,
+    domIv:[s>0?{lo:x0,hi:INF,lc:false,hc:false}:{lo:-INF,hi:x0,lc:false,hc:false}]};
+  F.keys=buildKeys(F);
+  F.range=[{lo:-INF,hi:INF,lc:false,hc:false}];
+  return F;
+}
+function logHTML(F){
+  var nm=F.b===Math.E?"ln":F.b===10?"log":"log<sub>"+fmt(F.b)+"</sub>";
+  var P=F.P,Q=F.Q, px=(Math.abs(P)===1?"":fmt(Math.abs(P)))+"x";
+  var inner= P<0&&Q>0? fmt(Q)+" − "+px : (P<0?"−":"")+px+sgnTerm(Q);
+  var a=F.A===1?"":F.A===-1?"−":fmt(F.A)+"·";
+  return "f(x) = "+a+nm+"("+inner+")"+sgnTerm(F.C0)+" (domain x "+(F.s>0?"> ":"< ")+fmt(F.x0)+")";
+}
+/* x-intervals under the input map x → x ÷ b − h (for the domain of g) */
+function mapXIvs(ivs,p){
+  return ivs.map(function(iv){
+    var u=iv.lo/p.b-p.h, v=iv.hi/p.b-p.h;
+    return p.b>0?{lo:u,hi:v,lc:iv.lc,hc:iv.hc}:{lo:v,hi:u,lc:iv.hc,hc:iv.lc};
+  });
 }
 function expHTML(F){ // e.g. f(x) = 6·(1/2)<sup>x</sup> + 2, or e<sup>−x</sup> − 4 when the base is e^k
   var nice=function(v){return !/\./.test(fmt(v));}, k=snap(Math.log(F.r)), bx;
@@ -774,7 +843,7 @@ function updateText(){
   var ah="";
   var gref=ref, list=[];
   F.va.forEach(function(v){
-    var img= gref.b===0?"none (b = 0)": gref.a===0?"hole at x = "+fmt(TX(gref,v)):"x = "+fmt(TX(gref,v));
+    var img= gref.b===0?"none (b = 0)": gref.a===0?(F.kind==="log"?"none (open end at x = ":"hole at x = ")+fmt(TX(gref,v))+(F.kind==="log"?")":""):"x = "+fmt(TX(gref,v));
     list.push(["vertical","x = "+fmt(v),img]);
   });
   if(F.end){
@@ -789,12 +858,12 @@ function updateText(){
 
   // Domain and range of f and of g (or of the student's g in the challenge)
   var gDom,gRan;
-  if(p.b===0){ var ok0=!F.excl.some(function(v){return v===0;});
+  if(p.b===0){ var ok0=!F.excl.some(function(v){return v===0;})&&isFinite(F.f(0));
     gDom=ok0?"(−∞, ∞)":"∅ (f(0) is undefined)"; gRan=ok0?"{"+fmt(p.a*F.f(0)+p.k)+"}":"∅ (no values)"; }
-  else { gDom=fmtDomain(F.excl.map(function(v){return TX(p,v);}).sort(function(u,v){return u-v;})); gRan=fmtIvs(mapIvs(F.range,p.a,p.k)); }
+  else { gDom=F.domIv?fmtIvs(mapXIvs(F.domIv,p)):fmtDomain(F.excl.map(function(v){return TX(p,v);}).sort(function(u,v){return u-v;})); gRan=fmtIvs(mapIvs(F.range,p.a,p.k)); }
   var gName=m==="ch"?"your g":"g";
   $("dr").innerHTML=
-    "<div><span class='h'>f domain</span><span class='num'>"+fmtDomain(F.excl)+"</span></div>"+
+    "<div><span class='h'>f domain</span><span class='num'>"+(F.domIv?fmtIvs(F.domIv):fmtDomain(F.excl))+"</span></div>"+
     "<div><span class='h'>f range</span><span class='num'>"+fmtIvs(F.range)+"</span></div>"+
     "<div><span class='h'>"+gName+" domain</span><span class='num'>"+gDom+"</span></div>"+
     "<div><span class='h'>"+gName+" range</span><span class='num'>"+gRan+"</span></div>";
@@ -981,9 +1050,9 @@ function setMode(m){
 function setFunction(text){
   var msg=$("fxMsg"), inp=$("fx");
   try{
-    var P=parseFunction(text), F=P.rat?analyze(P.rat):analyzeExp(P.ev);
+    var P=parseFunction(text), F=P.rat?analyze(P.rat):P.logs.length?analyzeLog(P.ev,P.logs):analyzeExp(P.ev);
     st.F=F; msg.hidden=true; inp.classList.remove("err");
-    $("fxNote").hidden=F.kind!=="exp"; if(F.kind==="exp") $("fxNote").innerHTML="Read as "+expHTML(F)+".";
+    $("fxNote").hidden=!F.kind; if(F.kind) $("fxNote").innerHTML="Read as "+(F.kind==="exp"?expHTML(F):logHTML(F))+".";
     fitView(); setMode(st.mode);
     return true;
   }catch(e){
