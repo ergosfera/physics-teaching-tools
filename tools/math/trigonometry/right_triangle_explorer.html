@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Right Triangle Explorer</title>
+<meta name="claude:search" content="An interactive right-triangle explorer for a trigonometry class. Students drag, rotate and flip a right triangle on graph paper, choose a reference angle, and watch the hypotenuse, opposite and adjacent labels update live with side lengths, the Pythagorean check and sine, cosine and tangent values. Similar to a geometry applet or SOH-CAH-TOA demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear, friendly classroom tool; nothing decorative beyond the maths.
+   IDEA: a sheet of graph paper on the teacher's desk with a cut-out triangle you can turn over.
+   PICTURE: the triangle itself, large, with colour-coded sides that name themselves.
+   COLOUR and TYPE: white grid paper; hypotenuse orange-red, opposite blue, adjacent green, angle magenta; Lexend headings, Atkinson Hyperlegible body.
+   LAYOUT: controls above a big figure, the numbers in a panel beside it; stacks on narrow screens. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#12161c);--ink:light-dark(#16202b,#e8edf3);--mut:light-dark(#5a6673,#9aa7b4);--line:light-dark(#dfe6ee,#28323e);--grid:light-dark(#e9f0f7,#1b232d);--grid2:light-dark(#d3dfeb,#253140);--card:light-dark(#f4f7fa,#19202a);
+--hyp:light-dark(#d9480f,#ff8a5c);--opp:light-dark(#1864ab,#6fb3ff);--adj:light-dark(#2b8a3e,#6fd486);--ang:light-dark(#a61e9b,#ec7ae0);--tri:light-dark(#fff4e6aa,#2a221a99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Lexend,system-ui,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,40px)}h2{font-size:18px;margin-bottom:8px}
+header{padding:24px max(4vw,16px) 8px;max-width:1300px;margin:auto}
+header p{margin:6px 0 0;color:var(--mut);max-width:70ch}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:12px max(4vw,16px) 32px;max-width:1300px;margin:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.grp{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:0;background:var(--card);color:var(--ink);cursor:pointer}
+.grp button+button{border-left:1px solid var(--line)}
+button:hover{filter:brightness(.96)}button[aria-pressed=true]{background:var(--ang);color:#fff;font-weight:700}
+select{border:1px solid var(--line);border-radius:10px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--opp);outline-offset:2px}
+label.chk{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;cursor:pointer}label.chk input{width:20px;height:20px}
+.fig{position:relative;min-height:460px;height:min(66vh,620px);border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none;
+background-color:var(--bg);background-image:linear-gradient(var(--grid2) 1px,transparent 1px),linear-gradient(90deg,var(--grid2) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;user-select:none}
+.hint{color:var(--mut);font-size:14px;margin:8px 2px 0}
+svg text{font-family:"Atkinson Hyperlegible",system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.h{cursor:grab}.h:active{cursor:grabbing}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px}
+.big{font-family:Lexend,system-ui,sans-serif;font-size:26px;font-weight:700;color:var(--ang)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:400}
+td.n{text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-weight:700;border-radius:6px;padding:0 6px;color:#fff;white-space:nowrap}
+.t-hyp{background:var(--hyp)}.t-opp{background:var(--opp)}.t-adj{background:var(--adj)}
+:root[data-theme=dark] .tag,.tag{color:light-dark(#fff,#0b0f14)}
+.eq{font-variant-numeric:tabular-nums;line-height:1.8}
+.note{border-left:4px solid var(--ang);padding:10px 14px;background:var(--card);border-radius:0 12px 12px 0;font-size:15px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{height:min(60vh,520px);min-height:360px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><a href="../../../index.html" style="color:var(--mut);font-size:14px;text-decoration:none;display:inline-block;margin-bottom:8px">← All tools</a><h1>Which side is which?</h1>
+<p>Drag the corners, turn the triangle, flip it over. The names of the sides only change when you pick a different reference angle.</p></header>
+<main>
+<section>
+ <div class="bar">
+  <div class="grp" role="group" aria-label="Reference angle"><button id="rA" aria-pressed="true">Angle at A</button><button id="rB" aria-pressed="false">Angle at B</button></div>
+  <div class="grp" role="group" aria-label="Turn and flip"><button id="rl" title="Rotate left 15°" aria-label="Rotate left">↺ 15°</button><button id="rr" title="Rotate right 15°" aria-label="Rotate right">↻ 15°</button><button id="fh" title="Flip left–right">Flip ↔</button><button id="fv" title="Flip up–down">Flip ↕</button></div>
+  <button id="rnd" style="border:1px solid var(--line);border-radius:10px">Surprise me</button>
+  <select id="pre" aria-label="Preset triangle"><option value="">Preset…</option><option value="3,4">Legs 3 and 4</option><option value="6,2.5">Legs 6 and 2.5</option><option value="4,4">Legs 4 and 4 (45°)</option><option value="3,5.196">30° and 60°</option></select>
+  <label class="chk"><input type="checkbox" id="snap" checked>Lengths to 0.5</label>
+  <label class="chk"><input type="checkbox" id="hide">Hide side names</label>
+ </div>
+ <div class="fig" id="fig"><svg id="s" aria-label="Right triangle ABC with the right angle at C"></svg></div>
+ <p class="hint">Drag A or B to reshape and turn the triangle (the right angle at C stays). Drag C or the inside to move it. With names hidden, tap a “?” to reveal it.</p>
+</section>
+<aside>
+ <div class="card"><h2>Reference angle</h2><div class="big" id="ref"></div><div id="refNote" style="color:var(--mut);font-size:15px"></div></div>
+ <div class="card"><h2>Sides</h2><table><thead><tr><th>Side</th><th>Name from θ</th><th style="text-align:right">Length</th></tr></thead><tbody id="sides"></tbody></table></div>
+ <div class="card"><h2>Pythagorean theorem</h2><div class="eq" id="py"></div></div>
+ <div class="card"><h2>SOH CAH TOA</h2><table><thead><tr><th>Ratio</th><th>Value</th><th style="text-align:right">θ</th></tr></thead><tbody id="trig"></tbody></table><div id="other" class="hint"></div></div>
+ <div class="note">The <b style="color:var(--hyp)">hypotenuse</b> is always across from the right angle. <b style="color:var(--opp)">Opposite</b> and <b style="color:var(--adj)">adjacent</b> swap when you switch the reference angle, never when you turn or flip the triangle.</div>
+</aside>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id), s=$('s');
+const sub=(p,q)=>({x:p.x-q.x,y:p.y-q.y}), add=(p,q)=>({x:p.x+q.x,y:p.y+q.y}), mul=(p,k)=>({x:p.x*k,y:p.y*k});
+const len=p=>Math.hypot(p.x,p.y), nrm=p=>mul(p,1/len(p)), perp=p=>({x:-p.y,y:p.x}), cross=(p,q)=>p.x*q.y-p.y*q.x;
+let P={C:{x:-1.3,y:1.5},A:{x:2.7,y:1.5},B:{x:-1.3,y:-1.5}}, ref='A', hide=false, shown=new Set(), W=0,H=0,K=40, drag=null, anim=null;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const f1=v=>v.toFixed(1), f2=v=>v.toFixed(2), f3=v=>v.toFixed(3), deg=r=>r*180/Math.PI;
+const toPx=p=>({x:W/2+p.x*K,y:H/2+p.y*K}), toU=(x,y)=>({x:(x-W/2)/K,y:(y-H/2)/K});
+const snapOn=()=>$('snap').checked, sn=v=>snapOn()?Math.max(.5,Math.round(v*2)/2):v;
+const cen=Q=>mul(add(add(Q.A,Q.B),Q.C),1/3);
+function clampU(p){const mx=W/2/K-.5,my=H/2/K-.5;return{x:Math.max(-mx,Math.min(mx,p.x)),y:Math.max(-my,Math.min(my,p.y))}}
+function setLegs(b,a){const u=nrm(sub(P.A,P.C)),sg=Math.sign(cross(sub(P.A,P.C),sub(P.B,P.C)))||1;
+ P.A=add(P.C,mul(u,b));P.B=add(P.C,mul(perp(u),sg*a));}
+function moveVertex(k,pt){const o=k==='A'?'B':'A',C=P.C,ol=len(sub(P[o],C)),sg=Math.sign(cross(sub(P[k],C),sub(P[o],C)))||1;
+ let d=sub(pt,C),L=Math.min(9,Math.max(.8,len(d)));L=sn(L);const u=nrm(d);
+ P[k]=add(C,mul(u,L));P[o]=add(C,mul(perp(u),sg*ol));}
+function recenter(){const g=cen(P);for(const k in P)P[k]=sub(P[k],g);}
+function animate(target){const from=JSON.parse(JSON.stringify(P));cancelAnimationFrame(anim);
+ if(reduce){P=target(1,from);draw();return}const t0=performance.now();
+ const step=t=>{let e=Math.min(1,(t-t0)/350);e=e<.5?2*e*e:1-(-2*e+2)**2/2;P=target(e,from);draw();if(e<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step);}
+function rotate(a){animate((e,F)=>{const g=cen(F),c=Math.cos(a*e),si=Math.sin(a*e),o={};for(const k in F){const d=sub(F[k],g);o[k]=add(g,{x:d.x*c-d.y*si,y:d.x*si+d.y*c})}return o});}
+function flip(h){animate((e,F)=>{const g=cen(F),k=1-2*e,o={};for(const n in F){const d=sub(F[n],g);o[n]=add(g,h?{x:d.x*k,y:d.y}:{x:d.x,y:d.y*k})}return o});}
+function info(){const a=len(sub(P.B,P.C)),b=len(sub(P.A,P.C)),c=len(sub(P.A,P.B));
+ const opp=ref==='A'?a:b, adj=ref==='A'?b:a;return{a,b,c,opp,adj,th:Math.atan2(opp,adj)};}
+function roleOf(side){if(side==='c')return'hyp';return (ref==='A')===(side==='a')?'opp':'adj';}
+const NAME={hyp:'hypotenuse',opp:'opposite',adj:'adjacent'};
+function draw(){
+ const I=info(),A=toPx(P.A),B=toPx(P.B),C=toPx(P.C),G=toPx(cen(P)),R=ref==='A'?A:B,Ru=ref==='A'?P.A:P.B;
+ const sides=[['a',B,C,'B','C',I.a],['b',C,A,'C','A',I.b],['c',A,B,'A','B',I.c]];
+ let h='';
+ h+=`<polygon class="h" data-k="T" points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="var(--tri)"/>`;
+ for(const[sd,p,q,,,L]of sides){const r=roleOf(sd);h+=`<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" stroke="var(--${r})" stroke-width="${r==='hyp'?7:6}" stroke-linecap="round"/>`}
+ // right angle mark
+ const u=nrm(sub(P.A,P.C)),v=nrm(sub(P.B,P.C)),m=.45,q1=toPx(add(P.C,mul(u,m))),q2=toPx(add(P.C,add(mul(u,m),mul(v,m)))),q3=toPx(add(P.C,mul(v,m)));
+ h+=`<path d="M${q1.x},${q1.y}L${q2.x},${q2.y}L${q3.x},${q3.y}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ // reference angle arc
+ const o1=nrm(sub(P.C,Ru)),o2=nrm(sub(ref==='A'?P.B:P.A,Ru)),ar=Math.min(1.1,.35*Math.min(I.a,I.b,I.c)),e1=toPx(add(Ru,mul(o1,ar))),e2=toPx(add(Ru,mul(o2,ar)));
+ const sw=cross(o1,o2)>0?1:0,bis=nrm(add(o1,o2)),tl=toPx(add(Ru,mul(bis,ar+.55)));
+ h+=`<path d="M${R.x},${R.y}L${e1.x},${e1.y}A${ar*K},${ar*K} 0 0 ${sw} ${e2.x},${e2.y}Z" fill="var(--ang)" fill-opacity=".22" stroke="var(--ang)" stroke-width="3"/>`;
+ h+=`<text x="${tl.x}" y="${tl.y+7}" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ang)">θ</text>`;
+ // side labels
+ for(const[sd,p,q,,,L]of sides){const r=roleOf(sd),M={x:(p.x+q.x)/2,y:(p.y+q.y)/2};let n=nrm(perp(sub(q,p)));if((M.x-G.x)*n.x+(M.y-G.y)*n.y<0)n=mul(n,-1);
+  const off=W<520?30:38,lx=M.x+n.x*off,ly=M.y+n.y*off,hidden=hide&&!shown.has(sd);
+  h+=`<g ${hidden?`class="h" data-reveal="${sd}" role="button" tabindex="0" aria-label="Reveal name of side ${sd}"`:''}><text x="${lx}" y="${ly-3}" text-anchor="middle" font-size="${W<520?14:17}" font-weight="700" fill="var(--${hidden?'mut':r})">${hidden?'?':NAME[r]}</text>
+  <text x="${lx}" y="${ly+16}" text-anchor="middle" font-size="${W<520?13:15}" fill="var(--ink)">${sd} = ${f1(L)}</text></g>`}
+ // vertices
+ for(const[k,p]of[['A',A],['B',B],['C',C]]){const d=nrm(sub(p,G)),lx=p.x+d.x*26,ly=p.y+d.y*26+7;
+  h+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">${k}</text>`;
+  h+=`<circle class="h" data-k="${k}" cx="${p.x}" cy="${p.y}" r="12" fill="${k==='C'?'var(--bg)':'var(--ink)'}" stroke="var(--ink)" stroke-width="3"/><circle class="h" data-k="${k}" cx="${p.x}" cy="${p.y}" r="24" fill="transparent"/>`}
+ s.innerHTML=h;
+ // panel
+ const th=deg(I.th),other=ref==='A'?'B':'A';
+ $('ref').textContent=`θ = angle at ${ref} = ${f1(th)}°`;
+ $('refNote').textContent=`The other acute angle, at ${other}, is 90° − ${f1(th)}° = ${f1(90-th)}°.`;
+ const tag=r=>`<span class="tag t-${r}">${NAME[r]}</span>`;
+ $('sides').innerHTML=[['a','BC',I.a],['b','CA',I.b],['c','AB',I.c]].map(([sd,nm,L])=>`<tr><td>${sd} (${nm})</td><td>${tag(roleOf(sd))}</td><td class="n">${f2(L)}</td></tr>`).join('');
+ $('py').innerHTML=`leg² + leg² = hypotenuse²<br>${f2(I.a)}² + ${f2(I.b)}² = ${f2(I.a**2)} + ${f2(I.b**2)} = <b>${f2(I.a**2+I.b**2)}</b><br>c² = ${f2(I.c)}² = <b>${f2(I.c**2)}</b> ✓<br>so c = √${f2(I.a**2+I.b**2)} = ${f2(I.c)}`;
+ const rows=[['sin θ','opp','hyp',I.opp,I.c,'sin⁻¹',Math.asin(I.opp/I.c)],['cos θ','adj','hyp',I.adj,I.c,'cos⁻¹',Math.acos(I.adj/I.c)],['tan θ','opp','adj',I.opp,I.adj,'tan⁻¹',Math.atan(I.opp/I.adj)]];
+ $('trig').innerHTML=rows.map(([n,t,b,x,y,inv,ang])=>`<tr><td><b>${n}</b> = <span style="color:var(--${t})">${t}</span> / <span style="color:var(--${b})">${b}</span></td><td>${f2(x)} / ${f2(y)} = <b>${f3(x/y)}</b></td><td class="n">${inv}(${f3(x/y)}) = ${f1(deg(ang))}°</td></tr>`).join('');
+ $('other').textContent=`All three ratios give the same angle: θ = ${f1(th)}°.`;
+}
+function resize(){const r=s.getBoundingClientRect();W=r.width;H=r.height;K=Math.min(W,H)/12;$('fig').style.backgroundSize=`${K}px ${K}px,${K}px ${K}px,${K/5}px ${K/5}px,${K/5}px ${K/5}px`;
+ $('fig').style.backgroundPosition=`${W/2}px ${H/2}px`;draw();}
+const ro=new ResizeObserver(resize);ro.observe(s);
+s.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-k],[data-reveal]');if(!t)return;
+ if(t.dataset.reveal){shown.add(t.dataset.reveal);draw();return}
+ e.preventDefault();cancelAnimationFrame(anim);const r=s.getBoundingClientRect();drag={k:t.dataset.k,last:toU(e.clientX-r.left,e.clientY-r.top)};s.setPointerCapture(e.pointerId);});
+s.addEventListener('pointermove',e=>{if(!drag)return;const r=s.getBoundingClientRect(),pt=clampU(toU(e.clientX-r.left,e.clientY-r.top));
+ if(drag.k==='A'||drag.k==='B')moveVertex(drag.k,pt);else{const d=sub(pt,drag.last);for(const k in P)P[k]=add(P[k],d);drag.last=pt}draw();});
+const end=()=>{drag=null};s.addEventListener('pointerup',end);s.addEventListener('pointercancel',end);
+s.addEventListener('keydown',e=>{const t=e.target.closest('[data-reveal]');if(t&&(e.key==='Enter'||e.key===' ')){shown.add(t.dataset.reveal);draw()}});
+function setRef(r){ref=r;$('rA').setAttribute('aria-pressed',r==='A');$('rB').setAttribute('aria-pressed',r==='B');shown.clear();draw();}
+$('rA').onclick=()=>setRef('A');$('rB').onclick=()=>setRef('B');
+$('rl').onclick=()=>rotate(-Math.PI/12);$('rr').onclick=()=>rotate(Math.PI/12);
+$('fh').onclick=()=>flip(true);$('fv').onclick=()=>flip(false);
+$('hide').onchange=e=>{hide=e.target.checked;shown.clear();draw()};
+$('snap').onchange=()=>{if(snapOn()){const I=info();setLegs(sn(I.b),sn(I.a));recenter();}draw()};
+$('pre').onchange=e=>{if(!e.target.value)return;const[b,a]=e.target.value.split(',').map(Number);setLegs(b,a);recenter();e.target.value='';shown.clear();draw()};
+$('rnd').onclick=()=>{const r=()=>2+Math.round(Math.random()*8)/2;setLegs(r(),r());recenter();shown.clear();
+ const a=Math.random()*2*Math.PI;if(Math.random()<.5)for(const k in P)P[k].x*=-1;rotate(a)};
+}
+</script></body></html>
