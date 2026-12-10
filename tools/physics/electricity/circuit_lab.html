@@ -173,7 +173,7 @@ const TXT = {
     reading:"Reading", amm_note:"Ideal ammeter (≈0 Ω): connect it <b>in series</b>. Positive when conventional current enters at +.",
     volt_note:"Ideal voltmeter (∞ Ω): connect it <b>in parallel</b>, across the part. Reads V(+) − V(−).",
     ohm_note:"Ohmmeter: connect its two leads to the two ends of what you want to measure. It reads the resistance between them. Use it only with no battery connected.",
-    ohm_live:"⚠ A battery is connected: an ohmmeter can't measure a powered circuit. Remove the battery.", ohm_open:"OL (open: nothing connects the two leads)",
+    ohm_live:"⚠ A battery is connected: an ohmmeter can't measure a powered circuit. Remove the battery.", ohm_open:"OL (open: nothing connects the two leads)", ohm_over:"OL (over range: more than 100 MΩ between the leads, beyond what this ohmmeter can measure)",
     bat_note:"The + terminal is the long plate. Inside the battery, current is pushed from − to +.",
     wire_note:"Ideal wire: no resistance, so both ends are at the same potential.",
     gnd_note:"This point is the 0 V reference for node potentials.",
@@ -259,6 +259,16 @@ function gauss(A, b, n){
 }
 
 const pkey = (x,y) => x+","+y;
+// Is there any path of parts (other than the ohmmeter itself and open switches) between its two leads?
+// Grounds all join one common node (n), so two grounded points count as connected.
+function leadsLinked(info, om, n){
+  const p=[...Array(n+1).keys()], f=i=>p[i]===i?i:(p[i]=f(p[i]));
+  for(const it of info){
+    if(it===om || (it.e.type==="switch" && !it.e.p.closed)) continue;
+    p[f(it.a)]=f(it.b>=0 ? it.b : n);
+  }
+  return f(om.a)===f(om.b>=0 ? om.b : n);
+}
 function solve(){
   const nodes=new Map(), deg=new Map(), nodeXY=[];
   const addN=(x,y)=>{ const k=pkey(x,y);
@@ -305,7 +315,9 @@ function solve(){
     for(const it of info) if(it!==om) st(it.a, it.b, it.g);
     J2[om.a]+=1e-3; if(om.b>=0) J2[om.b]-=1e-3;            // 1 mA test current
     const V2=gauss(G2,J2,n), R=(V2[om.a]-V2[om.b])/1e-3;
-    ohmR.set(om.e.id, {live:false, R: R>1e8 ? Infinity : Math.max(0,R)});
+    // Above 100 MΩ it reads OL, like a real meter past its top range. Tell "nothing connects the leads"
+    // (open) apart from "connected, but more than 100 MΩ" (over range): a 150 MΩ resistor is not open.
+    ohmR.set(om.e.id, {live:false, R: R>1e8 ? Infinity : Math.max(0,R), open: R>1e8 && !leadsLinked(info, om, n)});
   }
 
   // display reference: lowest potential = 0 V in circuits that have no ground
@@ -747,7 +759,7 @@ function renderReadings(){
   switch(e.type){
     case "ammeter": h=`<h2>${t("reading")}</h2><div class="big-read" style="color:#b45309">${fmt(r.I,"A",4)}</div>`; break;
     case "voltmeter": h=`<h2>${t("reading")}</h2><div class="big-read" style="color:#7c3aed">${fmt(r.U,"V",4)}</div>`; break;
-    case "ohmmeter": h=`<h2>${t("reading")}</h2>` + (r.live ? `<p class="muted">${t("ohm_live")}</p>` : r.R===Infinity ? `<div class="big-read" style="color:#0f766e">OL</div><p class="muted">${t("ohm_open")}</p>` : `<div class="big-read" style="color:#0f766e">${fmt(r.R,"Ω",4)}</div>`); break;
+    case "ohmmeter": h=`<h2>${t("reading")}</h2>` + (r.live ? `<p class="muted">${t("ohm_live")}</p>` : r.R===Infinity ? `<div class="big-read" style="color:#0f766e">OL</div><p class="muted">${t(r.open ? "ohm_open" : "ohm_over")}</p>` : `<div class="big-read" style="color:#0f766e">${fmt(r.R,"Ω",4)}</div>`); break;
     case "battery": {
       const Iout=-r.I;
       h=`<table class="read"><tr><td>${t("r_Iout")}</td><td>${fmt(Iout,"A")}</td></tr>

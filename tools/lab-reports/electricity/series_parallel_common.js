@@ -123,6 +123,12 @@ const SP = (() => {
       J2[om.a] += 1e-3; J2[om.b] -= 1e-3;
       const V2 = gauss(G2, J2, n), R = (V2[om.a] - V2[om.b]) / 1e-3;
       r.live = false; r.R = R > 1e8 ? Infinity : Math.max(0, R);
+      // OL above 100 MΩ, as in Circuit Lab: open (no path between the leads) or over range (a path, but > 100 MΩ)
+      if (R > 1e8) {
+        const q = [...Array(n + 1).keys()], f = i => q[i] === i ? i : (q[i] = f(q[i]));
+        info.forEach(it => { if (it !== om && !(it.e.type === 'switch' && !(it.e.p || {}).closed)) q[f(it.a)] = f(it.b >= 0 ? it.b : n); });
+        r.open = f(om.a) !== f(om.b >= 0 ? om.b : n);
+      }
     });
     return { res, short: Imax > SHORT_A, Imax };
   }
@@ -156,7 +162,11 @@ const SP = (() => {
     const sol = solve(circuit), m = sol.res.get(meters[0].id) || {};
     out.reading = m.live ? NaN : m.R;
     if (out.problems.length) return out;
-    if (m.R === Infinity) { out.problems.push('The ohmmeter reads OL: its two leads are not connected to each other through the resistors.'); return out; }
+    if (m.R === Infinity) {
+      out.problems.push(m.open ? 'The ohmmeter reads OL: its two leads are not connected to each other through the resistors.'
+        : 'The ohmmeter reads OL: the resistors are connected, but together they are more than 100 MΩ, beyond what the ohmmeter can measure. Check the values you typed.');
+      return out;
+    }
     // How the network is connected: the same test the ohmmeter makes, looked at part by part
     const test = { els: els.map(e => e === meters[0] ? { ...e, type: 'battery', p: { E: 1, r: 0 } } : e) };
     const ts = solve(test), I = resistors.map(e => Math.abs(ts.res.get(e.id).I)), U = resistors.map(e => Math.abs(ts.res.get(e.id).U));
