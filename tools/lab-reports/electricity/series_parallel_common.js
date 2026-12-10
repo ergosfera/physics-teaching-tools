@@ -162,7 +162,10 @@ const SP = (() => {
     const ts = solve(test), I = resistors.map(e => Math.abs(ts.res.get(e.id).I)), U = resistors.map(e => Math.abs(ts.res.get(e.id).U));
     const Ib = Math.abs(ts.res.get(meters[0].id).I), Vb = 1;
     const same = (a, b) => Math.abs(a - b) <= 2e-3 * Math.max(Math.abs(a), Math.abs(b), 1e-12);
-    const dead = resistors.filter((e, i) => I[i] < 1e-3 * Ib);
+    // Left out of the measurement: almost no current AND almost no voltage across it (a wire across it, or a
+    // loose end). A large resistor in parallel with small ones carries a tiny share of the current, but it
+    // still has the full voltage across it, so current alone is not enough (e.g. 220 Ω ∥ 680 Ω ∥ 1 MΩ).
+    const dead = resistors.filter((e, i) => I[i] < 1e-3 * Ib && U[i] < 1e-3 * Vb);
     if (m.R < 1e-3 * Math.min(...out.parts.map(p => p.R))) out.problems.push('The ohmmeter reads 0 Ω: a wire connects its two leads directly, so it skips the resistors.');
     else if (dead.length) out.problems.push(`${dead.map(e => e.name).join(' and ')} ${dead.length > 1 ? 'are' : 'is'} not part of what the ohmmeter measures: ${dead.length > 1 ? 'they have' : 'it has'} a wire across ${dead.length > 1 ? 'them' : 'it'}, or an end that is not connected.`);
     else if (kind === 'series') {
@@ -173,7 +176,9 @@ const SP = (() => {
       const i1 = named[0] ? resistors.indexOf(named[0]) : I.findIndex(x => same(x, Ib));
       const others = [0, 1, 2].filter(i => i !== i1);
       if (i1 < 0 || !same(I[i1], Ib)) out.problems.push('R1 must be in series with the R2–R3 pair: one lead of the ohmmeter, then R1, then the pair, then the other lead.');
-      else if (!(same(U[others[0]], U[others[1]]) && !same(I[others[0]], Ib))) out.problems.push('R2 and R3 must be in parallel with each other: side by side, both connected between the same two points.');
+      // In parallel: the same voltage across both, and their currents add up to R1's (not "each carries less
+      // than R1": with 680 Ω ∥ 1 MΩ the 680 Ω one carries 99.9 % of it)
+      else if (!(same(U[others[0]], U[others[1]]) && same(I[others[0]] + I[others[1]], Ib))) out.problems.push('R2 and R3 must be in parallel with each other: side by side, both connected between the same two points.');
     }
     out.ok = !out.problems.length;
     return out;
