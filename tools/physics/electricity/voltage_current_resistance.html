@@ -342,7 +342,6 @@ function drawBattery(){
     // labels
     ctx.save(); ctx.translate(cx,(y0+y1)/2);
     text("+", 0, -(y0-y1)*0.3, {size:.34, color:"#3a1d00", halo:false, weight:800});
-    text(fmt(CELL_V,1)+" V", 0, (y0-y1)*0.18, {size:.2, color:"#ddd", halo:false, weight:700});
     ctx.restore();
     line([cx-w/2,y1],[cx+w/2,y1],"rgba(0,0,0,.5)",1);
   }
@@ -350,6 +349,15 @@ function drawBattery(){
   ctx.fillStyle="#d9d9d9"; ctx.beginPath(); ctx.ellipse(top[0],top[1],w/2,w*0.16,0,0,Math.PI*2); ctx.fill();
   ctx.fillStyle="#bfbfbf"; ctx.fillRect(top[0]-w*0.14,top[1]-w*0.2,w*0.28,w*0.2);
   ctx.fillStyle="#e8e8e8"; ctx.beginPath(); ctx.ellipse(top[0],top[1]-w*0.2,w*0.14,w*0.05,0,0,Math.PI*2); ctx.fill();
+}
+
+// cell voltages beside the stack (drawn last, so wires and charges never hide them)
+function drawCellLabels(){
+  const cellH=CELL_V*ZK, w=0.78*S, cx=P(BX,BY,0)[0];
+  for(let c=0;c<state.cells;c++){
+    const y0=P(BX,BY,c*cellH)[1], y1=P(BX,BY,(c+1)*cellH)[1];
+    text(fmt(CELL_V,1)+" V", cx+w/2+0.08*S, y1+(y0-y1)*0.62, {size:.2, color:"#333", align:"left", weight:700});
+  }
 }
 
 function drawBulb(b){
@@ -534,6 +542,7 @@ function frame(now){
   drawBattery();
   drawCharges();
   drawLabels();
+  drawCellLabels();
   requestAnimationFrame(frame);
 }
 
