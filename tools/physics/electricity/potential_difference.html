@@ -588,12 +588,28 @@ function bentPath(A, B) {
 }
 function straightPath(A, B) { const pts = []; for (let i = 0; i <= 200; i++) pts.push({ x: A.x + (B.x - A.x) * i / 200, y: A.y + (B.y - A.y) * i / 200 }); return pts; }
 // Work done BY the field on q along a path: W = Σ q E·dl
+// The field must match Vat(): Coulomb outside the 0.8 cm core, zero inside it (V is flat there).
+// Each step is split where it crosses the core edge, because the field jumps there; the smooth
+// outer pieces are then integrated in fine sub-steps. (A path grazing Q used to come out ~10 % off.)
+const R_CORE = 0.8;
 function workAlong(pts, Q, q) {
   let Wk = 0;
   for (let i = 1; i < pts.length; i++) {
-    const m = { x: (pts[i].x + pts[i - 1].x) / 2, y: (pts[i].y + pts[i - 1].y) / 2 };
-    const r = Math.max(Math.hypot(m.x, m.y), 0.8) / 100, Ex = k * Q / (r * r) * (m.x / 100) / r, Ey = k * Q / (r * r) * (m.y / 100) / r;
-    Wk += q * (Ex * (pts[i].x - pts[i - 1].x) / 100 + Ey * (pts[i].y - pts[i - 1].y) / 100);
+    const a = pts[i - 1], dx = pts[i].x - a.x, dy = pts[i].y - a.y;
+    const qa = dx * dx + dy * dy, qb = 2 * (a.x * dx + a.y * dy), qc = a.x * a.x + a.y * a.y - R_CORE * R_CORE;
+    const D = qb * qb - 4 * qa * qc, ts = [0];
+    if (qa > 0 && D > 0) { const sD = Math.sqrt(D); for (const t of [(-qb - sD) / (2 * qa), (-qb + sD) / (2 * qa)]) if (t > 0 && t < 1) ts.push(t); }
+    ts.push(1);
+    for (let j = 1; j < ts.length; j++) {
+      const t0 = ts[j - 1], t1 = ts[j], tm = (t0 + t1) / 2;
+      if (Math.hypot(a.x + dx * tm, a.y + dy * tm) < R_CORE) continue;
+      const n = 16, dt = (t1 - t0) / n;
+      for (let s = 0; s < n; s++) {
+        const t = t0 + dt * (s + 0.5), mx = (a.x + dx * t) / 100, my = (a.y + dy * t) / 100, r = Math.hypot(mx, my);
+        const f = k * Q / (r * r * r);
+        Wk += q * f * (mx * dx * dt + my * dy * dt) / 100;
+      }
+    }
   }
   return Wk;
 }
