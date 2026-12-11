@@ -49,7 +49,9 @@ body.dark {
   font-size: 0.8rem; font-weight: 600; color: var(--muted); user-select: none;
 }
 #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
-html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text); background: var(--bg); font-size: 15px; }
+/* text grows with the window: about 17px at 1280 px wide, 21px at 1920, max 24px */
+html { font-size: clamp(15px, calc(8px + .7vw), 24px); }
+html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text); background: var(--bg); }
 body { display: flex; flex-direction: column; }
 button, input, select { font: inherit; color: inherit; }
 
@@ -60,7 +62,7 @@ button, input, select { font: inherit; color: inherit; }
   background: var(--surface); border-bottom: 2px solid var(--border);
 }
 #top-bar h1 { font-size: 1.05rem; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
-#top-bar .sub { font-size: 0.8rem; color: var(--muted); flex: 1; min-width: 200px; }
+#top-bar .sub { font-size: 0.8rem; color: var(--muted); flex: 1; min-width: 13rem; }
 #tabs { display: flex; gap: 4px; flex-wrap: wrap; }
 .tab {
   border: 1px solid var(--border); background: var(--bg); border-radius: 16px;
@@ -75,7 +77,7 @@ button, input, select { font: inherit; color: inherit; }
 .plot { position: relative; width: 100%; height: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .plot canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 #panel {
-  width: 370px; flex-shrink: 0; overflow-y: auto; padding: 14px 14px 60px;
+  width: 24.5rem; flex-shrink: 0; overflow-y: auto; padding: 14px 14px 60px;
   background: var(--surface); border-left: 2px solid var(--border);
 }
 @media (max-width: 860px) {
@@ -294,12 +296,17 @@ function arrow(c, x1, y1, x2, y2, col, w = 2, head = 8) {
   c.lineTo(x2 - head * Math.cos(a - 0.4), y2 - head * Math.sin(a - 0.4));
   c.lineTo(x2 - head * Math.cos(a + 0.4), y2 - head * Math.sin(a + 0.4)); c.closePath(); c.fill();
 }
+// Canvas text grows with the page text (root font size / 15 px), so labels match the panel on big screens.
+let TXT = 1;
+const updTxt = () => { TXT = parseFloat(getComputedStyle(document.documentElement).fontSize) / 15 || 1; };
+updTxt(); window.addEventListener('resize', updTxt);
 function label(c, t, x, y, col, font = '12px Segoe UI, sans-serif', align = 'left', base = 'middle') {
-  c.font = font; c.fillStyle = col; c.textAlign = align; c.textBaseline = base; c.fillText(t, x, y);
+  if (!/sans-serif/.test(font)) font += ', system-ui, sans-serif';   // 'Segoe UI' alone fell back to a serif font on Mac
+  c.font = TXT === 1 ? font : font.replace(/([\d.]+)px/, (m, n) => (n * TXT).toFixed(1) + 'px'); c.fillStyle = col; c.textAlign = align; c.textBaseline = base; c.fillText(t, x, y);
 }
 function charge(c, x, y, q, r = 13) {
   const col = q > 0 ? C.red : q < 0 ? C.blue : C.muted;
-  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = col; c.fill();
+  c.beginPath(); c.arc(x, y, r * TXT, 0, 7); c.fillStyle = col; c.fill();   // grows with its label
   c.strokeStyle = C.surface; c.lineWidth = 2; c.stroke();
   label(c, q > 0 ? '+' : q < 0 ? '−' : '0', x, y + 1, '#fff', `bold ${Math.round(r * 1.3)}px Segoe UI`, 'center');
 }
@@ -391,7 +398,7 @@ function gDraw(now) {
     label(c, `Δh = ${(hB - hA).toFixed(1)} m`, dx + 8, (Y(hA) + Y(hB)) / 2, C.text, 'bold 12px Segoe UI');
   }
   // ball
-  const r = 9 + 6 * Math.cbrt(m);
+  const r = (9 + 6 * Math.cbrt(m)) * TXT;   // grows with its label
   const bx = (sx1 + sx2) / 2, by = Y(G.pos) - r;
   c.beginPath(); c.arc(bx, by, r, 0, 7); c.fillStyle = C.orange; c.fill();
   c.strokeStyle = C.surface; c.lineWidth = 2; c.stroke();
@@ -467,14 +474,14 @@ function eDraw(now) {
   const xA = L + (R - L) * 0.3, xB = L + (R - L) * 0.7;
   [[xA, yA, 'A', C.orange], [xB, yB, 'B', C.accent]].forEach(([x, y, n, col]) => {
     c.beginPath(); c.arc(x, Y(y), 5, 0, 7); c.fillStyle = col; c.fill();
-    label(c, n, x - 10, Y(y) - 12, col, 'bold 16px Segoe UI', 'right');
+    label(c, n, x - 6 - 13 * TXT, Y(y) - 13 * TXT, col, 'bold 16px Segoe UI', 'right');   // clear of the (scaled) charge
   });
   // path + charge
   c.strokeStyle = C.muted; c.setLineDash([3, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(xA, Y(yA)); c.lineTo(xB, Y(yB)); c.stroke(); c.setLineDash([]);
   const s = E2.s, x = xA + (xB - xA) * s, y = Y(yA + (yB - yA) * s);
   charge(c, x, y, qn, 13);
   // force arrow on charge
-  if (qn && V) { const dir = qn > 0 ? 1 : -1; arrow(c, x + 20, y, x + 20, y + dir * 34, qn > 0 ? C.red : C.blue, 2.5, 8); label(c, 'F = qE', x + 28, y + dir * 20, C.muted, '11px Segoe UI'); }
+  if (qn && V) { const dir = qn > 0 ? 1 : -1; arrow(c, x + 20 * TXT, y, x + 20 * TXT, y + dir * 34 * TXT, qn > 0 ? C.red : C.blue, 2.5, 8); label(c, 'F = qE', x + 28 * TXT, y + dir * 20 * TXT, C.muted, '11px Segoe UI'); }
   if (E2.last) {
     const dV = V * (E2.last === 'AB' ? yB - yA : yA - yB), dU = q * dV;
     label(c, `${E2.last === 'AB' ? 'A → B' : 'B → A'}:  ΔV = ${signed(Math.abs(dV).toFixed(0), dV)} V,  ΔU = q·ΔV = ${dU === 0 ? '0' : signed(sci(Math.abs(dU) * 1e9), dU)} nJ`, L, 20, dU > 0 ? C.green : dU < 0 ? C.red : C.muted, 'bold 13px Segoe UI');
@@ -515,7 +522,7 @@ function rDraw(now) {
   const c = ctx, h = +$('r-h').value, V = +$('r-V').value, P = PART[R3.part];
   if (R3.run) { const t = (now - R3.t0) / 1600; R3.s = Math.min(1, t * t); if (t >= 1) R3.run = false; }
   const s = R3.s;
-  const mid = W / 2, top = 50, bot = H - 120;
+  const mid = W / 2, top = 30 + 50 * TXT, bot = H - 120;   // room under the title for the 'h = … m' label at full height
   // divider
   c.strokeStyle = C.grid; c.lineWidth = 1; c.beginPath(); c.moveTo(mid, 10); c.lineTo(mid, H - 10); c.stroke();
   const title = (a, b, x, col) => {
@@ -530,7 +537,7 @@ function rDraw(now) {
   c.fillStyle = C.ground; c.fillRect(20, bot, mid - 40, 10);
   c.fillStyle = C.dim; c.fillRect(mid * 0.25, y0, 30, hpx);
   arrow(c, mid * 0.25 - 14, bot, mid * 0.25 - 14, y0, C.muted, 1.2, 6); arrow(c, mid * 0.25 - 14, y0, mid * 0.25 - 14, bot, C.muted, 1.2, 6);
-  label(c, `h = ${h} m`, mid * 0.25 + 15, y0 - 10, C.text, 'bold 12px Segoe UI', 'center');
+  label(c, `h = ${h} m`, mid * 0.25 + 15, y0 - 22 - 10 * TXT, C.text, 'bold 12px Segoe UI', 'center');   // above the ball, not beside it
   const bx = mid * 0.25 + 50, by = y0 + (bot - y0) * s - 11;
   c.beginPath(); c.arc(bx, Math.min(by, bot - 11), 11, 0, 7); c.fillStyle = C.orange; c.fill();
   // ── right: plates
@@ -698,9 +705,9 @@ function hDraw() {
   // A and B handles
   [[H4.A, 'A', C.orange], [H4.B, 'B', C.accent]].forEach(([p, n, col]) => {
     const P = toPx(p, v);
-    c.beginPath(); c.arc(P.x, P.y, 10, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = C.surface; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.arc(P.x, P.y, 10 * TXT, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = C.surface; c.lineWidth = 2; c.stroke();
     label(c, n, P.x, P.y + 1, '#fff', 'bold 12px Segoe UI', 'center');
-    label(c, `${Math.round(Vat(p, Q))} V`, P.x + 14, P.y - 12, C.text, 'bold 12px Segoe UI');
+    label(c, `${Math.round(Vat(p, Q))} V`, P.x + 14 * TXT, P.y - 12 * TXT, C.text, 'bold 12px Segoe UI');
   });
   label(c, 'Drag A and B', 12, 18, C.muted, '12px Segoe UI');
   // scale bar
@@ -710,12 +717,12 @@ function hDraw() {
 cv.addEventListener('pointerdown', ev => {
   if (tab !== 4) return;
   const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, v = view();
-  for (const n of ['A', 'B']) { const P = toPx(H4[n], v); if (Math.hypot(P.x - x, P.y - y) < 18) { H4.drag = n; cv.setPointerCapture(ev.pointerId); return; } }
+  for (const n of ['A', 'B']) { const P = toPx(H4[n], v); if (Math.hypot(P.x - x, P.y - y) < 18 * TXT) { H4.drag = n; cv.setPointerCapture(ev.pointerId); return; } }
 });
 cv.addEventListener('pointermove', ev => {
   const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, v = view();
   if (tab === 4 && !H4.drag) {
-    let over = false; for (const n of ['A', 'B']) { const P = toPx(H4[n], v); if (Math.hypot(P.x - x, P.y - y) < 18) over = true; }
+    let over = false; for (const n of ['A', 'B']) { const P = toPx(H4[n], v); if (Math.hypot(P.x - x, P.y - y) < 18 * TXT) over = true; }
     cv.style.cursor = over ? 'grab' : 'default';
   }
   if (!H4.drag) return;
