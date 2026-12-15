@@ -533,12 +533,12 @@
     LABEL[q.id] = {text: (q.label || 'Question') + ' ' + label.replace(/\.$/, ''), el: div};
     div.innerHTML = `<div class="qtext"><span class="qnum">${label}</span>${q.text}<span data-qs="${q.id}"></span></div>
       <div class="num-row"><input type="text" inputmode="decimal" value="${esc(st.v)}"><span class="unit">${q.unit}</span>
-      <button class="btn">Check</button><button class="btn sol-btn" style="display:none">Show solution</button></div>
+      <button class="btn">Check</button></div>
       <div class="fb"></div>`;
     container.appendChild(div);
-    const inp = div.querySelector('input'), chk = div.querySelector('.btn'), solBtn = div.querySelector('.sol-btn'), fb = div.querySelector('.fb');
+    const inp = div.querySelector('input'), chk = div.querySelector('.btn'), fb = div.querySelector('.fb');
     function solved() {
-      inp.classList.add('okv'); inp.disabled = true; chk.disabled = true; solBtn.style.display = 'none';
+      inp.classList.add('okv'); inp.disabled = true; chk.disabled = true;
       fb.className = 'fb show ok'; fb.innerHTML = '✓ Correct. ' + (q.sol || '');
     }
     function check() {
@@ -555,13 +555,10 @@
       let msg = '✗ Not yet. ';
       if (q.check) msg += q.check(v) || '';
       fb.innerHTML = msg + (q.hint ? ' <b>Hint:</b> ' + q.hint : '');
-      if (st.tries >= 2) solBtn.style.display = '';
     }
     chk.onclick = check;
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
-    solBtn.onclick = () => { fb.className = 'fb show info'; fb.innerHTML = '<b>Solution:</b> ' + q.sol + ' Now type the answer to mark it done.'; };
     if (S.done[q.id]) solved();
-    else if (st.tries >= 2) solBtn.style.display = '';
   }
 
   // ══════════════════════ 1. WARM-UP ══════════════════════
