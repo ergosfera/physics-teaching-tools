@@ -298,13 +298,13 @@
 
   <div class="card">
     <h3 style="margin-top:0">Hooke's law: the force grows with the stretch</h3>
-    <p>To stretch (or compress) a spring by a distance <i class="v">x</i> from its natural length, you need a force</p>
-    <div class="formula">F = k x</div>
+    <p>To stretch (or compress) a spring by Δ<i class="v">x</i>, the change in its length from its natural length, you need a force</p>
+    <div class="formula">F = k Δx</div>
     <p><i class="v">k</i> is the <b>spring constant</b> in N/m. A stiff spring has a big <i class="v">k</i>; a soft rubber band has a small <i class="v">k</i>.</p>
     <h3>Elastic potential energy</h3>
     <p>The energy stored in the stretched or compressed spring is</p>
-    <div class="formula">U<sub>e</sub> = ½ k x²</div>
-    <p>Why the ½? The force starts at zero and grows to <i class="v">kx</i>, so the work you do is the area of a <b>triangle</b> under the force–stretch graph: ½ × base × height = ½ × <i class="v">x</i> × <i class="v">kx</i>. Try it below.</p>
+    <div class="formula">U<sub>e</sub> = ½ k Δx²</div>
+    <p>Why the ½? The force starts at zero and grows to <i class="v">k</i>Δ<i class="v">x</i>, so the work you do is the area of a <b>triangle</b> under the force–stretch graph: ½ × base × height = ½ × Δ<i class="v">x</i> × <i class="v">k</i>Δ<i class="v">x</i>. Try it below.</p>
     <div class="note"><b>Who owns it?</b> U<sub>e</sub> belongs to the spring (or band, or cord). If the spring is <b>not</b> in your system, there is no U<sub>e</sub> bar: the spring pushes from outside, and that is <b>work</b>.</div>
   </div>
 
@@ -314,17 +314,17 @@
       <div>
         <svg id="spring-svg" viewBox="0 0 420 150" width="100%"></svg>
         <div class="slider-row"><label><span>Spring constant <i class="v">k</i></span> <b id="k-val"></b></label><input type="range" id="k-sl" min="50" max="500" step="10" value="200"></div>
-        <div class="slider-row"><label><span>Stretch <i class="v">x</i></span> <b id="x-val"></b></label><input type="range" id="x-sl" min="0" max="0.30" step="0.01" value="0.10"></div>
+        <div class="slider-row"><label><span>Stretch Δ<i class="v">x</i></span> <b id="x-val"></b></label><input type="range" id="x-sl" min="0" max="0.30" step="0.01" value="0.10"></div>
         <div class="readout">
-          <span>Force <i class="v">F</i> = <i class="v">kx</i></span><b id="F-out"></b>
-          <span>Energy <i class="v">U</i><sub>e</sub> = ½<i class="v">kx</i>²</span><b id="U-out"></b>
+          <span>Force <i class="v">F</i> = <i class="v">k</i>Δ<i class="v">x</i></span><b id="F-out"></b>
+          <span>Energy <i class="v">U</i><sub>e</sub> = ½<i class="v">k</i>Δ<i class="v">x</i>²</span><b id="U-out"></b>
         </div>
       </div>
       <div>
         <svg id="fx-svg" viewBox="0 0 400 260" width="100%"></svg>
       </div>
     </div>
-    <p style="font-size:.9rem;color:var(--muted)">Challenge: set <i class="v">x</i> = 0.10 m, note U<sub>e</sub>, then set <i class="v">x</i> = 0.20 m. Twice the stretch gives how many times the energy?</p>
+    <p style="font-size:.9rem;color:var(--muted)">Challenge: set Δ<i class="v">x</i> = 0.10 m, note U<sub>e</sub>, then set Δ<i class="v">x</i> = 0.20 m. Twice the stretch gives how many times the energy?</p>
   </div>
 
   <h3>Check yourself</h3>
@@ -628,7 +628,7 @@
       <path d="${d}" fill="none" stroke="${ue}" stroke-width="3" stroke-linejoin="round"/>
       <rect x="${px}" y="${y0 - 22}" width="40" height="44" rx="4" fill="${css('--surface2')}" stroke="${text}"/>
       ${x > 0 ? `<line x1="${natural}" y1="118" x2="${px}" y2="118" stroke="${acc}" stroke-width="2"/>
-      <text x="${(natural + px) / 2}" y="138" fill="${acc}" font-size="12" text-anchor="middle">x = ${x.toFixed(2)} m</text>
+      <text x="${(natural + px) / 2}" y="138" fill="${acc}" font-size="12" text-anchor="middle">Δx = ${x.toFixed(2)} m</text>
       <line x1="${px + 40}" y1="${y0}" x2="${px + 40 + amp}" y2="${y0}" stroke="${text}" stroke-width="3"/>
       <polygon points="${px + 40 + amp},${y0 - 6} ${px + 48 + amp},${y0} ${px + 40 + amp},${y0 + 6}" fill="${text}"/>
       <text x="${px + 44}" y="${y0 - 10}" fill="${text}" font-size="12">F</text>` : ''}`;
@@ -645,7 +645,7 @@
       ${ticks}
       <line x1="${gx0}" y1="${gy0}" x2="${gx0 + gw}" y2="${gy0}" stroke="${text}"/>
       <line x1="${gx0}" y1="${gy0}" x2="${gx0}" y2="${gy0 - gh}" stroke="${text}"/>
-      <text x="${gx0 + gw / 2}" y="${gy0 + 34}" fill="${text}" font-size="12" text-anchor="middle">stretch x (m)</text>
+      <text x="${gx0 + gw / 2}" y="${gy0 + 34}" fill="${text}" font-size="12" text-anchor="middle">stretch Δx (m)</text>
       <text x="14" y="${gy0 - gh / 2}" fill="${text}" font-size="12" text-anchor="middle" transform="rotate(-90 14 ${gy0 - gh / 2})">force F (N)</text>
       ${F <= FMAX ? `<polygon points="${sx(0)},${sy(0)} ${sx(x)},${sy(0)} ${sx(x)},${sy(F)}" fill="${ue}" fill-opacity="0.35" stroke="${ue}"/>` : ''}
       <line x1="${sx(0)}" y1="${sy(0)}" x2="${sx(xEnd)}" y2="${sy(k * xEnd)}" stroke="${acc}" stroke-width="2"/>
@@ -657,23 +657,23 @@
 
   const EL = $('elastic-qs');
   renderNum(EL, {id: 'e1', text: 'A spring with <i class="v">k</i> = 400 N/m is stretched 0.10 m. How much elastic energy does it store?',
-    ans: 2.0, unit: 'J', hint: 'U<sub>e</sub> = ½kx². Square the stretch first: 0.10² = 0.010.',
-    check: v => Math.abs(v - 4) < 0.05 ? 'You forgot the ½.' : Math.abs(v - 40) < 0.5 ? 'That is the force kx, not the energy.' : Math.abs(v - 20) < 0.3 ? 'Remember to square x.' : '',
+    ans: 2.0, unit: 'J', hint: 'U<sub>e</sub> = ½kΔx². Square the stretch first: 0.10² = 0.010.',
+    check: v => Math.abs(v - 4) < 0.05 ? 'You forgot the ½.' : Math.abs(v - 40) < 0.5 ? 'That is the force kΔx, not the energy.' : Math.abs(v - 20) < 0.3 ? 'Remember to square Δx.' : '',
     sol: 'U<sub>e</sub> = ½ × 400 × 0.10² = ½ × 400 × 0.010 = 2.0 J.'}, '1.', 's-elastic');
   renderNum(EL, {id: 'e2', text: 'A rubber band needs a force of 6.0 N to stretch 0.040 m. What is its spring constant?',
-    ans: 150, unit: 'N/m', hint: 'From F = kx, k = F ÷ x.',
-    check: v => Math.abs(v - 0.24) < 0.01 ? 'You multiplied. Divide F by x.' : '',
-    sol: 'k = F ÷ x = 6.0 N ÷ 0.040 m = 150 N/m.'}, '2.', 's-elastic');
+    ans: 150, unit: 'N/m', hint: 'From F = kΔx, k = F ÷ Δx.',
+    check: v => Math.abs(v - 0.24) < 0.01 ? 'You multiplied. Divide F by Δx.' : '',
+    sol: 'k = F ÷ Δx = 6.0 N ÷ 0.040 m = 150 N/m.'}, '2.', 's-elastic');
   renderNum(EL, {id: 'e3', text: 'How much energy does that same band store when stretched 0.040 m?',
-    ans: 0.12, unit: 'J', hint: 'Use the k you just found in U<sub>e</sub> = ½kx². Or: area of the triangle = ½ × 0.040 m × 6.0 N.',
-    check: v => Math.abs(v - 0.24) < 0.01 ? 'That is F × x: you forgot the ½ (it is a triangle, not a rectangle).' : '',
+    ans: 0.12, unit: 'J', hint: 'Use the k you just found in U<sub>e</sub> = ½kΔx². Or: area of the triangle = ½ × 0.040 m × 6.0 N.',
+    check: v => Math.abs(v - 0.24) < 0.01 ? 'That is F × Δx: you forgot the ½ (it is a triangle, not a rectangle).' : '',
     sol: 'U<sub>e</sub> = ½ × 150 × 0.040² = 0.12 J (same as ½ × 0.040 × 6.0).'}, '3.', 's-elastic');
   renderMCQ(EL, {id: 'e4', text: 'You compress a dart-launcher spring <b>twice as far</b>. The elastic energy it stores becomes…',
-    opts: [{t: '2 times bigger', fb: 'U_e depends on x², not on x. Try it in the explorer above.'},
+    opts: [{t: '2 times bigger', fb: 'U_e depends on Δx², not on Δx. Try it in the explorer above.'},
            {t: '4 times bigger'},
            {t: '½ as big', fb: 'More compression stores more energy, not less.'},
-           {t: 'the same, because k does not change', fb: 'k stays the same, but x changes, and U_e = ½kx².'}],
-    correct: 1, why: 'U_e = ½kx². Doubling x multiplies x² by 4 (same pattern as v in K = ½mv²).'}, '4.', 's-elastic');
+           {t: 'the same, because k does not change', fb: 'k stays the same, but Δx changes, and U_e = ½kΔx².'}],
+    correct: 1, why: 'U_e = ½kΔx². Doubling Δx multiplies Δx² by 4 (same pattern as v in K = ½mv²).'}, '4.', 's-elastic');
 
   // ══════════════════════ 3. BAR CHART TASKS ══════════════════════
   const TYPES = ['K', 'Ug', 'Ue', 'Eth'];
@@ -1027,8 +1027,8 @@
   }
   let P = problem('Problem 1 · Slingshot → K 🪨',
     '<p>A slingshot band (<i class="v">k</i> = 250 N/m) is stretched 0.20 m and launches a 0.050 kg stone horizontally. System: stone + band. Ignore air resistance.</p><p style="color:var(--muted);font-size:.9rem">Bar chart: U<sub>e</sub> → K, W = 0.</p>');
-  renderNum(P, {label: 'Problem 1', id: 'p1a', text: 'Elastic energy stored before the launch:', ans: 5.0, unit: 'J', hint: 'U<sub>e</sub> = ½kx².',
-    check: v => Math.abs(v - 10) < 0.2 ? 'You forgot the ½.' : Math.abs(v - 50) < 1 ? 'That is the force kx.' : '',
+  renderNum(P, {label: 'Problem 1', id: 'p1a', text: 'Elastic energy stored before the launch:', ans: 5.0, unit: 'J', hint: 'U<sub>e</sub> = ½kΔx².',
+    check: v => Math.abs(v - 10) < 0.2 ? 'You forgot the ½.' : Math.abs(v - 50) < 1 ? 'That is the force kΔx.' : '',
     sol: 'U<sub>e</sub> = ½ × 250 × 0.20² = 5.0 J.'}, '(a)', 's-pce');
   renderNum(P, {label: 'Problem 1', id: 'p1b', text: 'Kinetic energy of the stone just after it leaves the band:', ans: 5.0, unit: 'J', hint: 'W = 0 and U<sub>e,f</sub> = 0, so all of U<sub>e</sub> becomes K.',
     sol: 'Conservation: U<sub>e,i</sub> = K<sub>f</sub> = 5.0 J.'}, '(b)', 's-pce');
@@ -1038,7 +1038,7 @@
 
   P = problem('Problem 2 · Dart launcher → U<sub>g</sub> 🎯',
     '<p>A toy launcher spring (<i class="v">k</i> = 400 N/m) is compressed 0.050 m and shoots a 0.010 kg dart straight up. System: dart + spring + Earth. Ignore air resistance.</p>');
-  renderNum(P, {label: 'Problem 2', id: 'p2a', text: 'Elastic energy stored before the launch:', ans: 0.50, unit: 'J', hint: 'U<sub>e</sub> = ½kx², with x = 0.050 m.',
+  renderNum(P, {label: 'Problem 2', id: 'p2a', text: 'Elastic energy stored before the launch:', ans: 0.50, unit: 'J', hint: 'U<sub>e</sub> = ½kΔx², with Δx = 0.050 m.',
     check: v => Math.abs(v - 1) < 0.02 ? 'You forgot the ½.' : '',
     sol: 'U<sub>e</sub> = ½ × 400 × 0.050² = 0.50 J.'}, '(a)', 's-pce');
   renderNum(P, {label: 'Problem 2', id: 'p2b', text: 'Maximum height the dart reaches above the launch point:', ans: 5.10, unit: 'm', tol: 0.02,
@@ -1064,7 +1064,7 @@
   P = problem('Challenge (optional) · Spring → K → U<sub>g</sub> ⭐',
     '<p>A 0.20 kg toy car is pushed against a spring (<i class="v">k</i> = 500 N/m) compressed 0.080 m, then released on a smooth track. It rolls along the floor and then up a ramp. System: car + spring + Earth.</p>');
   renderNum(P, {label: 'Challenge', id: 'p4a', text: 'Speed of the car on the floor after it leaves the spring:', ans: 4.0, unit: 'm/s', tol: 0.02,
-    hint: 'U<sub>e</sub> = ½kx² = K = ½mv².',
+    hint: 'U<sub>e</sub> = ½kΔx² = K = ½mv².',
     sol: 'U<sub>e</sub> = ½ × 500 × 0.080² = 1.6 J; v = √(2 × 1.6 ÷ 0.20) = √16 = 4.0 m/s.'}, '(a)', 'optional');
   renderNum(P, {label: 'Challenge', id: 'p4b', text: 'Height up the ramp where the car stops:', ans: 0.816, unit: 'm', tol: 0.02,
     hint: 'All 1.6 J become U<sub>g</sub> = mgh.',
@@ -1082,7 +1082,7 @@
             'Initial K = 3; W = −3; final: all bars zero.',
             'Initial K = 3; W = 0; final E_th = 3.',
             'Initial K = 3; W = +3; final E_th = 6.'], correct: 2},
-    {id: 'x3', text: 'A spring compressed by a distance x stores 2 J. The same spring compressed by 3x stores…',
+    {id: 'x3', text: 'A spring compressed by Δx stores 2 J. The same spring compressed by 3Δx stores…',
      opts: ['6 J', '8 J', '9 J', '18 J'], correct: 3},
     {id: 'x4', text: 'A 0.25 kg toy is launched straight up by a spring (k = 800 N/m) compressed 0.050 m. Ignoring air, how high does it rise above the launch point?',
      opts: ['0.10 m', '0.41 m', '0.82 m', '4.0 m'], correct: 1},
