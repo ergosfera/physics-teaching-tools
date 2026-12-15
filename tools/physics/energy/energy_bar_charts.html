@@ -407,14 +407,33 @@
     {id: 's-pce',     label: '4 Conservation',     mins: 25},
     {id: 's-exit',    label: '5 Exit ticket',      mins: 5},
   ];
+  // a step opens only when every earlier step is complete
+  function stepOpen(id) {
+    const i = STEPS.findIndex(s => s.id === id);
+    return STEPS.slice(0, i).every(s => stepDone(s.id));
+  }
   function renderNav() {
-    $('steps').innerHTML = STEPS.map(s =>
-      `<button data-step="${s.id}" class="${S.step === s.id ? 'active' : ''}">${s.label}` +
-      `<span class="mins">${s.mins} min</span>${stepDone(s.id) ? '<span class="done-mark">✓</span>' : ''}</button>`
-    ).join('');
-    $('steps').querySelectorAll('button').forEach(b => b.onclick = () => goStep(b.dataset.step));
+    $('steps').innerHTML = STEPS.map(s => {
+      const open = stepOpen(s.id);
+      return `<button data-step="${s.id}" class="${S.step === s.id ? 'active' : ''}" ${open ? '' : 'disabled title="Complete the previous section first" style="opacity:.45;cursor:not-allowed"'}>${open ? '' : '🔒 '}${s.label}` +
+        `<span class="mins">${s.mins} min</span>${stepDone(s.id) ? '<span class="done-mark">✓</span>' : ''}</button>`;
+    }).join('');
+    $('steps').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => goStep(b.dataset.step));
+    document.querySelectorAll('[data-go]').forEach(b => {
+      const open = stepOpen(b.dataset.go);
+      b.disabled = !open;
+      let note = b.parentElement.querySelector('.lock-note');
+      if (!note) {
+        note = document.createElement('small');
+        note.className = 'lock-note';
+        note.style.cssText = 'color:var(--muted);margin-right:12px;align-self:center';
+        b.parentElement.insertBefore(note, b);
+      }
+      note.textContent = open ? '' : '🔒 Finish every activity in this section to continue.';
+    });
   }
   function goStep(id) {
+    if (!stepOpen(id)) id = STEPS.filter(s => stepOpen(s.id)).pop().id;
     S.step = id; save();
     document.querySelectorAll('section.step').forEach(s => s.classList.toggle('active', s.id === id));
     renderNav();
@@ -423,10 +442,10 @@
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => goStep(b.dataset.go));
 
   // ids that count toward progress, per step (filled while rendering)
-  const ITEMS = {'s-warm': [], 's-elastic': [], 's-bars': [], 's-pce': [], 's-exit': ['exit']};
+  const ITEMS = {'s-warm': [], 's-elastic': [], 's-bars': [], 's-pce': [], 's-exit': ['exit'], optional: []};
   function stepDone(id) { return ITEMS[id].length > 0 && ITEMS[id].every(q => S.done[q]); }
   function updateProgress() {
-    const all = Object.values(ITEMS).flat();
+    const all = STEPS.map(s => ITEMS[s.id]).flat();
     const n = all.filter(q => S.done[q]).length;
     $('progress').style.width = (100 * n / all.length) + '%';
   }
@@ -980,14 +999,14 @@
            {t: 'Wrong: the cord must store all 23 520 J.', fb: 'Only if there were no air resistance. Here air resistance acts.'}],
     correct: 1, why: 'The total is conserved: 23 520 J = 21 000 J (U<sub>e</sub>) + 2 520 J (E<sub>th</sub>). Mechanical energy went down, total energy did not.'}, '(c)', 's-pce');
 
-  P = problem('Challenge · Spring → K → U<sub>g</sub> ⭐',
+  P = problem('Challenge (optional) · Spring → K → U<sub>g</sub> ⭐',
     '<p>A 0.20 kg toy car is pushed against a spring (<i class="v">k</i> = 500 N/m) compressed 0.080 m, then released on a smooth track. It rolls along the floor and then up a ramp. System: car + spring + Earth.</p>');
   renderNum(P, {id: 'p4a', text: 'Speed of the car on the floor after it leaves the spring:', ans: 4.0, unit: 'm/s', tol: 0.02,
     hint: 'U<sub>e</sub> = ½kx² = K = ½mv².',
-    sol: 'U<sub>e</sub> = ½ × 500 × 0.080² = 1.6 J; v = √(2 × 1.6 ÷ 0.20) = √16 = 4.0 m/s.'}, '(a)', 's-pce');
+    sol: 'U<sub>e</sub> = ½ × 500 × 0.080² = 1.6 J; v = √(2 × 1.6 ÷ 0.20) = √16 = 4.0 m/s.'}, '(a)', 'optional');
   renderNum(P, {id: 'p4b', text: 'Height up the ramp where the car stops:', ans: 0.816, unit: 'm', tol: 0.02,
     hint: 'All 1.6 J become U<sub>g</sub> = mgh.',
-    sol: 'h = 1.6 ÷ (0.20 × 9.8) ≈ 0.82 m.'}, '(b)', 's-pce');
+    sol: 'h = 1.6 ÷ (0.20 × 9.8) ≈ 0.82 m.'}, '(b)', 'optional');
 
   // ══════════════════════ 5. EXIT TICKET ══════════════════════
   const EXIT = [
