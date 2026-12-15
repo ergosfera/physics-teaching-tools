@@ -689,9 +689,46 @@
   ];
   TASKS.forEach((t, i) => {
     const n = t.options.length;
-    for (let o = 0; o < n; o++) ITEMS['s-bars'].push(barId(i, o));
+    for (let o = 0; o < n; o++) ITEMS['s-bars'].push(barId(i, o), barId(i, o) + 'd');
   });
   function barId(i, o) { return 'bar' + i + '_' + o; }
+  const optDone = (i, o) => S.done[barId(i, o)] && S.done[barId(i, o) + 'd'];
+  const taskSolved = (i) => TASKS[i].options.every((_, o) => optDone(i, o));
+  const taskStarted = (i) => TASKS[i].options.some((_, o) => optDone(i, o));
+  const taskOpen = (i) => i === 0 || taskStarted(i - 1);
+
+  // ── "What happened to the energy?" statement, built from the expected chart ──
+  const SNAME = {K: 'K', Ug: 'U<sub>g</sub>', Ue: 'U<sub>e</sub>', Eth: 'E<sub>th</sub>'};
+  const listStores = (arr) => arr.map(k => SNAME[k]).join(' + ');
+  function agents(t, sys) {
+    return t.objects.filter(m => !sys.includes(m) && t.stores.some(s => s.who.includes(m) && s.f !== s.i)).join(' and ') || 'surroundings';
+  }
+  function sentence(e, agent) {
+    const from = TYPES.filter(k => e.i[k] > e.f[k]), to = TYPES.filter(k => e.f[k] > e.i[k]);
+    if (e.W === 0) return `${listStores(from)} → ${listStores(to)}: a transformation inside the system (W = 0)`;
+    if (e.W > 0) return `Work done by the ${agent} (outside) → ${listStores(to)}: a transfer into the system`;
+    return `${listStores(from)} → work done on the ${agent} (outside): a transfer out of the system`;
+  }
+  function describeOptions(ti, oi) {
+    const t = TASKS[ti], sys = t.options[oi], e = expected(t, sys), ag = agents(t, sys);
+    const rev = {i: e.f, f: e.i, W: -e.W};
+    const from = TYPES.filter(k => e.i[k] > e.f[k]);
+    const opts = [{t: sentence(e, ag), ok: true}];
+    opts.push({t: sentence(rev, ag), fb: 'That is backwards. Look at your chart: which bars shrink and which grow?'});
+    if (e.W === 0) {
+      opts.push({t: `${listStores(from)} → ${listStores(TYPES.filter(k => e.f[k] > e.i[k]))}: a transfer, because something outside the system does work`,
+        fb: 'Is anything <b>outside</b> your system pushing or pulling? Everything that interacts is inside, so W = 0: the energy only changes store.'});
+    } else {
+      const eAll = expected(t, t.objects);
+      opts.push({t: sentence(eAll, ag).replace('inside the system', 'inside this system'),
+        fb: `<span class="tag">THE SYSTEM IS THE OBJECT</span> That would be true if the ${ag} were inside the system. In <b>this</b> system it is outside, so its effect crosses the boundary as W.`});
+    }
+    opts.push({t: from.length ? `${listStores(from)} is used up: that energy is lost and does not go anywhere` : 'The energy appears from nothing: no store and no work provides it',
+      fb: '<span class="tag">ENERGY IS LOST</span> Energy is never used up or created. Your bars balance: follow where every unit goes.'});
+    // deterministic shuffle so the right answer is not always first
+    const seed = (ti * 3 + oi * 2 + 1) % opts.length;
+    return opts.slice(seed).concat(opts.slice(0, seed));
+  }
   const inside = (store, sys) => store.who.every(m => sys.includes(m));
   function expected(task, sys) {
     const e = {i: {K: 0, Ug: 0, Ue: 0, Eth: 0}, f: {K: 0, Ug: 0, Ue: 0, Eth: 0}, W: 0};
@@ -709,19 +746,20 @@
 
   function renderTaskTabs() {
     $('task-tabs').innerHTML = TASKS.map((t, i) => {
-      const solved = t.options.every((_, o) => S.done[barId(i, o)]);
-      return `<button data-t="${i}" class="${i === S.task ? 'active' : ''} ${solved ? 'solved' : ''}">${t.icon} ${i + 1}. ${t.title}${solved ? ' ✓' : ''}</button>`;
+      const solved = taskSolved(i), open = taskOpen(i);
+      return `<button data-t="${i}" class="${i === S.task ? 'active' : ''} ${solved ? 'solved' : ''}" ${open ? '' : 'disabled title="Finish the previous task first" style="opacity:.45;cursor:not-allowed"'}>${open ? '' : '🔒 '}${t.icon} ${i + 1}. ${t.title}${solved ? ' ✓' : ''}</button>`;
     }).join('');
-    $('task-tabs').querySelectorAll('button').forEach(b => b.onclick = () => { S.task = +b.dataset.t; save(); renderTask(); });
+    $('task-tabs').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => { S.task = +b.dataset.t; save(); renderTask(); });
   }
 
   function renderTask() {
+    while (S.task > 0 && !taskOpen(S.task)) S.task--;
     renderTaskTabs();
     const ti = S.task, t = TASKS[ti], st = taskState(ti);
     const sys = st.opt >= 0 ? t.options[st.opt] : null;
     const card = $('task-card');
     const optHtml = t.options.map((o, oi) =>
-      `<label class="${st.opt === oi ? 'sel' : ''}"><input type="radio" name="sys" value="${oi}" ${st.opt === oi ? 'checked' : ''}> ${o.join(' + ')}${S.done[barId(ti, oi)] ? ' ✓' : ''}</label>`).join('');
+      `<label class="${st.opt === oi ? 'sel' : ''}"><input type="radio" name="sys" value="${oi}" ${st.opt === oi ? 'checked' : ''}> ${o.join(' + ')}${optDone(ti, oi) ? ' ✓' : ''}</label>`).join('');
     card.innerHTML = `
       <h3 style="margin-top:0">${t.icon} Task ${ti + 1}: ${t.title}</h3>
       <p>${t.intro}</p>
@@ -740,19 +778,51 @@
       <div id="lol"></div>
       <div class="balance" id="balance"></div>
       <div class="row">
-        <button class="btn primary" id="bar-check" ${sys ? '' : 'disabled'}>Check my chart</button>
-        <button class="btn" id="bar-clear">Clear bars</button>
-        ${ti < TASKS.length - 1 ? '<button class="btn" id="bar-next">Next task →</button>' : ''}
+        <button class="btn primary" id="bar-check" ${sys && !S.done[barId(ti, st.opt)] ? '' : 'disabled'}>Check my chart</button>
+        <button class="btn" id="bar-clear">${sys && S.done[barId(ti, st.opt)] ? 'Redo this chart' : 'Clear bars'}</button>
+        <span id="bar-status" style="font-size:.9rem"></span>
       </div>
-      <div class="fb" id="bar-fb"></div>`;
+      <div class="fb" id="bar-fb"></div>
+      <div id="describe"></div>
+      ${ti < TASKS.length - 1 ? `<div class="row"><button class="btn" id="bar-next" ${taskStarted(ti) ? '' : 'disabled title="Get this task right first"'}>Next task →</button>${taskStarted(ti) ? '' : '<small style="color:var(--muted)">Unlocks when this chart and its description are correct.</small>'}</div>` : ''}`;
     card.querySelectorAll('input[name=sys]').forEach(r => r.onchange = () => {
       st.opt = +r.value; st.vals = emptyVals(); save(); renderTask();
     });
-    $('bar-clear').onclick = () => { st.vals = emptyVals(); save(); renderTask(); };
+    $('bar-clear').onclick = () => {
+      st.vals = emptyVals(); st.tries = 0;
+      if (sys) { delete S.done[barId(ti, st.opt)]; delete S.done[barId(ti, st.opt) + 'd']; }
+      save(); renderTask(); renderNav();
+    };
     if ($('bar-next')) $('bar-next').onclick = () => { S.task = ti + 1; save(); renderTask(); };
     $('bar-check').onclick = () => checkBars(ti);
     drawLOL(st.vals);
-    if (sys && S.done[barId(ti, st.opt)]) showBarSuccess(ti, st.opt);
+    const status = $('bar-status');
+    if (!sys) status.innerHTML = '<span style="color:var(--muted)">Choose a system first.</span>';
+    else if (S.done[barId(ti, st.opt)]) status.innerHTML = '<span class="okt" style="color:var(--green);font-weight:700">Chart verified ✓ (locked)</span>';
+    else status.innerHTML = `<span style="color:var(--muted)">Not checked yet${st.tries ? ` · ${st.tries} attempt${st.tries > 1 ? 's' : ''}` : ''}</span>`;
+    if (sys && S.done[barId(ti, st.opt)]) { showBarSuccess(ti, st.opt); renderDescribe(ti, st.opt); }
+  }
+
+  function renderDescribe(ti, oi) {
+    const id = barId(ti, oi) + 'd', opts = describeOptions(ti, oi);
+    const box = $('describe');
+    box.innerHTML = `<div class="q" style="margin-top:14px"><div class="qtext"><span class="qnum">Step 2.</span>Which sentence describes what happened to the energy in <b>this</b> system?</div>
+      <div class="opts">${opts.map((o, i) => `<button class="opt" data-i="${i}">${String.fromCharCode(65 + i)}. ${o.t}</button>`).join('')}</div><div class="fb"></div></div>`;
+    const btns = box.querySelectorAll('.opt'), fb = box.querySelector('.fb');
+    const solved = () => {
+      btns.forEach((b, i) => { b.disabled = true; if (opts[i].ok) b.classList.add('right'); });
+      const t = TASKS[ti];
+      fb.className = 'fb show ok'; fb.innerHTML = '✓ ' + (t.insightBy ? t.insightBy[oi] : t.insight);
+    };
+    btns.forEach(b => b.onclick = () => {
+      const o = opts[+b.dataset.i];
+      if (o.ok) {
+        const first = !S.done[id];
+        S.done[id] = true; save(); solved(); renderNav();
+        if (first) renderTask();
+      } else { b.classList.add('wrong'); fb.className = 'fb show bad'; fb.innerHTML = '✗ ' + o.fb; }
+    });
+    if (S.done[id]) solved();
   }
 
   function drawLOL(vals) {
@@ -779,6 +849,13 @@
     $('lol').innerHTML = `<div class="lol">${grp('Initial', 'i')}
       <div class="group"><div class="group-title">Boundary</div><div class="cols">${col('W', vals.W, true, 'W')}</div></div>
       ${grp('Final', 'f')}</div>`;
+    const stL = taskState(S.task);
+    const locked = stL.opt >= 0 && S.done[barId(S.task, stL.opt)];
+    if (locked) $('lol').querySelectorAll('.cell').forEach(c => { c.style.cursor = 'default'; c.style.pointerEvents = 'none'; });
+    else if (stL.marks) {
+      // after 3 failed checks, outline the columns that are still wrong
+      stL.marks.forEach(p => { const c = $('lol').querySelector(`.cell[data-p="${p}"]`); if (c) c.parentElement.closest('.col').style.outline = '2px dashed var(--red)'; });
+    }
     $('lol').querySelectorAll('.cell').forEach(cell => cell.onclick = () => {
       const st = taskState(S.task);
       const p = cell.dataset.p, v = +cell.dataset.v;
@@ -786,13 +863,14 @@
       const set = (x) => { if (p === 'W') st.vals.W = x; else st.vals[p[0]][p.slice(2)] = x; };
       const cur = get();
       set(cur === v ? v - Math.sign(v) : v);
+      st.marks = null;
       save(); drawLOL(st.vals);
       $('bar-fb').className = 'fb';
     });
     const ti = TYPES.reduce((a, k) => a + vals.i[k], 0), tf = TYPES.reduce((a, k) => a + vals.f[k], 0);
     const ok = ti + vals.W === tf;
     $('balance').innerHTML = `Balance: initial total <b>${ti}</b> + W <b>(${vals.W >= 0 ? '+' : '−'}${Math.abs(vals.W)})</b> = <b>${ti + vals.W}</b> &nbsp;vs&nbsp; final total <b>${tf}</b> &nbsp;` +
-      (ok ? '<span class="okt">balanced ✓</span>' : '<span class="badt">not balanced ✗</span>');
+      (ok ? '<span class="okt">totals balance</span> <small style="color:var(--muted)">(needed, but not enough: press Check)</small>' : '<span class="badt">not balanced ✗</span>');
   }
 
   function checkBars(ti) {
@@ -834,6 +912,15 @@
       wrong.slice(0, 2).forEach(([w, k]) => msgs.push(`Look again at <b>${TLAB[k]}</b> in the <b>${w}</b> state. ${TYPE_HINT[k]}`));
     }
     if (msgs.length) {
+      st.tries = (st.tries || 0) + 1;
+      if (st.tries >= 3) {
+        st.marks = [];
+        TYPES.forEach(k => { if (v.i[k] !== e.i[k]) st.marks.push('i.' + k); if (v.f[k] !== e.f[k]) st.marks.push('f.' + k); });
+        if (v.W !== e.W) st.marks.push('W');
+        msgs.push('The columns that are still wrong now have a dashed red outline.');
+      }
+      save(); drawLOL(v);
+      $('bar-status').innerHTML = `<span style="color:var(--red)">✗ ${st.tries} attempt${st.tries > 1 ? 's' : ''}</span>`;
       fb.className = 'fb show bad';
       fb.innerHTML = '✗ Not yet.<ul style="margin:6px 0 0 20px">' + msgs.map(m => `<li>${m}</li>`).join('') + '</ul>';
       return;
@@ -845,7 +932,7 @@
     const t = TASKS[ti];
     const fb = $('bar-fb');
     fb.className = 'fb show ok';
-    fb.innerHTML = '✓ Correct chart! ' + (t.insightBy ? t.insightBy[oi] : t.insight);
+    fb.innerHTML = '✓ Correct chart! Now answer Step 2 below.';
   }
 
   // ══════════════════════ 4. PCE PROBLEMS ══════════════════════
