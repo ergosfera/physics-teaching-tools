@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Force Components Teacher</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>">
+<link rel="stylesheet" href="../lab-teacher.css">
+<style>
+  .ck { text-align: center; padding: 8px 4px !important; }
+  table.t th.ck { font-size: .66rem; white-space: normal; min-width: 54px; line-height: 1.2; vertical-align: bottom; }
+  .ok-mark { color: var(--green); font-weight: 800; }
+  .bad-mark { color: var(--red); font-weight: 800; }
+  .meter { display: inline-block; width: 70px; height: 9px; border-radius: 5px; background: var(--surface2); border: 1px solid var(--border); vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--green); }
+  .cklist { display: grid; gap: 4px; font-size: .9rem; }
+  .st-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .st-tiles div { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 8px; text-align: center; font-size: .78rem; color: var(--muted); }
+  .st-tiles b { display: block; font-size: 1.4rem; color: var(--text); }
+  .exit-col { text-align: center; font-weight: 800; }
+  @media (max-width: 700px) { .st-tiles { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<script src="../lab-teacher.js"></script>
+<script>
+// Force Components (class page): how far each student or pair got, live, and the exit ticket.
+// The class page sends, with every change, p.items (each graded activity: label, section, state
+// done / wrong / todo, tr = failed checks), p.steps (done per section), p.step (section open now) and
+// p.exit (the exit ticket, graded). Turn "Live" on to refresh while the class works.
+const STEPS = [
+  { id: 's-warm', label: 'Warm-up', mins: 5 },
+  { id: 's-explore', label: 'Force triangle', mins: 8 },
+  { id: 's-single', label: 'One force', mins: 12 },
+  { id: 's-fbd', label: 'Free-body diagrams', mins: 15 },
+  { id: 's-exit', label: 'Exit ticket', mins: 5 },
+];
+const EXIT_N = 4;
+const stepIdx = id => Math.max(0, STEPS.findIndex(s => s.id === id));
+const minsAgo = G => G.s.submittedAt ? Math.round((Date.now() - new Date(G.s.submittedAt)) / 60000) : null;
+const minsIn = G => G.s.startedAt ? Math.round(((G.s.submittedAt ? new Date(G.s.submittedAt) : Date.now()) - new Date(G.s.startedAt)) / 60000) : null;
+const expected = m => { let a = 0; for (let i = 0; i < STEPS.length; i++) { a += STEPS[i].mins; if (m < a) return i + 1; } return STEPS.length; };
+// every activity any report has listed, in order (the class page decides the list)
+function allItems() {
+  const seen = new Map();
+  GROUPS.forEach(G => (G.items || []).forEach(it => { if (!seen.has(it.id)) seen.set(it.id, it); }));
+  return [...seen.values()].sort((a, b) => stepIdx(a.step) - stepIdx(b.step));
+}
+
+function stationTiles() {
+  return `<div class="st-tiles">${STEPS.map((s, i) => `<div><b>${GROUPS.filter(G => G.station === i + 1).length}</b>${i + 1} · ${esc(s.label)}<br><span style="font-size:.7rem">${s.mins} min</span></div>`).join('')}</div>`;
+}
+function hardBars() {
+  const items = allItems();
+  if (!items.length) return '<p class="muted">No reports yet.</p>';
+  return `<div class="bars">${items.map(it => ({ it, n: GROUPS.filter(G => G.wrongEver[it.id]).length }))
+    .filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 14)
+    .map(({ it, n }) => bar(`${STEPS[stepIdx(it.step)].label} · ${it.label}`, n)).join('') || '<p class="muted">Nobody has missed anything yet.</p>'}</div>`;
+}
+function exitBars() {
+  const done = GROUPS.filter(G => G.exit);
+  if (!done.length) return '<p class="muted">Nobody has handed in the exit ticket yet.</p>';
+  const qs = done[0].exit.ans;
+  return `<div class="bars">${qs.map((q, k) => ({ q, n: done.filter(G => G.exit.ans[k]?.ok).length }))
+    .sort((a, b) => a.n - b.n).map(({ q, n }) => bar(`${q.q.slice(0, 70)}${q.q.length > 70 ? '…' : ''} (${n}/${done.length})`, n)).join('')}</div>`;
+}
+
+LabTeacher({
+  id: 'force-components-class',
+  title: 'Force Components',
+  icon: '📐',
+  studentPage: 'force_components_class.html',
+  tagline: 'Science 8 · 45 minutes: decompose inclined forces with sin and cos and list the forces of free-body diagrams in a table of components',
+  titleExtra: () => GROUPS.length ? ` · median ${fmt(median(GROUPS.map(G => G.pct)))}% done` : '',
+
+  errors: {},
+  questions: [{ id: 'exitWritten', title: 'Exit ticket · How do you decide between sin and cos?', get: s => s.p?.exit?.written }],
+  jump: () => [['exitWritten', 'Exit ticket written answer']],
+
+  analyze(s) {
+    const p = s.p || {}, items = p.items || [], st = {}, wrongEver = {};
+    items.forEach(it => { st[it.id] = it.st; wrongEver[it.id] = !!it.ew || it.st === 'wrong'; });
+    const steps = p.steps || [];
+    const done = items.filter(it => it.st === 'done').length;
+    const wrong = items.filter(it => it.st === 'wrong').length;
+    const exit = p.exit || null;
+    const station = stepIdx(p.step) + 1;
+    return { items, st, wrongEver, steps, n: done, tot: items.length, pct: items.length ? Math.round(100 * done / items.length) : 0, wrong, exit, station, p };
+  },
+  checks(G) {
+    const out = [], m = minsAgo(G), inn = minsIn(G);
+    if (G.exit) out.push([`Exit ticket ${G.exit.score}/${G.exit.of}`, G.exit.score <= 2 ? 'red' : '']);
+    else if (m != null && m >= 5) out.push([`Nothing new for ${m} min`, 'red']);
+    if (inn != null && !G.exit && G.station < expected(inn) - 1) out.push([`Behind: should be in section ${expected(inn)}`, 'red']);
+    if (G.wrong) out.push([`${G.wrong} still wrong`, G.wrong >= 3 ? 'red' : '']);
+    const stuck = G.items.filter(it => it.st !== 'done' && (it.tr || 0) >= 4);
+    if (stuck.length) out.push([`Stuck: ${stuck.map(it => it.label).join(', ')}`, 'red']);
+    return out;
+  },
+
+  summaryHtml: `
+    <div class="card"><h3>Where the students are now</h3><div id="where"></div></div>
+    <div class="card"><h3>Exit ticket: right answers per question (hardest first)</h3><div id="exb"></div></div>
+    <div class="card"><h3>Most missed activities (students with at least one wrong try)</h3><div id="hard"></div></div>`,
+  renderSummary() {
+    const ex = GROUPS.filter(G => G.exit);
+    document.getElementById('tiles').innerHTML = `
+      <div class="tile"><div class="k">Working</div><div class="v">${GROUPS.length}</div><div class="s">${CFG.session ? 'session ' + esc(CFG.session) : 'all sessions'}</div></div>
+      <div class="tile"><div class="k">Median progress</div><div class="v">${fmt(median(GROUPS.map(G => G.pct)))}<small>%</small></div><div class="s">activities done</div></div>
+      <div class="tile"><div class="k">Exit ticket</div><div class="v">${ex.length ? fmt(median(ex.map(G => G.exit.score))) : '—'}<small>/${EXIT_N}</small></div><div class="s">median of ${ex.length} handed in</div></div>
+      <div class="tile"><div class="k">Finished</div><div class="v">${ex.length}<small>/${GROUPS.length}</small></div><div class="s">handed in the exit ticket</div></div>`;
+    document.getElementById('where').innerHTML = stationTiles();
+    document.getElementById('exb').innerHTML = exitBars();
+    document.getElementById('hard').innerHTML = hardBars();
+  },
+
+  resultsHead: `<th>Progress</th><th>Now in</th><th>Exit</th><th>Last change</th>` + STEPS.slice(0, 4).map(s => `<th class="ck">${esc(s.label)}</th>`).join(''),
+  resultsRow(G) {
+    const m = minsAgo(G);
+    return `<td><b>${G.n}</b><span class="muted">/${G.tot}</span><span class="meter"><i style="width:${G.pct}%"></i></span></td>
+      <td>${G.station} · ${esc(STEPS[G.station - 1]?.label || '')}</td>
+      <td class="exit-col">${G.exit ? G.exit.score + '/' + G.exit.of : '<span class="muted">—</span>'}</td>
+      <td class="muted">${m == null ? '—' : m < 1 ? 'now' : m + ' min ago'}</td>` +
+      STEPS.slice(0, 4).map(s => {
+        const x = G.steps.find(y => y.id === s.id);
+        if (!x) return '<td class="ck muted">·</td>';
+        const bad = G.items.filter(it => it.step === s.id && it.st === 'wrong').length;
+        return `<td class="ck">${x.done === x.of ? '<span class="ok-mark">✓</span>' : `${x.done}/${x.of}`}${bad ? ` <span class="bad-mark" title="${bad} wrong now">✗${bad}</span>` : ''}</td>`;
+      }).join('');
+  },
+
+  slides: () => [
+    { html: `<h2>Where the students are now</h2>${stationTiles()}` },
+    { html: `<h2>Exit ticket</h2><div class="card">${exitBars()}</div>` },
+    { html: `<h2>Most missed activities</h2><div class="card">${hardBars()}</div>` },
+  ],
+
+  detail(G) {
+    const m = minsAgo(G), inn = minsIn(G);
+    const mark = st => st === 'done' ? '<span class="ok-mark">✓</span>' : st === 'wrong' ? '<span class="bad-mark">✗</span>' : '<span class="muted">○</span>';
+    return `
+      <div class="tiles">
+        <div class="tile"><div class="k">Progress</div><div class="v">${G.n}<small>/${G.tot}</small></div><div class="s">now in section ${G.station}</div></div>
+        <div class="tile"><div class="k">Working for</div><div class="v">${inn == null ? '—' : inn}<small> min</small></div><div class="s">${inn == null ? '' : 'expected: section ' + expected(inn)}</div></div>
+        <div class="tile"><div class="k">Exit ticket</div><div class="v">${G.exit ? G.exit.score : '—'}<small>/${EXIT_N}</small></div><div class="s">${G.exit && G.exit.at ? new Date(G.exit.at).toLocaleTimeString() : 'not handed in'}</div></div>
+        <div class="tile"><div class="k">Last change</div><div class="v" style="font-size:1rem">${m == null ? '—' : m < 1 ? 'just now' : m + ' min ago'}</div><div class="s"></div></div>
+      </div>
+      ${G.checks.length ? `<div>${flagsHtml(G)}</div>` : ''}
+      ${STEPS.slice(0, 4).map(s => `<div class="card"><h3>${esc(s.label)}</h3><div class="cklist">${G.items.filter(it => it.step === s.id).map(it => `<div>${mark(it.st)} ${esc(it.label)}${it.st === 'wrong' ? ' <span class="muted">(wrong now)</span>' : ''}${it.tr ? ` <span class="muted">· ${it.tr} failed check${it.tr > 1 ? 's' : ''}</span>` : ''}</div>`).join('') || '<span class="muted">—</span>'}</div></div>`).join('')}
+      ${G.items.some(it => it.tr) ? `<div class="card"><h3>Failed checks per activity</h3><div class="cklist">${G.items.filter(it => it.tr).map(it => `<div>${esc(STEPS[stepIdx(it.step)].label)} · ${esc(it.label)}: <b>${it.tr}</b></div>`).join('')}</div></div>` : ''}
+      ${G.exit ? `<div class="card"><h3>Exit ticket answers</h3><div class="table-wrap"><table class="t"><thead><tr><th>Question</th><th>Their answer</th><th></th></tr></thead><tbody>
+        ${G.exit.ans.map(q => `<tr><td>${esc(q.q)}</td><td>${q.a == null ? '—' : esc(q.a)}</td><td>${q.ok ? '<span class="ok-mark">✓</span>' : '✗'}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
+      <div class="answers">${detailAnswer('Exit ticket · written answer', G.exit?.written)}</div>`;
+  },
+
+  computed: G => ({ done: G.n, out_of: G.tot, wrong_now: G.wrong, section: G.station, exit: G.exit ? G.exit.score : null }),
+  csv: {
+    head: ['session', 'group', 'students', 'done', 'out_of', 'wrong_now', 'section', 'exit_score', 'last_change', ...STEPS.slice(0, 4).map(s => s.id + '_done'), 'exit_written'],
+    rows: G => [[G.s.session, G.s.group, who(G), G.n, G.tot, G.wrong, G.station, G.exit ? G.exit.score : '', G.s.submittedAt,
+      ...STEPS.slice(0, 4).map(s => { const x = G.steps.find(y => y.id === s.id); return x ? x.done + '/' + x.of : ''; }), G.exit?.written || '']],
+  },
+
+  demo() {
+    const names = ['Ana Ruiz', 'Juan Pérez', 'Laura Gómez', 'Andrés Díaz', 'Sofía Castro', 'Mateo Rojas', 'Valentina Mora', 'Samuel Ortiz'];
+    const plan = [['s-warm', ['Question 1', 'Question 2', 'Question 3', 'Question 4']],
+      ['s-explore', ['Question 1', 'Question 2', 'Question 3', 'Question 4', 'Question 5', 'Question 6']],
+      ['s-single', ['Force 1', 'Force 2', 'Force 3', 'Force 4', 'Force 5', 'Force 6']],
+      ['s-fbd', ['Diagram 1: table', 'Diagram 1: question', 'Diagram 2: table', 'Diagram 2: question', 'Diagram 3: table']]];
+    const items = plan.flatMap(([step, labels]) => labels.map((label, i) => ({ id: step + i, step, label })));
+    const qs = ['A 50 N force pulls at 30° above the horizontal, to the right. Its horizontal component is about…',
+      'A 20 N force points 40° below the horizontal, to the left. Its components (Fx, Fy) are…',
+      'A 10 N force makes 25° with the vertical and points up and to the right. Its horizontal component is…',
+      'You pull a suitcase with a strap. If the strap becomes steeper…'];
+    const W = ['I look at where the angle is: the leg next to the angle uses cos and the other one uses sin.', 'Horizontal is always cos.', 'If the angle is from the vertical, the horizontal part is F sin θ, because it is opposite the angle.'];
+    return names.map((nm, i) => {
+      const reach = [21, 19, 17, 14, 11, 8, 5, 21][i];
+      const its = items.map((it, k) => ({ ...it, st: k < reach ? 'done' : k === reach && i % 2 ? 'wrong' : 'todo', ew: (k * 7 + i) % 5 === 0, tr: (k * 3 + i) % 7 === 0 ? (i === 6 ? 5 : 2) : 0 }));
+      const steps = plan.map(([id]) => ({ id, done: its.filter(x => x.step === id && x.st === 'done').length, of: its.filter(x => x.step === id).length }));
+      const stepNow = reach >= 21 ? 's-exit' : (its[reach] || its[its.length - 1]).step;
+      const ex = reach >= 21 ? (() => { const ans = qs.map((q, k) => ({ q, a: 'demo answer', ok: Math.random() < (i < 3 ? .85 : .5) })); return { score: ans.filter(a => a.ok).length, of: 4, at: new Date(Date.now() - 3 * 60000).toISOString(), written: W[i % 3], ans }; })() : null;
+      return { schema: 1, lab: 'force-components-class', id: 'demo' + i, session: 'DEMO', mode: 'individual', group: String(i + 1), students: [nm, ''],
+        p: { step: stepNow, steps, items: its, exit: ex },
+        startedAt: new Date(Date.now() - 35 * 60000).toISOString(), submittedAt: new Date(Date.now() - (i === 6 ? 8 : i) * 60000).toISOString() };
+    });
+  },
+});
+</script>
+</body>
+</html>
