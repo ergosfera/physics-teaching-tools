@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Energy Bar Charts — Toward Conservation of Energy</title>
+<meta name="claude:search" content="An interactive 80-minute physics guide on energy bar charts and conservation of energy. Students choose a system, click before-and-after bars for kinetic, gravitational, elastic and thermal energy plus work, and get feedback. It also has a spring explorer, practice problems and an exit ticket.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -364,7 +365,7 @@
     <label>Your name: <input id="exit-name" type="text" autocomplete="off" placeholder="First and last name"></label>
   </div>
   <div id="exit-qs"></div>
-  <div class="row"><button class="btn primary" id="exit-submit">Submit exit ticket</button></div>
+  <div class="row"><button class="btn primary" id="exit-submit">Submit exit ticket</button><span id="exit-msg" style="font-size:.9rem"></span></div>
   <div id="exit-result"></div>
 </section>
 
@@ -380,15 +381,20 @@
 
   // ══════════════════════ STATE ══════════════════════
   const KEY = 'energy_bar_charts_v1';
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } },
+  };
   let S;
-  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  try { S = JSON.parse(store.get(KEY)) || {}; } catch (e) { S = {}; }
   S.done = S.done || {};      // question/task id -> true
   S.bars = S.bars || {};      // task id -> {sys, vals}
   S.num  = S.num  || {};      // numeric id -> {v, tries}
   S.exit = S.exit || {answers: {}, name: '', written: '', submitted: false};
   S.step = S.step || 's-warm';
   S.task = S.task || 0;
-  function save() { localStorage.setItem(KEY, JSON.stringify(S)); updateProgress(); }
+  function save() { store.set(KEY, JSON.stringify(S)); updateProgress(); }
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -943,7 +949,10 @@
     $('exit-name').disabled = $('exit-written').disabled = $('exit-submit').disabled = ex.submitted;
     $('exit-result').innerHTML = ex.submitted ? resultCard() : '';
     if (ex.submitted) $('copy-res').onclick = () => {
-      navigator.clipboard.writeText(resultText()).then(() => { $('copy-res').textContent = 'Copied ✓'; });
+      try {
+        navigator.clipboard.writeText(resultText()).then(() => { $('copy-res').textContent = 'Copied ✓'; },
+          () => { $('copy-res').textContent = 'Copy blocked: select the text above'; });
+      } catch (e) { $('copy-res').textContent = 'Copy blocked: select the text above'; }
     };
   }
   XL.querySelectorAll('.opt').forEach(b => b.onclick = () => {
@@ -954,10 +963,17 @@
   $('exit-written').oninput = (e) => { S.exit.written = e.target.value; save(); };
   $('exit-submit').onclick = () => {
     const ex = S.exit;
-    if (!ex.name.trim()) { alert('Write your name first.'); return; }
+    const msg = $('exit-msg'), btn = $('exit-submit');
+    msg.style.color = 'var(--red)';
+    if (!ex.name.trim()) { msg.textContent = 'Write your name first.'; return; }
     const missing = EXIT.filter(q => ex.answers[q.id] == null).length;
-    if (missing || ex.written.trim().length < 10) { alert('Answer all five questions before submitting.'); return; }
-    if (!confirm('Submit? You cannot change your answers afterwards.')) return;
+    if (missing || ex.written.trim().length < 10) { msg.textContent = 'Answer all five questions before submitting.'; return; }
+    if (!btn.dataset.sure) {
+      btn.dataset.sure = '1'; btn.textContent = 'Yes, submit (no changes afterwards)';
+      msg.style.color = 'var(--muted)'; msg.textContent = 'Click again to confirm.';
+      return;
+    }
+    msg.textContent = '';
     ex.submitted = true;
     ex.score = EXIT.filter(q => ex.answers[q.id] === q.correct).length;
     ex.time = new Date().toLocaleString();
@@ -983,16 +999,18 @@
   }
 
   // ══════════════════════ RESET + THEME + INIT ══════════════════════
-  $('reset-all').onclick = () => {
-    if (confirm('Erase all your answers in this guide and start over?')) { localStorage.removeItem(KEY); location.reload(); }
+  $('reset-all').onclick = (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Click again to erase all answers'; return; }
+    store.del(KEY); S = null; location.reload();
   };
   (function () {
     const btn = $('theme-toggle'), icon = $('theme-icon');
-    if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light'); icon.textContent = '☽'; }
+    if (store.get('theme') === 'light') { document.body.classList.add('light'); icon.textContent = '☽'; }
     btn.addEventListener('click', () => {
       const isLight = document.body.classList.toggle('light');
       icon.textContent = isLight ? '☽' : '☀';
-      localStorage.setItem('theme', isLight ? 'light' : 'dark');
+      store.set('theme', isLight ? 'light' : 'dark');
       drawElastic(); renderTask();
     });
   })();
