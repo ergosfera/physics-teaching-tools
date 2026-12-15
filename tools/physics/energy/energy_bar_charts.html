@@ -158,6 +158,21 @@
   .fb.ok  { background: color-mix(in srgb, var(--green) 14%, transparent); border: 1px solid var(--green); }
   .fb.bad { background: color-mix(in srgb, var(--red) 12%, transparent); border: 1px solid var(--red); }
   .fb.info { background: var(--surface2); border: 1px solid var(--border); }
+  .qstat { font-size: 0.74rem; font-weight: 700; border-radius: 20px; padding: 1px 9px; margin-left: 8px; white-space: nowrap; vertical-align: middle; }
+  .qstat.todo { color: var(--muted); border: 1px dashed var(--muted); }
+  .qstat.wrong { color: var(--red); border: 1px solid var(--red); }
+  .qstat.done { color: var(--green); border: 1px solid var(--green); }
+  .q { border-left: 4px solid transparent; padding-left: 10px; }
+  .q.st-todo { border-left-color: var(--border); }
+  .q.st-wrong { border-left-color: var(--red); }
+  .q.st-done { border-left-color: var(--green); }
+  .q.flash { animation: flash 1.2s; }
+  @keyframes flash { 0%, 60% { background: color-mix(in srgb, var(--yellow) 22%, transparent); } 100% { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .q.flash { animation: none; outline: 2px solid var(--yellow); } }
+  .missing { margin: 0 12px 0 0; font-size: 0.86rem; color: var(--muted); align-self: center; text-align: right; }
+  .missing button { background: none; border: 1px solid var(--border); border-radius: 20px; padding: 1px 9px; margin: 2px 2px; font-family: inherit; font-size: 0.8rem; cursor: pointer; color: var(--text); }
+  .missing button.wrong { border-color: var(--red); color: var(--red); }
+  .missing button:hover { border-color: var(--accent); }
   .num-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   .num-row input {
     width: 130px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
@@ -391,6 +406,7 @@
   S.done = S.done || {};      // question/task id -> true
   S.bars = S.bars || {};      // task id -> {sys, vals}
   S.num  = S.num  || {};      // numeric id -> {v, tries}
+  S.wrong = S.wrong || {};    // id -> true after a wrong attempt (until solved)
   S.exit = S.exit || {answers: {}, name: '', written: '', submitted: false};
   S.step = S.step || 's-warm';
   S.task = S.task || 0;
@@ -426,11 +442,18 @@
       if (!note) {
         note = document.createElement('small');
         note.className = 'lock-note';
-        note.style.cssText = 'color:var(--muted);margin-right:12px;align-self:center';
         b.parentElement.insertBefore(note, b);
       }
-      note.textContent = open ? '' : '🔒 Finish every activity in this section to continue.';
+      const sec = b.closest('section.step').id;
+      let missing = ITEMS[sec].filter(q => !S.done[q]);
+      // a bar task's sentence is listed only once its chart is done
+      missing = missing.filter(q => !(/^bar.*d$/.test(q) && missing.includes(q.slice(0, -1))));
+      note.className = 'lock-note missing';
+      note.innerHTML = open ? '' : `🔒 To continue, finish: ${missing.map(q =>
+        `<button data-miss="${q}" class="${S.wrong[q] ? 'wrong' : ''}">${S.wrong[q] ? '✗ ' : '○ '}${LABEL[q] ? LABEL[q].text : q}</button>`).join('')}`;
+      note.querySelectorAll('[data-miss]').forEach(m => m.onclick = () => goItem(m.dataset.miss));
     });
+    refreshMarks();
   }
   function goStep(id) {
     if (!stepOpen(id)) id = STEPS.filter(s => stepOpen(s.id)).pop().id;
@@ -443,6 +466,25 @@
 
   // ids that count toward progress, per step (filled while rendering)
   const ITEMS = {'s-warm': [], 's-elastic': [], 's-bars': [], 's-pce': [], 's-exit': ['exit'], optional: []};
+  // label + how to reach each activity, for the "what is missing" list
+  const LABEL = {};
+  function statusOf(id) { return S.done[id] ? 'done' : S.wrong[id] ? 'wrong' : 'todo'; }
+  const STAT_TXT = {done: '✓ Done', wrong: '✗ Wrong: try again', todo: '○ Not done yet'};
+  function refreshMarks() {
+    document.querySelectorAll('[data-qs]').forEach(el => {
+      const st = statusOf(el.dataset.qs);
+      el.className = 'qstat ' + st; el.textContent = STAT_TXT[st];
+      const q = el.closest('.q');
+      if (q) q.classList.remove('st-todo', 'st-wrong', 'st-done'), q.classList.add('st-' + st);
+    });
+  }
+  function markWrong(id) { if (!S.done[id]) { S.wrong[id] = true; save(); renderNav(); } }
+  function goItem(id) {
+    const L = LABEL[id]; if (!L) return;
+    if (L.open) L.open();
+    const el = typeof L.el === 'function' ? L.el() : L.el;
+    if (el) { el.scrollIntoView({behavior: 'smooth', block: 'center'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  }
   function stepDone(id) { return ITEMS[id].length > 0 && ITEMS[id].every(q => S.done[q]); }
   function updateProgress() {
     const all = STEPS.map(s => ITEMS[s.id]).flat();
@@ -456,7 +498,8 @@
     ITEMS[step].push(q.id);
     const div = document.createElement('div');
     div.className = 'q';
-    div.innerHTML = `<div class="qtext"><span class="qnum">${num}</span>${q.text}</div>
+    LABEL[q.id] = {text: (q.label || 'Question') + ' ' + num.replace(/\.$/, ''), el: div};
+    div.innerHTML = `<div class="qtext"><span class="qnum">${num}</span>${q.text}<span data-qs="${q.id}"></span></div>
       <div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${String.fromCharCode(65 + i)}. ${o.t}</button>`).join('')}</div>
       <div class="fb"></div>`;
     container.appendChild(div);
@@ -474,6 +517,7 @@
         b.classList.add('wrong');
         fb.className = 'fb show bad';
         fb.innerHTML = '✗ ' + (q.opts[i].fb || 'Not quite. Try again.');
+        markWrong(q.id);
       }
     });
     if (S.done[q.id]) markSolved();
@@ -486,7 +530,8 @@
     const st = S.num[q.id] || (S.num[q.id] = {v: '', tries: 0});
     const div = document.createElement('div');
     div.className = 'q';
-    div.innerHTML = `<div class="qtext"><span class="qnum">${label}</span>${q.text}</div>
+    LABEL[q.id] = {text: (q.label || 'Question') + ' ' + label.replace(/\.$/, ''), el: div};
+    div.innerHTML = `<div class="qtext"><span class="qnum">${label}</span>${q.text}<span data-qs="${q.id}"></span></div>
       <div class="num-row"><input type="text" inputmode="decimal" value="${esc(st.v)}"><span class="unit">${q.unit}</span>
       <button class="btn">Check</button><button class="btn sol-btn" style="display:none">Show solution</button></div>
       <div class="fb"></div>`;
@@ -505,7 +550,7 @@
       if (Math.abs(v - q.ans) <= tol * Math.abs(q.ans) + 1e-9) {
         S.done[q.id] = true; save(); solved(); renderNav(); return;
       }
-      st.tries++; save();
+      st.tries++; save(); markWrong(q.id);
       fb.className = 'fb show bad';
       let msg = '✗ Not yet. ';
       if (q.check) msg += q.check(v) || '';
@@ -708,7 +753,19 @@
   ];
   TASKS.forEach((t, i) => {
     const n = t.options.length;
-    for (let o = 0; o < n; o++) ITEMS['s-bars'].push(barId(i, o), barId(i, o) + 'd');
+    for (let o = 0; o < n; o++) {
+      ITEMS['s-bars'].push(barId(i, o), barId(i, o) + 'd');
+      const name = `Task ${i + 1}${n > 1 ? ` (${t.options[o].join(' + ')})` : ''}`;
+      const open = () => {
+        if (!taskOpen(i)) return;
+        S.task = i;
+        const st = taskState(i);
+        if (st.opt !== o) { st.opt = o; st.vals = emptyVals(); st.tries = 0; st.marks = null; }
+        save(); renderTask();
+      };
+      LABEL[barId(i, o)] = {text: name, open, el: () => $('task-card')};
+      LABEL[barId(i, o) + 'd'] = {text: name + ': sentence', open, el: () => $('describe').firstElementChild || $('task-card')};
+    }
   });
   function barId(i, o) { return 'bar' + i + '_' + o; }
   const optDone = (i, o) => S.done[barId(i, o)] && S.done[barId(i, o) + 'd'];
@@ -766,7 +823,7 @@
   function renderTaskTabs() {
     $('task-tabs').innerHTML = TASKS.map((t, i) => {
       const solved = taskSolved(i), open = taskOpen(i);
-      return `<button data-t="${i}" class="${i === S.task ? 'active' : ''} ${solved ? 'solved' : ''}" ${open ? '' : 'disabled title="Finish the previous task first" style="opacity:.45;cursor:not-allowed"'}>${open ? '' : '🔒 '}${t.icon} ${i + 1}. ${t.title}${solved ? ' ✓' : ''}</button>`;
+      return `<button data-t="${i}" class="${i === S.task ? 'active' : ''} ${solved ? 'solved' : ''}" ${open ? '' : 'disabled title="Finish the previous task first" style="opacity:.45;cursor:not-allowed"'}>${open ? '' : '🔒 '}${t.icon} ${i + 1}. ${t.title}${solved ? ' ✓' : t.options.some((_, o) => S.wrong[barId(i, o)] || S.wrong[barId(i, o) + 'd']) ? ' <span style="color:var(--red)">✗</span>' : ''}</button>`;
     }).join('');
     $('task-tabs').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => { S.task = +b.dataset.t; save(); renderTask(); });
   }
@@ -825,7 +882,7 @@
   function renderDescribe(ti, oi) {
     const id = barId(ti, oi) + 'd', opts = describeOptions(ti, oi);
     const box = $('describe');
-    box.innerHTML = `<div class="q" style="margin-top:14px"><div class="qtext"><span class="qnum">Step 2.</span>Which sentence describes what happened to the energy in <b>this</b> system?</div>
+    box.innerHTML = `<div class="q" style="margin-top:14px"><div class="qtext"><span class="qnum">Step 2.</span>Which sentence describes what happened to the energy in <b>this</b> system?<span data-qs="${id}"></span></div>
       <div class="opts">${opts.map((o, i) => `<button class="opt" data-i="${i}">${String.fromCharCode(65 + i)}. ${o.t}</button>`).join('')}</div><div class="fb"></div></div>`;
     const btns = box.querySelectorAll('.opt'), fb = box.querySelector('.fb');
     const solved = () => {
@@ -839,9 +896,10 @@
         const first = !S.done[id];
         S.done[id] = true; save(); solved(); renderNav();
         if (first) renderTask();
-      } else { b.classList.add('wrong'); fb.className = 'fb show bad'; fb.innerHTML = '✗ ' + o.fb; }
+      } else { b.classList.add('wrong'); fb.className = 'fb show bad'; fb.innerHTML = '✗ ' + o.fb; markWrong(id); renderTaskTabs(); }
     });
     if (S.done[id]) solved();
+    refreshMarks();
   }
 
   function drawLOL(vals) {
@@ -872,8 +930,14 @@
     const locked = stL.opt >= 0 && S.done[barId(S.task, stL.opt)];
     if (locked) $('lol').querySelectorAll('.cell').forEach(c => { c.style.cursor = 'default'; c.style.pointerEvents = 'none'; });
     else if (stL.marks) {
-      // after 3 failed checks, outline the columns that are still wrong
-      stL.marks.forEach(p => { const c = $('lol').querySelector(`.cell[data-p="${p}"]`); if (c) c.parentElement.closest('.col').style.outline = '2px dashed var(--red)'; });
+      // after a failed check, outline the columns that are wrong or missing
+      stL.marks.forEach(p => {
+        const c = $('lol').querySelector(`.cell[data-p="${p}"]`);
+        if (!c) return;
+        const col = c.closest('.col');
+        col.style.outline = '2px dashed var(--red)';
+        col.querySelector('.val').innerHTML += ' <b style="color:var(--red)">✗</b>';
+      });
     }
     $('lol').querySelectorAll('.cell').forEach(cell => cell.onclick = () => {
       const st = taskState(S.task);
@@ -932,13 +996,11 @@
     }
     if (msgs.length) {
       st.tries = (st.tries || 0) + 1;
-      if (st.tries >= 3) {
-        st.marks = [];
-        TYPES.forEach(k => { if (v.i[k] !== e.i[k]) st.marks.push('i.' + k); if (v.f[k] !== e.f[k]) st.marks.push('f.' + k); });
-        if (v.W !== e.W) st.marks.push('W');
-        msgs.push('The columns that are still wrong now have a dashed red outline.');
-      }
-      save(); drawLOL(v);
+      st.marks = [];
+      TYPES.forEach(k => { if (v.i[k] !== e.i[k]) st.marks.push('i.' + k); if (v.f[k] !== e.f[k]) st.marks.push('f.' + k); });
+      if (v.W !== e.W) st.marks.push('W');
+      msgs.push(`${st.marks.length} column${st.marks.length > 1 ? 's are' : ' is'} wrong or missing: ${st.marks.length > 1 ? 'they have' : 'it has'} a dashed red outline and a ✗ below.`);
+      save(); drawLOL(v); markWrong(barId(ti, st.opt)); renderTaskTabs();
       $('bar-status').innerHTML = `<span style="color:var(--red)">✗ ${st.tries} attempt${st.tries > 1 ? 's' : ''}</span>`;
       fb.className = 'fb show bad';
       fb.innerHTML = '✗ Not yet.<ul style="margin:6px 0 0 20px">' + msgs.map(m => `<li>${m}</li>`).join('') + '</ul>';
@@ -965,34 +1027,34 @@
   }
   let P = problem('Problem 1 · Slingshot → K 🪨',
     '<p>A slingshot band (<i class="v">k</i> = 250 N/m) is stretched 0.20 m and launches a 0.050 kg stone horizontally. System: stone + band. Ignore air resistance.</p><p style="color:var(--muted);font-size:.9rem">Bar chart: U<sub>e</sub> → K, W = 0.</p>');
-  renderNum(P, {id: 'p1a', text: 'Elastic energy stored before the launch:', ans: 5.0, unit: 'J', hint: 'U<sub>e</sub> = ½kx².',
+  renderNum(P, {label: 'Problem 1', id: 'p1a', text: 'Elastic energy stored before the launch:', ans: 5.0, unit: 'J', hint: 'U<sub>e</sub> = ½kx².',
     check: v => Math.abs(v - 10) < 0.2 ? 'You forgot the ½.' : Math.abs(v - 50) < 1 ? 'That is the force kx.' : '',
     sol: 'U<sub>e</sub> = ½ × 250 × 0.20² = 5.0 J.'}, '(a)', 's-pce');
-  renderNum(P, {id: 'p1b', text: 'Kinetic energy of the stone just after it leaves the band:', ans: 5.0, unit: 'J', hint: 'W = 0 and U<sub>e,f</sub> = 0, so all of U<sub>e</sub> becomes K.',
+  renderNum(P, {label: 'Problem 1', id: 'p1b', text: 'Kinetic energy of the stone just after it leaves the band:', ans: 5.0, unit: 'J', hint: 'W = 0 and U<sub>e,f</sub> = 0, so all of U<sub>e</sub> becomes K.',
     sol: 'Conservation: U<sub>e,i</sub> = K<sub>f</sub> = 5.0 J.'}, '(b)', 's-pce');
-  renderNum(P, {id: 'p1c', text: 'Speed of the stone:', ans: 14.1, unit: 'm/s', tol: 0.02, hint: 'K = ½mv², so v = √(2K ÷ m).',
+  renderNum(P, {label: 'Problem 1', id: 'p1c', text: 'Speed of the stone:', ans: 14.1, unit: 'm/s', tol: 0.02, hint: 'K = ½mv², so v = √(2K ÷ m).',
     check: v => Math.abs(v - 200) < 2 ? 'That is v². Take the square root.' : Math.abs(v - 10) < 0.2 ? 'Use v = √(2K/m): did you forget the 2?' : '',
     sol: 'v = √(2 × 5.0 ÷ 0.050) = √200 ≈ 14.1 m/s.'}, '(c)', 's-pce');
 
   P = problem('Problem 2 · Dart launcher → U<sub>g</sub> 🎯',
     '<p>A toy launcher spring (<i class="v">k</i> = 400 N/m) is compressed 0.050 m and shoots a 0.010 kg dart straight up. System: dart + spring + Earth. Ignore air resistance.</p>');
-  renderNum(P, {id: 'p2a', text: 'Elastic energy stored before the launch:', ans: 0.50, unit: 'J', hint: 'U<sub>e</sub> = ½kx², with x = 0.050 m.',
+  renderNum(P, {label: 'Problem 2', id: 'p2a', text: 'Elastic energy stored before the launch:', ans: 0.50, unit: 'J', hint: 'U<sub>e</sub> = ½kx², with x = 0.050 m.',
     check: v => Math.abs(v - 1) < 0.02 ? 'You forgot the ½.' : '',
     sol: 'U<sub>e</sub> = ½ × 400 × 0.050² = 0.50 J.'}, '(a)', 's-pce');
-  renderNum(P, {id: 'p2b', text: 'Maximum height the dart reaches above the launch point:', ans: 5.10, unit: 'm', tol: 0.02,
+  renderNum(P, {label: 'Problem 2', id: 'p2b', text: 'Maximum height the dart reaches above the launch point:', ans: 5.10, unit: 'm', tol: 0.02,
     hint: 'At the top K = 0, so U<sub>e,i</sub> = U<sub>g,f</sub> = mgh. Solve for h = U ÷ (mg).',
     check: v => Math.abs(v - 50) < 1 ? 'Did you forget g = 9.8 N/kg?' : '',
     sol: 'mgh = 0.50 J → h = 0.50 ÷ (0.010 × 9.8) ≈ 5.1 m.'}, '(b)', 's-pce');
 
   P = problem('Problem 3 · Bungee with air resistance 🪢',
     '<p>A 60 kg jumper steps off a bridge and falls 40 m to the lowest point, where she is at rest for an instant. At that point the cord stores 21 000 J. System: jumper + cord + Earth + air.</p>');
-  renderNum(P, {id: 'p3a', text: 'Gravitational energy transformed during the fall (U<sub>g</sub> at the bridge, measured from the lowest point):', ans: 23520, unit: 'J', tol: 0.01,
+  renderNum(P, {label: 'Problem 3', id: 'p3a', text: 'Gravitational energy transformed during the fall (U<sub>g</sub> at the bridge, measured from the lowest point):', ans: 23520, unit: 'J', tol: 0.01,
     hint: 'U<sub>g</sub> = mgh with h = 40 m.',
     sol: 'U<sub>g</sub> = 60 × 9.8 × 40 = 23 520 J.'}, '(a)', 's-pce');
-  renderNum(P, {id: 'p3b', text: 'Thermal energy produced by air resistance:', ans: 2520, unit: 'J', tol: 0.02,
+  renderNum(P, {label: 'Problem 3', id: 'p3b', text: 'Thermal energy produced by air resistance:', ans: 2520, unit: 'J', tol: 0.02,
     hint: 'U<sub>g,i</sub> = U<sub>e,f</sub> + E<sub>th,f</sub>. What is left over?',
     sol: 'E<sub>th</sub> = 23 520 − 21 000 = 2 520 J.'}, '(b)', 's-pce');
-  renderMCQ(P, {id: 'p3c', text: 'A classmate says: "The jumper lost 2 520 J of energy." What is the best reply?',
+  renderMCQ(P, {label: 'Problem 3', id: 'p3c', text: 'A classmate says: "The jumper lost 2 520 J of energy." What is the best reply?',
     opts: [{t: 'Right: that energy was destroyed by the air.', fb: '<span class="tag">ENERGY IS LOST</span> Energy cannot be destroyed. Look at your bar chart for the bungee task.'},
            {t: 'The 2 520 J is still in the system, as thermal energy of the jumper and the air. It is just spread out and hard to use.'},
            {t: 'The 2 520 J went back into U<sub>g</sub>.', fb: 'At the lowest point U<sub>g</sub> = 0 (reference level). Air resistance warms things up.'},
@@ -1001,10 +1063,10 @@
 
   P = problem('Challenge (optional) · Spring → K → U<sub>g</sub> ⭐',
     '<p>A 0.20 kg toy car is pushed against a spring (<i class="v">k</i> = 500 N/m) compressed 0.080 m, then released on a smooth track. It rolls along the floor and then up a ramp. System: car + spring + Earth.</p>');
-  renderNum(P, {id: 'p4a', text: 'Speed of the car on the floor after it leaves the spring:', ans: 4.0, unit: 'm/s', tol: 0.02,
+  renderNum(P, {label: 'Challenge', id: 'p4a', text: 'Speed of the car on the floor after it leaves the spring:', ans: 4.0, unit: 'm/s', tol: 0.02,
     hint: 'U<sub>e</sub> = ½kx² = K = ½mv².',
     sol: 'U<sub>e</sub> = ½ × 500 × 0.080² = 1.6 J; v = √(2 × 1.6 ÷ 0.20) = √16 = 4.0 m/s.'}, '(a)', 'optional');
-  renderNum(P, {id: 'p4b', text: 'Height up the ramp where the car stops:', ans: 0.816, unit: 'm', tol: 0.02,
+  renderNum(P, {label: 'Challenge', id: 'p4b', text: 'Height up the ramp where the car stops:', ans: 0.816, unit: 'm', tol: 0.02,
     hint: 'All 1.6 J become U<sub>g</sub> = mgh.',
     sol: 'h = 1.6 ÷ (0.20 × 9.8) ≈ 0.82 m.'}, '(b)', 'optional');
 
