@@ -63,6 +63,12 @@ const LAB_TOPICS = [
         teacher: 'mechanics/circular_motion_class_teacher.html',
       },
       {
+        id: 'energy-bars-class', icon: '📊', title: 'Energy Bar Charts',
+        desc: '80 minutes of work on your own, in five sections that open in order: a warm-up, elastic energy (F = kΔx, Ue = ½kΔx²), energy bar charts where you choose the system, conservation of energy problems and an exit ticket. Every activity is checked, and your teacher sees your progress live.',
+        student: 'mechanics/energy_bars_class.html',
+        teacher: 'mechanics/energy_bars_class_teacher.html',
+      },
+      {
         id: 'force-class', icon: '💪', title: 'Measuring Force',
         desc: '70 minutes of work on your own, in seven stations. Take a bathroom scale to the Moon, see forces as interactions, make 1 N on an air track, compare newtons and kilograms-force, open up a dynamometer, and read it with its uncertainty, without parallax or zero errors. It ends with an exit check. Your teacher sees each pair\'s progress live.',
         student: 'mechanics/measuring_force_class.html',
