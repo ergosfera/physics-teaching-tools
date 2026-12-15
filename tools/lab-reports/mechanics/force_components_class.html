@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Force Components — Decompose the Forces on a Free-Body Diagram</title>
+<meta name="claude:search" content="An interactive 45-minute physics activity for Science 8 on decomposing inclined forces into horizontal and vertical components with sine and cosine. It has a force-triangle explorer, single forces to decompose, free-body diagrams whose forces are listed in a table of components, and an exit ticket.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:      #0d1117;
+    --surface: #161b22;
+    --surface2:#1c2128;
+    --border:  #30363d;
+    --text:    #e6edf3;
+    --muted:   #8b949e;
+    --accent:  #58a6ff;
+    --green:   #3fb950;
+    --yellow:  #d29922;
+    --red:     #f85149;
+    --radius:  8px;
+  }
+  body.light {
+    --bg:      #f6f8fa;
+    --surface: #ffffff;
+    --surface2:#f0f4f8;
+    --border:  #d0d7de;
+    --text:    #1f2328;
+    --muted:   #656d76;
+    --accent:  #0969da;
+    --green:   #1a7f37;
+    --yellow:  #9a6700;
+    --red:     #cf222e;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 10px 20px 9px; border-bottom: 1px solid var(--border);
+    background: var(--surface); gap: 16px;
+  }
+  .header-title h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.3px; }
+  .header-title h1 span { color: var(--accent); }
+  .header-title p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .header-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  #theme-toggle {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+    padding: 5px 12px; cursor: pointer; font-size: 0.75rem; font-weight: 600; color: var(--muted);
+    user-select: none;
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  a.back-link {
+    font-size: 0.72rem; color: var(--muted); text-decoration: none;
+    border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px;
+  }
+  a.back-link:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── STEP NAV ── */
+  nav.steps {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; gap: 4px; overflow-x: auto;
+    background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 16px;
+  }
+  nav.steps button {
+    background: none; border: none; border-bottom: 2px solid transparent; cursor: pointer;
+    font-family: inherit; font-size: 0.84rem; font-weight: 700; color: var(--muted);
+    padding: 12px 12px 10px; white-space: nowrap; display: flex; align-items: center; gap: 6px;
+  }
+  nav.steps button:hover { color: var(--text); }
+  nav.steps button.active { color: var(--accent); border-bottom-color: var(--accent); }
+  nav.steps .mins { font-size: 0.68rem; font-weight: 600; background: var(--surface2); border-radius: 20px; padding: 1px 7px; }
+  nav.steps .done-mark { color: var(--green); }
+  .progress-wrap { height: 4px; background: var(--surface2); }
+  .progress-bar { height: 4px; background: var(--green); width: 0; transition: width .3s; }
+
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  section.step { display: none; }
+  section.step.active { display: block; }
+
+  h2 { font-size: 1.45rem; margin-bottom: 4px; letter-spacing: -0.3px; }
+  h3 { font-size: 1.1rem; margin: 22px 0 8px; }
+  p { margin: 8px 0; }
+  .lead { color: var(--muted); margin-bottom: 14px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; margin: 14px 0;
+  }
+  .note {
+    border-left: 4px solid var(--accent); background: var(--surface2);
+    padding: 10px 14px; border-radius: 0 var(--radius) var(--radius) 0; margin: 12px 0;
+  }
+  .misc {
+    border-left: 4px solid var(--red); background: var(--surface2);
+    padding: 10px 14px; border-radius: 0 var(--radius) var(--radius) 0; margin: 12px 0;
+  }
+  .misc b.tag, .tag {
+    font-size: 0.72rem; font-weight: 800; letter-spacing: .06em; color: var(--red);
+    border: 1px solid var(--red); border-radius: 4px; padding: 0 5px; white-space: nowrap;
+  }
+  .formula {
+    font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 1.25rem;
+    text-align: center; margin: 10px 0; letter-spacing: .02em;
+  }
+  i.v { font-family: 'Cambria Math', 'Times New Roman', serif; font-style: italic; }
+  table.plain { border-collapse: collapse; margin: 8px 0; font-size: 0.92rem; }
+  table.plain th, table.plain td { border: 1px solid var(--border); padding: 5px 10px; text-align: left; }
+  table.plain th { background: var(--surface2); }
+
+  button.btn {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 7px 14px; color: var(--text); font-family: inherit; font-size: 0.88rem;
+    font-weight: 600; cursor: pointer;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  body:not(.light) button.btn.primary { color: #0d1117; }
+  button.btn:disabled { opacity: .5; cursor: not-allowed; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .next-row { display: flex; justify-content: flex-end; margin-top: 24px; }
+
+  /* ── QUESTIONS ── */
+  .q { margin: 16px 0; }
+  .q .qtext { font-weight: 600; }
+  .q .qnum { color: var(--accent); margin-right: 6px; }
+  .opts { display: grid; gap: 6px; margin-top: 8px; }
+  .opt {
+    text-align: left; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 12px; color: var(--text); font-family: inherit; font-size: 0.93rem; cursor: pointer;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt.wrong { border-color: var(--red); }
+  .opt.right { border-color: var(--green); background: color-mix(in srgb, var(--green) 14%, var(--surface2)); }
+  .opt.picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface2)); }
+  .opt:disabled { cursor: default; }
+  .fb { margin-top: 8px; font-size: 0.92rem; padding: 8px 12px; border-radius: 6px; display: none; }
+  .fb.show { display: block; }
+  .fb.ok  { background: color-mix(in srgb, var(--green) 14%, transparent); border: 1px solid var(--green); }
+  .fb.bad { background: color-mix(in srgb, var(--red) 12%, transparent); border: 1px solid var(--red); }
+  .fb.info { background: var(--surface2); border: 1px solid var(--border); }
+  .qstat { font-size: 0.74rem; font-weight: 700; border-radius: 20px; padding: 1px 9px; margin-left: 8px; white-space: nowrap; vertical-align: middle; }
+  .qstat.todo { color: var(--muted); border: 1px dashed var(--muted); }
+  .qstat.wrong { color: var(--red); border: 1px solid var(--red); }
+  .qstat.done { color: var(--green); border: 1px solid var(--green); }
+  .q { border-left: 4px solid transparent; padding-left: 10px; }
+  .q.st-todo { border-left-color: var(--border); }
+  .q.st-wrong { border-left-color: var(--red); }
+  .q.st-done { border-left-color: var(--green); }
+  .q.flash { animation: flash 1.2s; }
+  @keyframes flash { 0%, 60% { background: color-mix(in srgb, var(--yellow) 22%, transparent); } 100% { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .q.flash { animation: none; outline: 2px solid var(--yellow); } }
+  .missing { margin: 0 12px 0 0; font-size: 0.86rem; color: var(--muted); align-self: center; text-align: right; }
+  .missing button { background: none; border: 1px solid var(--border); border-radius: 20px; padding: 1px 9px; margin: 2px 2px; font-family: inherit; font-size: 0.8rem; cursor: pointer; color: var(--text); }
+  .missing button.wrong { border-color: var(--red); color: var(--red); }
+  .missing button:hover { border-color: var(--accent); }
+  .num-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .num-row input {
+    width: 130px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.95rem;
+  }
+  .num-row input.okv { border-color: var(--green); }
+  .num-row .unit { color: var(--muted); font-weight: 600; }
+  .sub-parts { margin-left: 6px; }
+
+  .slider-row { margin: 10px 0; }
+  .slider-row label { display: flex; justify-content: space-between; font-size: 0.88rem; }
+  .slider-row label b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .readout { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 0.95rem; margin-top: 8px; }
+  .readout b { font-variant-numeric: tabular-nums; }
+  svg text { font-family: 'Segoe UI', system-ui, sans-serif; }
+  :root { --cF: #ff8a4c; --cX: #58a6ff; --cY: #3fb950; --cT: #bc8cff; }
+  body.light { --cF: #d1490f; --cX: #0969da; --cY: #1a7f37; --cT: #8250df; }
+
+  /* ── FORCE EXPLORER ── */
+  .explorer { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .explorer { grid-template-columns: 1fr; } }
+  #ex-svg { touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; background: var(--surface2); border-radius: 8px; border: 1px solid var(--border); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+  .seg button { background: var(--surface2); border: none; padding: 5px 12px; font-family: inherit; font-size: .82rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  body:not(.light) .seg button.on { color: #0d1117; }
+  .comp-out { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 1rem; margin-top: 10px; align-items: baseline; }
+  .comp-out .x { color: var(--cX); font-weight: 700; }
+  .comp-out .y { color: var(--cY); font-weight: 700; }
+  .comp-out .f { color: var(--cF); font-weight: 700; }
+  .comp-out b { font-variant-numeric: tabular-nums; }
+
+  /* ── ONE FORCE ── */
+  .force-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 640px) { .force-card { grid-template-columns: 1fr; } }
+  .force-card svg { background: var(--surface2); border-radius: 8px; border: 1px solid var(--border); }
+  .pair { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; margin-top: 8px; }
+  .pair label { display: grid; gap: 3px; font-size: .85rem; font-weight: 700; }
+  .pair label.lx { color: var(--cX); }
+  .pair label.ly { color: var(--cY); }
+  input.cell {
+    width: 110px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.95rem; font-variant-numeric: tabular-nums;
+  }
+  input.cell.okv { border-color: var(--green); background: color-mix(in srgb, var(--green) 10%, var(--bg)); }
+  input.cell.badv { border-color: var(--red); border-style: dashed; border-width: 2px; }
+  input.cell:disabled { color: var(--text); opacity: 1; }
+  .cellmark { font-weight: 800; margin-left: 4px; }
+  .cellmark.ok { color: var(--green); }
+  .cellmark.bad { color: var(--red); }
+
+  /* ── FBD TABLES ── */
+  .fbd-wrap { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 760px) { .fbd-wrap { grid-template-columns: 1fr; } }
+  .fbd-wrap svg { background: var(--surface2); border-radius: 8px; border: 1px solid var(--border); }
+  table.comp { border-collapse: collapse; font-size: .93rem; width: 100%; }
+  table.comp th, table.comp td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; vertical-align: middle; }
+  table.comp th { background: var(--surface2); font-size: .82rem; }
+  table.comp th.x { color: var(--cX); }
+  table.comp th.y { color: var(--cY); }
+  table.comp td.desc { font-size: .85rem; color: var(--muted); }
+  table.comp input.cell { width: 84px; }
+  table.comp td.num { white-space: nowrap; }
+  .fsym { font-weight: 800; }
+  /* ── EXIT ── */
+  .exit-name input {
+    padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-family: inherit; font-size: 0.95rem; width: 260px;
+  }
+  textarea {
+    width: 100%; min-height: 80px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-family: inherit; font-size: 0.95rem; margin-top: 8px;
+  }
+  .result-card { border: 2px solid var(--green); }
+  .result-card pre { white-space: pre-wrap; font-family: inherit; font-size: 0.9rem; }
+  /* ── CLASS LINK: who is working, sync with the teacher's sheet ── */
+  body.needs-who nav.steps, body.needs-who .progress-wrap, body.needs-who section.step { display: none !important; }
+  #who { max-width: 720px; margin: 0 auto 20px; border: 2px solid var(--accent); }
+  #who .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  #who label { display: grid; gap: 4px; font-size: .8rem; font-weight: 700; color: var(--muted); }
+  #who input { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: .95rem; width: 100%; font-family: inherit; }
+  #who input[readonly] { background: var(--surface2); color: var(--muted); }
+  .sync { font-size: 0.72rem; color: var(--muted); border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; white-space: nowrap; }
+  .sync.warn { color: var(--yellow); border-color: var(--yellow); }
+  .sync.ok { color: var(--green); border-color: var(--green); }
+  dialog.guide { max-width: 640px; width: calc(100% - 32px); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  dialog.guide::backdrop { background: rgba(0,0,0,.5); }
+  dialog.guide .guide-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+  dialog.guide h2 { font-size: 1.1rem; }
+  .pill-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px; color: var(--text); font-family: inherit; cursor: pointer; }
+  footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-title">
+    <h1><span>Force Components</span> — Decompose the Forces on a Free-Body Diagram</h1>
+    <p>Science 8 · Class activity (45 min). Use sine and cosine to split inclined forces into horizontal and vertical parts, and list every force of a free-body diagram in a table.</p>
+  </div>
+  <div class="header-right">
+    <span class="sync" id="sync" hidden></span>
+    <a class="back-link" href="../../../index.html">← All tools</a>
+    <div id="theme-toggle"><span id="theme-icon">☀</span></div>
+  </div>
+</header>
+
+<nav class="steps" id="steps"></nav>
+<div class="progress-wrap"><div class="progress-bar" id="progress"></div></div>
+
+<main>
+<div class="card" id="who" hidden>
+  <h3 style="margin-top:0">Before you start: who is working on this computer?</h3>
+  <p style="font-size:.9rem;color:var(--muted)">You have <b>45 minutes</b> for five sections. Each section opens when you finish the one before it. Your teacher sees your progress live.</p>
+  <div class="grid">
+    <label>Session <input type="text" id="wSession"></label>
+    <label>Group / list number <input type="text" id="wGroup" inputmode="numeric"></label>
+    <label>Student 1 <input type="text" id="wS1" maxlength="40"></label>
+    <label>Student 2 <input type="text" id="wS2" maxlength="40" placeholder="(if any)"></label>
+  </div>
+  <div class="row"><button class="btn primary" id="wGo" disabled>Start ▶</button><span id="wMsg" style="font-size:.85rem;color:var(--muted)"></span></div>
+</div>
+
+<!-- ═════════════ 1. WARM-UP ═════════════ -->
+<section class="step" id="s-warm">
+  <h2>1 · Warm-up: right triangles</h2>
+  <p class="lead">About 5 minutes. Get your calculator ready. Round your answers to one decimal place.</p>
+  <div class="card" style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;align-items:center">
+    <div>
+      <div class="formula">sin θ = <span style="font-size:.95rem">opposite ÷ hypotenuse</span></div>
+      <div class="formula">cos θ = <span style="font-size:.95rem">adjacent ÷ hypotenuse</span></div>
+      <div class="formula">tan θ = <span style="font-size:.95rem">opposite ÷ adjacent</span></div>
+      <p style="font-size:.9rem;color:var(--muted);text-align:center">SOH · CAH · TOA. So: opposite = hypotenuse × sin θ, and adjacent = hypotenuse × cos θ.</p>
+    </div>
+    <svg id="warm-svg" viewBox="0 0 260 170" width="100%"></svg>
+  </div>
+  <div id="warm-qs"></div>
+  <div class="next-row"><button class="btn primary" data-go="s-explore">Next: the force triangle →</button></div>
+</section>
+
+<!-- ═════════════ 2. EXPLORE ═════════════ -->
+<section class="step" id="s-explore">
+  <h2>2 · Every inclined force hides a right triangle</h2>
+  <p class="lead">About 8 minutes. A force that points at an angle pushes or pulls <b>sideways</b> and <b>up or down</b> at the same time. Those two parts are its <b>components</b>.</p>
+  <div class="card">
+    <div class="explorer">
+      <div>
+        <svg id="ex-svg" viewBox="0 0 400 400" width="100%"></svg>
+        <p style="font-size:.82rem;color:var(--muted);margin-top:4px">Drag the tip of the arrow, or use the controls.</p>
+      </div>
+      <div>
+        <div class="row" style="margin-top:0"><span style="font-size:.88rem;font-weight:700">Measure the angle from the</span>
+          <span class="seg" id="ex-ref"><button data-ref="h">horizontal</button><button data-ref="v">vertical</button></span></div>
+        <div class="slider-row"><label><span>Size of the force <i class="v">F</i></span> <b id="ex-Fv"></b></label><input type="range" id="ex-F" min="5" max="100" step="5" value="50"></div>
+        <div class="slider-row"><label><span>Angle θ</span> <b id="ex-av"></b></label><input type="range" id="ex-a" min="0" max="90" step="1" value="30"></div>
+        <div class="row" style="margin-top:4px"><span style="font-size:.88rem;font-weight:700">Points</span>
+          <span class="seg" id="ex-q"><button data-q="0">↗</button><button data-q="1">↖</button><button data-q="2">↙</button><button data-q="3">↘</button></span></div>
+        <div class="comp-out" id="ex-out"></div>
+      </div>
+    </div>
+    <div class="note" style="margin-top:14px"><b>The rule.</b> The force is the <b>hypotenuse</b>. Its two components are the <b>legs</b>, one along each axis. The leg <b>next to</b> the angle uses <b>cos</b>; the leg <b>opposite</b> the angle uses <b>sin</b>. Then add the sign: <b>right +, left −, up +, down −</b>.</div>
+  </div>
+  <h3>Check yourself (use the explorer)</h3>
+  <div id="explore-qs"></div>
+  <div class="next-row"><button class="btn primary" data-go="s-single">Next: decompose forces →</button></div>
+</section>
+
+<!-- ═════════════ 3. ONE FORCE AT A TIME ═════════════ -->
+<section class="step" id="s-single">
+  <h2>3 · Decompose one force at a time</h2>
+  <p class="lead">About 12 minutes. Find the horizontal part <i class="v">F</i><sub>x</sub> and the vertical part <i class="v">F</i><sub>y</sub> of each force, with their signs. Round to one decimal place. Calculator in <b>DEG</b>.</p>
+  <div class="card">
+    <ol style="margin-left:22px">
+      <li>Imagine the right triangle: the force is the hypotenuse; one leg is horizontal, the other vertical.</li>
+      <li>Look where the angle is. Is it measured from the <b>horizontal</b> or from the <b>vertical</b>? The leg next to the angle is <i class="v">F</i>·cos θ; the other leg is <i class="v">F</i>·sin θ.</li>
+      <li>Give each part its sign: <b>x</b> is + to the right and − to the left; <b>y</b> is + up and − down.</li>
+    </ol>
+    <div class="misc"><b>Careful:</b> cos goes with the leg <b>next to the angle</b>, not with the horizontal. If the angle is measured from the vertical, the horizontal part uses <b>sin</b>.</div>
+  </div>
+  <div id="single-qs"></div>
+  <div class="next-row"><button class="btn primary" data-go="s-fbd">Next: free-body diagrams →</button></div>
+</section>
+
+<!-- ═════════════ 4. FBD TABLES ═════════════ -->
+<section class="step" id="s-fbd">
+  <h2>4 · List the forces of a free-body diagram</h2>
+  <p class="lead">About 15 minutes. For each diagram, write the horizontal and vertical component of <b>every</b> force in the table. A force that is already horizontal or vertical has a 0 in the other column.</p>
+  <div id="fbd-qs"></div>
+  <div class="next-row"><button class="btn primary" data-go="s-exit">Next: exit ticket →</button></div>
+</section>
+
+<!-- ═════════════ 5. EXIT TICKET ═════════════ -->
+<section class="step" id="s-exit">
+  <h2>5 · Exit ticket</h2>
+  <p class="lead">About 5 minutes. One try only and no feedback until you submit, so work carefully. When you finish, show the result card to your teacher.</p>
+  <div class="card exit-name">
+    <label>Your name: <input id="exit-name" type="text" autocomplete="off" placeholder="First and last name"></label>
+  </div>
+  <div id="exit-qs"></div>
+  <div class="row"><button class="btn primary" id="exit-submit">Submit exit ticket</button><span id="exit-msg" style="font-size:.9rem"></span></div>
+  <div id="exit-result"></div>
+</section>
+
+</main>
+
+<footer>
+  Your answers are saved in this browser only. <button class="btn" id="reset-all" style="font-size:.75rem;padding:3px 10px;margin-left:8px">Start over</button>
+</footer>
+
+<script src="../lab-closing.js"></script>
+<script src="../lab-privacy.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  // ══════════════════════ STATE ══════════════════════
+  // Same protocol as Energy Bar Charts: the class link from the teacher page carries ?api=…&session=…&mode=….
+  // Without it the activity works the same, but nothing is sent. With it, a few seconds after each change the
+  // whole progress object goes to the teacher's Google Sheet with the same id (one row per student or pair).
+  const LAB_ID = 'force-components-class';
+  const params = new URLSearchParams(location.search);
+  const API = params.get('api') || '', LINK_SESSION = params.get('session') || '';
+  const LINK_MODE = ['group', 'individual'].includes(params.get('mode')) ? params.get('mode') : '';
+  const KEY = 'force_components_v1' + (LINK_SESSION ? '_' + LINK_SESSION : '');
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } },
+    del(k) { try { localStorage.removeItem(k); } catch (e) { /* storage unavailable */ } },
+  };
+  let S;
+  try { S = JSON.parse(store.get(KEY)) || {}; } catch (e) { S = {}; }
+  S.done = S.done || {};      // activity id -> true
+  S.wrong = S.wrong || {};    // activity id -> true after a wrong attempt
+  S.tries = S.tries || {};    // activity id -> failed checks
+  S.val = S.val || {};        // input id -> typed text
+  S.ok = S.ok || {};          // input id -> true once that cell is right
+  S.exit = S.exit || {answers: {}, name: '', written: '', submitted: false};
+  S.step = S.step || 's-warm';
+  S.ex = S.ex || {F: 50, a: 30, q: 0, ref: 'h'};
+  S.id = S.id || (Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
+  S.session = LINK_SESSION || S.session || '';
+  S.group = S.group || '';
+  S.students = S.students || ['', ''];
+  S.mode = LINK_MODE || S.mode || '';
+  let dirty = false, sending = false, sendTimer = null, closedMsg = '';
+  function save() {
+    store.set(KEY, JSON.stringify(S)); updateProgress();
+    dirty = true; syncLine();
+    if (API && named()) { clearTimeout(sendTimer); sendTimer = setTimeout(sendNow, 3000); }
+  }
+  const named = () => !!(String(S.students[0]).trim() && String(S.group).trim() && String(S.session).trim());
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const css = (v) => getComputedStyle(document.body).getPropertyValue(v).trim();
+
+  // ══════════════════════ MATH ══════════════════════
+  const rad = d => d * Math.PI / 180;
+  const norm = d => ((d % 360) + 360) % 360;
+  const r1 = v => { const r = Math.round(v * 10) / 10; return (Object.is(r, -0) ? 0 : r).toFixed(1); };
+  const show = v => r1(v).replace('-', '−');   // for display: a real minus sign
+  const near = (v, t) => Math.abs(v - t) <= Math.max(0.06, 0.012 * Math.abs(t));
+  const parse = s => { const t = String(s).trim().replace(',', '.').replace(/\s/g, '').replace(/[−–]/g, '-'); return t === '' || isNaN(+t) ? null : +t; };
+  // A force: size F (N), direction phi (degrees, counterclockwise from +x), angle given from the
+  // horizontal ('h') or the vertical ('v'). comps() gives the exact components.
+  function comps(f) {
+    const x = f.F * Math.cos(rad(f.phi)), y = f.F * Math.sin(rad(f.phi));
+    return {x: Math.abs(x) < 1e-9 ? 0 : x, y: Math.abs(y) < 1e-9 ? 0 : y};
+  }
+  // the axis direction the angle is measured from, and the angle (0..90)
+  function refOf(f) {
+    const p = norm(f.phi);
+    const axes = f.ref === 'v' ? [90, 270] : [0, 180, 360];
+    let best = axes[0], d = 999;
+    axes.forEach(a => { const dd = Math.abs(p - a); if (dd < d) { d = dd; best = a; } });
+    return {axis: best % 360, a: Math.round(d * 1000) / 1000};
+  }
+  const pure = f => norm(f.phi) % 90 === 0;
+  function describe(f) {
+    const p = norm(f.phi);
+    if (pure(f)) return ['straight to the right', 'straight up', 'straight to the left', 'straight down'][p / 90];
+    const {a} = refOf(f);
+    const lr = Math.cos(rad(p)) > 0 ? 'right' : 'left', ud = Math.sin(rad(p)) > 0 ? 'up' : 'down';
+    if (f.ref === 'v') return `${a}° from the vertical, pointing ${ud} and to the ${lr}`;
+    return `${a}° ${ud === 'up' ? 'above' : 'below'} the horizontal, to the ${lr}`;
+  }
+  // which ratio each component uses for this force, and the worked line
+  function ratioOf(f, axis) {   // axis 'x' | 'y'
+    if (f.ref === 'v') return axis === 'x' ? 'sin' : 'cos';
+    return axis === 'x' ? 'cos' : 'sin';
+  }
+  function worked(f, axis) {
+    const c = comps(f)[axis];
+    if (pure(f)) return `${axis === 'x' ? 'F<sub>x</sub>' : 'F<sub>y</sub>'} = ${show(c)} N`;
+    const {a} = refOf(f), sgn = c < 0 ? '−' : '';
+    return `${axis === 'x' ? 'F<sub>x</sub>' : 'F<sub>y</sub>'} = ${sgn}${f.F} × ${ratioOf(f, axis)} ${a}° = ${show(c)} N`;
+  }
+  // What a wrong number most likely means. Hints only: never the value itself.
+  function diagnose(v, f, axis) {
+    const c = comps(f)[axis], F = f.F, word = axis === 'x' ? 'horizontal' : 'vertical';
+    const p = norm(f.phi);
+    if (c === 0) {
+      return `This force points ${describe(f)}: it has no ${word} part. Write 0.`;
+    }
+    if (near(-v, c)) {
+      const dir = axis === 'x' ? (c > 0 ? 'to the right, so F<sub>x</sub> is positive' : 'to the left, so F<sub>x</sub> is negative')
+                               : (c > 0 ? 'up, so F<sub>y</sub> is positive' : 'down, so F<sub>y</sub> is negative');
+      return `The size is right, but check the <b>sign</b>: this force points ${dir}.`;
+    }
+    const av = Math.abs(v);
+    if (pure(f)) return near(av, F) ? 'Check the sign.' : `The force points ${describe(f)}, so all of it (${F} N) is ${word}.`;
+    const {a} = refOf(f);
+    const ratio = ratioOf(f, axis), other = ratio === 'cos' ? 'sin' : 'cos';
+    const T = {sin: Math.sin, cos: Math.cos, tan: Math.tan};
+    const legWord = ratio === 'cos' ? 'next to (adjacent to)' : 'opposite';
+    if (near(av, Math.abs(F * T[other](rad(a))))) return `That is the <b>other leg</b>. The ${word} part is the leg ${legWord} the ${a}° angle. Which ratio connects that leg with the hypotenuse?`;
+    if (near(av, Math.abs(F * T[ratio](a))) || near(av, Math.abs(F * T[other](a)))) return 'Your calculator is in <b>radians</b>. Switch it to degrees (DEG) and try again.';
+    if (near(av, F)) return 'That is the whole force (the hypotenuse). A component is a <b>leg</b>, so it is shorter than the force.';
+    if (near(av, Math.abs(T[ratio](rad(a)))) || near(av, Math.abs(T[other](rad(a))))) return `You found only the ratio. Multiply it by the size of the force, ${F} N.`;
+    if (near(av, Math.abs(F / T[ratio](rad(a)))) || near(av, Math.abs(F / T[other](rad(a))))) return 'You divided by the ratio. A leg = hypotenuse × ratio, and it is shorter than the hypotenuse.';
+    if (near(av, Math.abs(F * Math.tan(rad(a)))) || near(av, Math.abs(F / Math.tan(rad(a))))) return 'tan connects the two legs. Here you know the hypotenuse (the force), so use sin or cos.';
+    return `Imagine the right triangle: the force (${F} N) is the hypotenuse and the ${word} part is the leg ${legWord} the ${a}° angle.`;
+  }
+
+  // ══════════════════════ DRAWING ══════════════════════
+  // arrow from (x0,y0) with screen angle given by math direction phi (y up), length L
+  function arrow(x0, y0, phi, L, color, w) {
+    const x1 = x0 + L * Math.cos(rad(phi)), y1 = y0 - L * Math.sin(rad(phi));
+    const h = 11, s = 5.5, bx = x1 - h * Math.cos(rad(phi)), by = y1 + h * Math.sin(rad(phi));
+    const px = s * Math.sin(rad(phi)), py = s * Math.cos(rad(phi));
+    return `<line x1="${x0}" y1="${y0}" x2="${bx}" y2="${by}" stroke="${color}" stroke-width="${w || 3}" stroke-linecap="round"/>` +
+      `<polygon points="${x1},${y1} ${bx + px},${by + py} ${bx - px},${by - py}" fill="${color}"/>`;
+  }
+  function arc(cx, cy, r, from, to, color) {
+    let d = norm(to - from); if (d > 180) d -= 360;
+    const x0 = cx + r * Math.cos(rad(from)), y0 = cy - r * Math.sin(rad(from));
+    const x1 = cx + r * Math.cos(rad(to)), y1 = cy - r * Math.sin(rad(to));
+    return `<path d="M ${x0} ${y0} A ${r} ${r} 0 0 ${d > 0 ? 0 : 1} ${x1} ${y1}" fill="none" stroke="${color}" stroke-width="1.6"/>`;
+  }
+  // the angle mark of a force: a short dashed reference line along the axis, the arc and the label
+  function angleMark(cx, cy, f, r, color) {
+    if (pure(f)) return '';
+    const {axis, a} = refOf(f);
+    const mid = axis + (norm(f.phi - axis) > 180 ? -1 : 1) * a / 2;
+    const rl = r + 18, lx = cx + rl * Math.cos(rad(mid)), ly = cy - rl * Math.sin(rad(mid));
+    return `<line x1="${cx}" y1="${cy}" x2="${cx + (r + 26) * Math.cos(rad(axis))}" y2="${cy - (r + 26) * Math.sin(rad(axis))}" stroke="${color}" stroke-dasharray="3 3"/>` +
+      arc(cx, cy, r, axis, f.phi, color) +
+      `<text x="${lx}" y="${ly + 4}" fill="${color}" font-size="12" font-weight="700" text-anchor="middle">${a}°</text>`;
+  }
+  // one force on its axes (section 3); with comps = true the dashed components appear
+  function forceSVG(f, showComps) {
+    const cx = 110, cy = 110, L = 78, text = css('--text'), muted = css('--muted');
+    const c = comps(f), ex = L * c.x / f.F, ey = L * c.y / f.F;
+    let s = `<line x1="10" y1="${cy}" x2="210" y2="${cy}" stroke="${muted}" stroke-dasharray="2 4"/>
+      <line x1="${cx}" y1="10" x2="${cx}" y2="210" stroke="${muted}" stroke-dasharray="2 4"/>
+      <text x="204" y="${cy - 6}" fill="${muted}" font-size="11" text-anchor="end">+x</text>
+      <text x="${cx + 6}" y="20" fill="${muted}" font-size="11">+y</text>`;
+    if (showComps && !pure(f)) {
+      s += arrow(cx, cy, c.x >= 0 ? 0 : 180, Math.abs(ex), css('--cX'), 2.5);
+      s += `<line x1="${cx + ex}" y1="${cy}" x2="${cx + ex}" y2="${cy - ey}" stroke="${css('--cY')}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+      s += arrow(cx, cy, c.y >= 0 ? 90 : 270, Math.abs(ey), css('--cY'), 2.5);
+      s += `<line x1="${cx}" y1="${cy - ey}" x2="${cx + ex}" y2="${cy - ey}" stroke="${css('--cX')}" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+    }
+    s += arrow(cx, cy, f.phi, L, css('--cF'), 3.5);
+    s += angleMark(cx, cy, f, 30, text);
+    const tx = cx + (L + 14) * Math.cos(rad(f.phi)), ty = cy - (L + 14) * Math.sin(rad(f.phi));
+    s += `<text x="${Math.min(196, Math.max(24, tx))}" y="${Math.min(214, Math.max(14, ty + 4))}" fill="${css('--cF')}" font-size="13" font-weight="800" text-anchor="middle">${f.F} N</text>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="4" fill="${text}"/>`;
+    return s;
+  }
+  // a free-body diagram: a box with every force starting at its center
+  function fbdSVG(fbd) {
+    const cx = 150, cy = 150, text = css('--text'), muted = css('--muted');
+    const Fmax = Math.max(...fbd.forces.map(f => f.F));
+    let s = `<rect x="${cx - 22}" y="${cy - 22}" width="44" height="44" rx="4" fill="${css('--surface')}" stroke="${muted}"/>`;
+    fbd.forces.forEach((f, i) => {
+      const L = 48 + 72 * f.F / Fmax;
+      s += angleMark(cx, cy, f, 30 + 8 * (i % 2), text);
+      s += arrow(cx, cy, f.phi, L, f.color ? css(f.color) : css('--cF'), 3.2);
+      const co = Math.cos(rad(f.phi)), tipx = cx + L * co, tipy = cy - L * Math.sin(rad(f.phi));
+      // a nearly horizontal arrow gets its label above the tip, the others just beyond it
+      const [lx, ly, anc] = Math.abs(co) > 0.9 ? [tipx, tipy - 12, co > 0 ? 'end' : 'start']
+        : [Math.min(268, Math.max(32, cx + (L + 16) * co)), Math.min(292, Math.max(14, cy - (L + 16) * Math.sin(rad(f.phi)) + 4)), 'middle'];
+      s += `<text x="${lx}" y="${ly}" fill="${f.color ? css(f.color) : css('--cF')}" font-size="13" font-weight="800" text-anchor="${anc}">${f.sym} = ${f.F} N</text>`;
+    });
+    s += `<circle cx="${cx}" cy="${cy}" r="3.5" fill="${text}"/>`;
+    return s;
+  }
+
+  // ══════════════════════ STEPS ══════════════════════
+  const STEPS = [
+    {id: 's-warm',    label: '1 Warm-up',            mins: 5},
+    {id: 's-explore', label: '2 Force triangle',     mins: 8},
+    {id: 's-single',  label: '3 One force',          mins: 12},
+    {id: 's-fbd',     label: '4 Free-body diagrams', mins: 15},
+    {id: 's-exit',    label: '5 Exit ticket',        mins: 5},
+  ];
+  function stepOpen(id) {
+    const i = STEPS.findIndex(s => s.id === id);
+    return STEPS.slice(0, i).every(s => stepDone(s.id));
+  }
+  function renderNav() {
+    $('steps').innerHTML = STEPS.map(s => {
+      const open = stepOpen(s.id);
+      return `<button data-step="${s.id}" class="${S.step === s.id ? 'active' : ''}" ${open ? '' : 'disabled title="Complete the previous section first" style="opacity:.45;cursor:not-allowed"'}>${open ? '' : '🔒 '}${s.label}` +
+        `<span class="mins">${s.mins} min</span>${stepDone(s.id) ? '<span class="done-mark">✓</span>' : ''}</button>`;
+    }).join('');
+    $('steps').querySelectorAll('button:not([disabled])').forEach(b => b.onclick = () => goStep(b.dataset.step));
+    document.querySelectorAll('[data-go]').forEach(b => {
+      const open = stepOpen(b.dataset.go);
+      b.disabled = !open;
+      let note = b.parentElement.querySelector('.lock-note');
+      if (!note) {
+        note = document.createElement('small');
+        b.parentElement.insertBefore(note, b);
+      }
+      const sec = b.closest('section.step').id;
+      const missing = ITEMS[sec].filter(q => !S.done[q]);
+      note.className = 'lock-note missing';
+      note.innerHTML = open ? '' : `🔒 To continue, finish: ${missing.map(q =>
+        `<button data-miss="${q}" class="${S.wrong[q] ? 'wrong' : ''}">${S.wrong[q] ? '✗ ' : '○ '}${LABEL[q] ? LABEL[q].text : q}</button>`).join('')}`;
+      note.querySelectorAll('[data-miss]').forEach(m => m.onclick = () => goItem(m.dataset.miss));
+    });
+    refreshMarks();
+  }
+  function goStep(id) {
+    if (!stepOpen(id)) id = STEPS.filter(s => stepOpen(s.id)).pop().id;
+    S.step = id; save();
+    document.querySelectorAll('section.step').forEach(s => s.classList.toggle('active', s.id === id));
+    renderNav();
+    window.scrollTo({top: 0});
+  }
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => goStep(b.dataset.go));
+
+  const ITEMS = {'s-warm': [], 's-explore': [], 's-single': [], 's-fbd': [], 's-exit': ['exit']};
+  const LABEL = {};
+  function statusOf(id) { return S.done[id] ? 'done' : S.wrong[id] ? 'wrong' : 'todo'; }
+  const STAT_TXT = {done: '✓ Done', wrong: '✗ Wrong: try again', todo: '○ Not done yet'};
+  function refreshMarks() {
+    document.querySelectorAll('[data-qs]').forEach(el => {
+      const st = statusOf(el.dataset.qs);
+      el.className = 'qstat ' + st; el.textContent = STAT_TXT[st];
+      const q = el.closest('.q');
+      if (q) q.classList.remove('st-todo', 'st-wrong', 'st-done'), q.classList.add('st-' + st);
+    });
+  }
+  function markWrong(id) {
+    if (S.done[id]) return;
+    S.wrong[id] = true; S.tries[id] = (S.tries[id] || 0) + 1; save(); renderNav();
+  }
+  function goItem(id) {
+    const L = LABEL[id]; if (!L) return;
+    const el = L.el;
+    if (el) { el.scrollIntoView({behavior: 'smooth', block: 'center'}); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  }
+  function stepDone(id) { return ITEMS[id].length > 0 && ITEMS[id].every(q => S.done[q]); }
+  function updateProgress() {
+    const all = STEPS.map(s => ITEMS[s.id]).flat();
+    $('progress').style.width = (100 * all.filter(q => S.done[q]).length / all.length) + '%';
+  }
+
+  // ══════════════════════ MCQ ══════════════════════
+  // q = {id, text, opts:[{t, fb}], correct, why}
+  function renderMCQ(container, q, num, step) {
+    ITEMS[step].push(q.id);
+    const div = document.createElement('div');
+    div.className = 'q';
+    LABEL[q.id] = {text: (q.label || 'Question') + ' ' + num.replace(/\.$/, ''), el: div};
+    div.innerHTML = `<div class="qtext"><span class="qnum">${num}</span>${q.text}<span data-qs="${q.id}"></span></div>
+      <div class="opts">${q.opts.map((o, i) => `<button class="opt" data-i="${i}">${String.fromCharCode(65 + i)}. ${o.t}</button>`).join('')}</div>
+      <div class="fb"></div>`;
+    container.appendChild(div);
+    const fb = div.querySelector('.fb'), btns = div.querySelectorAll('.opt');
+    function markSolved() {
+      btns.forEach((b, i) => { b.disabled = true; if (i === q.correct) b.classList.add('right'); });
+      fb.className = 'fb show ok'; fb.innerHTML = '✓ ' + q.why;
+    }
+    btns.forEach(b => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (i === q.correct) { S.done[q.id] = true; save(); markSolved(); renderNav(); }
+      else {
+        b.classList.add('wrong');
+        fb.className = 'fb show bad'; fb.innerHTML = '✗ ' + (q.opts[i].fb || 'Not quite. Try again.');
+        markWrong(q.id);
+      }
+    });
+    if (S.done[q.id]) markSolved();
+  }
+
+  // ══════════════════════ NUMERIC ══════════════════════
+  // q = {id, text, ans, unit, hint, check(v) -> message, sol}; the worked solution shows only once it is right
+  function renderNum(container, q, num, step) {
+    ITEMS[step].push(q.id);
+    const div = document.createElement('div');
+    div.className = 'q';
+    LABEL[q.id] = {text: (q.label || 'Question') + ' ' + num.replace(/\.$/, ''), el: div};
+    div.innerHTML = `<div class="qtext"><span class="qnum">${num}</span>${q.text}<span data-qs="${q.id}"></span></div>
+      <div class="num-row"><input type="text" inputmode="decimal" value="${esc(S.val[q.id] || '')}"><span class="unit">${q.unit}</span>
+      <button class="btn">Check</button></div><div class="fb"></div>`;
+    container.appendChild(div);
+    const inp = div.querySelector('input'), chk = div.querySelector('.btn'), fb = div.querySelector('.fb');
+    function solved() {
+      inp.classList.add('okv'); inp.disabled = true; chk.disabled = true;
+      fb.className = 'fb show ok'; fb.innerHTML = '✓ Correct. ' + (q.sol || '');
+    }
+    function check() {
+      const v = parse(inp.value);
+      S.val[q.id] = inp.value;
+      if (v == null) { fb.className = 'fb show bad'; fb.innerHTML = 'Type a number (no units).'; return; }
+      if (near(v, q.ans)) { S.done[q.id] = true; save(); solved(); renderNav(); return; }
+      markWrong(q.id);
+      fb.className = 'fb show bad';
+      fb.innerHTML = '✗ Not yet. ' + ((q.check && q.check(v)) || '') + (q.hint ? ' <b>Hint:</b> ' + q.hint : '');
+    }
+    chk.onclick = check;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    if (S.done[q.id]) solved();
+  }
+
+  // ══════════════════════ COMPONENT CELLS (shared by sections 3 and 4) ══════════════════════
+  // cells: [{key, f, axis}]. Checks all of them at once: right cells lock in green, wrong ones get a
+  // dashed red outline and ✗, empty ones a dashed outline and ○. Returns the messages for the wrong ones.
+  function cellInput(key) {
+    return `<input class="cell" type="text" inputmode="decimal" data-cell="${key}" value="${esc(S.val[key] || '')}"><span class="cellmark" data-mark="${key}"></span>`;
+  }
+  function paintCell(root, key, state) {
+    const inp = root.querySelector(`[data-cell="${key}"]`), mk = root.querySelector(`[data-mark="${key}"]`);
+    inp.classList.remove('okv', 'badv');
+    mk.className = 'cellmark'; mk.textContent = '';
+    if (state === 'ok') { inp.classList.add('okv'); inp.disabled = true; mk.className = 'cellmark ok'; mk.textContent = '✓'; }
+    if (state === 'bad') { inp.classList.add('badv'); mk.className = 'cellmark bad'; mk.textContent = '✗'; }
+    if (state === 'empty') { inp.classList.add('badv'); mk.className = 'cellmark'; mk.style.color = 'var(--muted)'; mk.textContent = '○'; }
+  }
+  function checkCells(root, cells, nameOf) {
+    const msgs = []; let empty = 0;
+    cells.forEach(c => {
+      const inp = root.querySelector(`[data-cell="${c.key}"]`);
+      S.val[c.key] = inp.value;
+      if (S.ok[c.key]) return;
+      const v = parse(inp.value);
+      if (v == null) { empty++; paintCell(root, c.key, 'empty'); return; }
+      if (near(v, comps(c.f)[c.axis])) { S.ok[c.key] = true; paintCell(root, c.key, 'ok'); return; }
+      paintCell(root, c.key, 'bad');
+      msgs.push(`<b>${nameOf(c)}:</b> ${diagnose(v, c.f, c.axis)}`);
+    });
+    if (empty) msgs.push(`${empty} empty cell${empty > 1 ? 's' : ''} (marked ○). Every cell needs a number; write 0 when a force has no part on that axis.`);
+    return msgs;
+  }
+  function wireCells(root, onCheck) {
+    root.querySelectorAll('input.cell').forEach(inp => {
+      inp.addEventListener('input', () => { S.val[inp.dataset.cell] = inp.value; store.set(KEY, JSON.stringify(S)); });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') onCheck(); });
+    });
+  }
+
+  // ══════════════════════ 1. WARM-UP ══════════════════════
+  (function () {
+    const t = css('--text'), m = css('--muted');
+    // hypotenuse 10, angle 30° at the left vertex; legs 8.66 (adjacent) and 5 (opposite)
+    $('warm-svg').innerHTML = `
+      <polygon points="30,140 216,140 216,33" fill="none" stroke="${t}" stroke-width="2"/>
+      <polyline points="204,140 204,128 216,128" fill="none" stroke="${t}"/>
+      <path d="M 70 140 A 40 40 0 0 0 64.6 120" fill="none" stroke="${t}"/>
+      <text x="76" y="134" fill="${t}" font-size="13">30°</text>
+      <text x="112" y="78" fill="${t}" font-size="14" font-weight="700" transform="rotate(-30 112 78)">10</text>
+      <text x="123" y="160" fill="${m}" font-size="13" text-anchor="middle">adjacent leg = ?</text>
+      <text x="224" y="90" fill="${m}" font-size="13">opposite</text>
+      <text x="224" y="106" fill="${m}" font-size="13">leg = ?</text>`;
+  })();
+  const WQ = $('warm-qs');
+  renderNum(WQ, {id: 'w1', text: 'In the triangle above, how long is the leg <b>adjacent</b> to the 30° angle?', ans: 8.66, unit: '',
+    hint: 'Adjacent and hypotenuse: CAH. adjacent = 10 × cos 30°.',
+    check: v => near(v, 5) ? 'That is the opposite leg.' : near(v, 1.543) ? 'Your calculator is in radians: switch to DEG.' : near(v, 11.547) ? 'You divided. The leg is shorter than the hypotenuse.' : near(v, 0.866) ? 'That is only cos 30°. Multiply by the hypotenuse.' : '',
+    sol: 'adjacent = 10 × cos 30° = 8.66 ≈ 8.7.'}, '1.', 's-warm');
+  renderNum(WQ, {id: 'w2', text: 'And the leg <b>opposite</b> the 30° angle?', ans: 5, unit: '',
+    hint: 'Opposite and hypotenuse: SOH. opposite = 10 × sin 30°.',
+    check: v => near(v, 8.66) ? 'That is the adjacent leg.' : near(v, -9.88) || near(v, 9.88) ? 'Your calculator is in radians: switch to DEG.' : near(v, 20) ? 'You divided. The leg is shorter than the hypotenuse.' : near(v, 0.5) ? 'That is only sin 30°. Multiply by the hypotenuse.' : '',
+    sol: 'opposite = 10 × sin 30° = 5.0.'}, '2.', 's-warm');
+  renderMCQ(WQ, {id: 'w3', text: 'A classmate types cos 60 and the calculator shows −0.952. What happened?',
+    opts: [{t: 'Nothing: cos 60° is −0.952.', fb: 'cos 60° = 0.5. A cosine of an angle between 0° and 90° is never negative.'},
+           {t: 'The calculator is in radians (RAD), not degrees (DEG).'},
+           {t: 'They should have used sin instead.', fb: 'sin 60° is 0.866, not −0.952. The problem is the angle unit.'},
+           {t: 'The angle must be written as 0.60.', fb: 'Angles are typed in degrees as they are: 60.'}],
+    correct: 1, why: 'In radians, 60 means about 3 440°, so the answer is nonsense. In DEG mode cos 60 = 0.5. Check the D (or DEG) on your screen before every exercise.'}, '3.', 's-warm');
+  renderMCQ(WQ, {id: 'w4', text: 'In a right triangle, which side is always the longest?',
+    opts: [{t: 'The leg adjacent to the angle', fb: 'A leg is always shorter than the side opposite the right angle.'},
+           {t: 'The leg opposite the angle', fb: 'A leg is always shorter than the side opposite the right angle.'},
+           {t: 'The hypotenuse'},
+           {t: 'It depends on the angle', fb: 'Whatever the angles, one side is always the longest.'}],
+    correct: 2, why: 'The hypotenuse, opposite the right angle, is always the longest side. Keep this in mind: a component can never be bigger than the force.'}, '4.', 's-warm');
+
+  // ══════════════════════ 2. EXPLORER ══════════════════════
+  const EX = {cx: 200, cy: 200, scale: 1.7};   // 100 N → 170 px
+  function exForce() {
+    const {F, a, q, ref} = S.ex;
+    const phi = ref === 'v' ? [90 - a, 90 + a, 270 - a, 270 + a][q] : [a, 180 - a, 180 + a, 360 - a][q];
+    return {F, phi, ref};
+  }
+  function drawExplorer() {
+    const f = exForce(), c = comps(f), {cx, cy, scale} = EX;
+    const text = css('--text'), muted = css('--muted'), cX = css('--cX'), cY = css('--cY');
+    const ex = c.x * scale, ey = c.y * scale;
+    let s = '';
+    for (let g = -180; g <= 180; g += 40) {
+      s += `<line x1="${cx + g}" y1="10" x2="${cx + g}" y2="390" stroke="${css('--border')}" stroke-width="0.6"/>`;
+      s += `<line x1="10" y1="${cy + g}" x2="390" y2="${cy + g}" stroke="${css('--border')}" stroke-width="0.6"/>`;
+    }
+    s += `<line x1="10" y1="${cy}" x2="390" y2="${cy}" stroke="${muted}" stroke-width="1.2"/><line x1="${cx}" y1="10" x2="${cx}" y2="390" stroke="${muted}" stroke-width="1.2"/>
+      <text x="386" y="${cy + 34}" fill="${muted}" font-size="13" text-anchor="end">+x (right)</text><text x="${cx + 8}" y="24" fill="${muted}" font-size="13">+y (up)</text>`;
+    if (Math.abs(ex) > 1 && Math.abs(ey) > 1) {
+      s += `<polygon points="${cx},${cy} ${cx + ex},${cy} ${cx + ex},${cy - ey}" fill="${css('--cF')}" fill-opacity="0.10"/>`;
+      const sx = ex > 0 ? -10 : 10, sy = ey > 0 ? 10 : -10;
+      s += `<polyline points="${cx + ex + sx},${cy} ${cx + ex + sx},${cy - sy} ${cx + ex},${cy - sy}" fill="none" stroke="${muted}"/>`;
+      s += `<line x1="${cx + ex}" y1="${cy}" x2="${cx + ex}" y2="${cy - ey}" stroke="${cY}" stroke-width="2" stroke-dasharray="6 4"/>`;
+    }
+    if (Math.abs(ex) > 1) s += arrow(cx, cy, c.x > 0 ? 0 : 180, Math.abs(ex), cX, 3);
+    if (Math.abs(ey) > 1) s += arrow(cx, cy, c.y > 0 ? 90 : 270, Math.abs(ey), cY, 3);
+    s += arrow(cx, cy, f.phi, f.F * scale, css('--cF'), 4);
+    s += angleMark(cx, cy, f, 34, text);
+    if (Math.abs(ex) > 1) s += `<text x="${cx + ex / 2}" y="${cy + (c.y >= 0 ? 20 : -10)}" fill="${cX}" font-size="13" font-weight="700" text-anchor="middle">Fx = ${show(c.x)} N</text>`;
+    if (Math.abs(ey) > 1) s += `<text x="${cx + ex + (c.x >= 0 ? 8 : -8)}" y="${cy - ey / 2}" fill="${cY}" font-size="13" font-weight="700" text-anchor="${c.x >= 0 ? 'start' : 'end'}">Fy = ${show(c.y)} N</text>`;
+    const tx = cx + (f.F * scale + 30) * Math.cos(rad(f.phi)), ty = cy - (f.F * scale + 22) * Math.sin(rad(f.phi)) - 6;
+    s += `<text x="${Math.min(370, Math.max(30, tx))}" y="${Math.min(390, Math.max(16, ty + 5))}" fill="${css('--cF')}" font-size="14" font-weight="800" text-anchor="middle">F = ${f.F} N</text>`;
+    s += `<circle cx="${cx}" cy="${cy}" r="5" fill="${text}"/>`;
+    $('ex-svg').innerHTML = s;
+    $('ex-Fv').textContent = f.F + ' N';
+    $('ex-av').textContent = S.ex.a + '° from the ' + (f.ref === 'v' ? 'vertical' : 'horizontal');
+    $('ex-F').value = S.ex.F; $('ex-a').value = S.ex.a;
+    document.querySelectorAll('#ex-ref button').forEach(b => b.classList.toggle('on', b.dataset.ref === S.ex.ref));
+    document.querySelectorAll('#ex-q button').forEach(b => b.classList.toggle('on', +b.dataset.q === S.ex.q));
+    const a = S.ex.a, rx = ratioOf(f, 'x'), ry = ratioOf(f, 'y');
+    const sx = c.x < 0 ? '−' : '', sy = c.y < 0 ? '−' : '';
+    $('ex-out').innerHTML = `
+      <span class="f">Force</span><b>${f.F} N, ${describe(f)}</b>
+      <span class="x">F<sub>x</sub></span><b>= ${sx}${f.F} × ${rx} ${a}° = <span class="x">${show(c.x)} N</span></b>
+      <span class="y">F<sub>y</sub></span><b>= ${sy}${f.F} × ${ry} ${a}° = <span class="y">${show(c.y)} N</span></b>
+      <span style="color:var(--muted)">Pythagoras</span><b style="font-weight:400;color:var(--muted)">${r1(Math.abs(c.x))}² + ${r1(Math.abs(c.y))}² = ${Math.round(c.x * c.x + c.y * c.y)} = ${f.F}²</b>`;
+  }
+  $('ex-F').oninput = e => { S.ex.F = +e.target.value; drawExplorer(); save(); };
+  $('ex-a').oninput = e => { S.ex.a = +e.target.value; drawExplorer(); save(); };
+  document.querySelectorAll('#ex-ref button').forEach(b => b.onclick = () => { S.ex.ref = b.dataset.ref; S.ex.a = 90 - S.ex.a; drawExplorer(); save(); });
+  document.querySelectorAll('#ex-q button').forEach(b => b.onclick = () => { S.ex.q = +b.dataset.q; drawExplorer(); save(); });
+  (function () {
+    const svg = $('ex-svg'); let drag = false;
+    function at(e) {
+      const r = svg.getBoundingClientRect();
+      const x = (e.clientX - r.left) * 400 / r.width - EX.cx, y = EX.cy - (e.clientY - r.top) * 400 / r.height;
+      const F = Math.round(Math.min(100, Math.max(5, Math.hypot(x, y) / EX.scale)) / 5) * 5;
+      const p = norm(Math.atan2(y, x) * 180 / Math.PI);
+      const q = p < 90 ? 0 : p < 180 ? 1 : p < 270 ? 2 : 3;
+      const fromH = [p, 180 - p, p - 180, 360 - p][q];
+      S.ex.F = F; S.ex.q = q; S.ex.a = Math.round(S.ex.ref === 'v' ? 90 - fromH : fromH);
+      drawExplorer();
+    }
+    svg.addEventListener('pointerdown', e => { drag = true; svg.setPointerCapture(e.pointerId); at(e); });
+    svg.addEventListener('pointermove', e => { if (drag) at(e); });
+    svg.addEventListener('pointerup', () => { if (drag) { drag = false; save(); } });
+  })();
+
+  const XQ = $('explore-qs');
+  [
+    {id: 'e1', text: 'The force and its two components make a right triangle. Which side of the triangle is the force?',
+     opts: [{t: 'The horizontal leg', fb: 'The horizontal leg is F<sub>x</sub>, one of the components. Look at the orange arrow.'},
+            {t: 'The vertical leg', fb: 'The vertical leg is F<sub>y</sub>, one of the components. Look at the orange arrow.'},
+            {t: 'The hypotenuse'},
+            {t: 'It is not part of the triangle', fb: 'Look at the shaded triangle: the orange arrow is one of its sides.'}],
+     correct: 2, why: 'The force is the hypotenuse; F<sub>x</sub> and F<sub>y</sub> are the legs. So a component is never bigger than the force.'},
+    {id: 'e2', text: 'Measure from the <b>horizontal</b>. The horizontal component F<sub>x</sub> is the leg…',
+     opts: [{t: 'opposite the angle, so F<sub>x</sub> = F · sin θ', fb: 'Look at the arc: it opens from the horizontal axis, so the horizontal leg touches the angle.'},
+            {t: 'adjacent to (next to) the angle, so F<sub>x</sub> = F · cos θ'},
+            {t: 'adjacent to the angle, so F<sub>x</sub> = F · tan θ', fb: 'tan connects the two legs. Here you know the hypotenuse (the force).'},
+            {t: 'opposite the angle, so F<sub>x</sub> = F · cos θ', fb: 'cos uses the adjacent leg, not the opposite one.'}],
+     correct: 1, why: 'cos θ = adjacent ÷ hypotenuse, so adjacent = F · cos θ. The vertical leg is opposite the angle: F<sub>y</sub> = F · sin θ.'},
+    {id: 'e3', text: 'Set <i class="v">F</i> = 50 N pointing ↗ from the horizontal. Slowly move θ from 0° to 90°. What happens?',
+     opts: [{t: 'Both components grow.', fb: 'Watch the blue arrow as the angle grows.'},
+            {t: 'F<sub>x</sub> shrinks from 50 N to 0, and F<sub>y</sub> grows from 0 to 50 N.'},
+            {t: 'F<sub>x</sub> grows from 0 to 50 N, and F<sub>y</sub> shrinks.', fb: 'At 0° the force is flat: all of it is horizontal. Try it again.'},
+            {t: 'Both stay at 25 N.', fb: 'Move the slider and watch the numbers change.'}],
+     correct: 1, why: 'At 0° the whole force is horizontal; at 90° the whole force is vertical. A steeper force pushes less sideways and more up.'},
+    {id: 'e4', text: 'Point the force <b>up and to the left</b> (↖). Which signs do its components have?',
+     opts: [{t: 'F<sub>x</sub> +, F<sub>y</sub> +', fb: 'Left is the negative x direction.'},
+            {t: 'F<sub>x</sub> −, F<sub>y</sub> +'},
+            {t: 'F<sub>x</sub> +, F<sub>y</sub> −', fb: 'Left is negative x, and up is positive y.'},
+            {t: 'F<sub>x</sub> −, F<sub>y</sub> −', fb: 'Up is the positive y direction.'}],
+     correct: 1, why: 'Right +, left −, up +, down −. The size comes from the triangle; the sign comes from where the force points.'},
+    {id: 'e5', text: 'Switch to measure from the <b>vertical</b>. A rope pulls at 20° from the vertical. Its horizontal component is…',
+     opts: [{t: 'F · cos 20°', fb: 'Now the arc opens from the vertical axis. Is the horizontal leg next to the angle or opposite it?'},
+            {t: 'F · sin 20°'},
+            {t: 'F · tan 20°', fb: 'tan connects the two legs. Here you know the hypotenuse.'},
+            {t: 'the whole force F', fb: 'Only a horizontal force is all horizontal.'}],
+     correct: 1, why: 'Measured from the vertical, the horizontal leg is opposite the angle: F<sub>x</sub> = F · sin 20°, and F<sub>y</sub> = F · cos 20°. Always look where the angle is.'},
+    {id: 'e6', text: 'A 50 N force has F<sub>x</sub> = 40 N and F<sub>y</sub> = 30 N. A classmate says: "40 + 30 = 70, not 50, so these are wrong." Who is right?',
+     opts: [{t: 'The classmate: the components must add up to 50 N.', fb: '<span class="tag">VECTORS ADD LIKE NUMBERS</span> The components point in different directions, so their sizes do not simply add. Look at the Pythagoras line in the explorer.'},
+            {t: 'The numbers are right: the components are the legs of a right triangle, and 40² + 30² = 50².'},
+            {t: 'Both: it depends on the angle.', fb: 'There is one right answer. Look at the Pythagoras line in the explorer.'},
+            {t: 'Nobody: a 50 N force always has two 25 N components.', fb: 'Only at 45° are the components equal, and then each is 35.4 N, not 25 N.'}],
+     correct: 1, why: 'Legs and hypotenuse follow Pythagoras: 1 600 + 900 = 2 500 = 50². The components replace the force, but you cannot add their sizes like plain numbers.'},
+  ].forEach((q, i) => renderMCQ(XQ, q, (i + 1) + '.', 's-explore'));
+
+  // ══════════════════════ 3. SINGLE FORCES ══════════════════════
+  const SINGLE = [
+    {id: 'd1', F: 40, phi: 30, ref: 'h'},
+    {id: 'd2', F: 25, phi: 130, ref: 'h'},
+    {id: 'd3', F: 60, phi: 340, ref: 'h'},
+    {id: 'd4', F: 15, phi: 270, ref: 'h'},
+    {id: 'd5', F: 80, phi: 65, ref: 'v'},
+    {id: 'd6', F: 120, phi: 235, ref: 'v'},
+  ];
+  SINGLE.forEach((f, i) => {
+    ITEMS['s-single'].push(f.id);
+    const div = document.createElement('div');
+    div.className = 'q card';
+    LABEL[f.id] = {text: 'Force ' + (i + 1), el: div};
+    div.innerHTML = `<div class="force-card">
+        <svg viewBox="0 0 220 220" width="100%" style="max-width:220px"></svg>
+        <div>
+          <div class="qtext"><span class="qnum">Force ${i + 1}.</span><span data-qs="${f.id}"></span></div>
+          <p><b>${f.F} N</b>, ${describe(f)}.</p>
+          <div class="pair">
+            <label class="lx"><span>F<sub>x</sub> (N)</span><span>${cellInput(f.id + '.x')}</span></label>
+            <label class="ly"><span>F<sub>y</sub> (N)</span><span>${cellInput(f.id + '.y')}</span></label>
+            <button class="btn">Check</button>
+          </div>
+          <div class="fb"></div>
+        </div></div>`;
+    $('single-qs').appendChild(div);
+    const svg = div.querySelector('svg'), fb = div.querySelector('.fb'), btn = div.querySelector('.btn');
+    const cells = [{key: f.id + '.x', f, axis: 'x'}, {key: f.id + '.y', f, axis: 'y'}];
+    function solved() {
+      cells.forEach(c => paintCell(div, c.key, 'ok')); btn.disabled = true;
+      svg.innerHTML = forceSVG(f, true);
+      fb.className = 'fb show ok';
+      fb.innerHTML = `✓ Correct. ${worked(f, 'x')} &nbsp;·&nbsp; ${worked(f, 'y')}` +
+        (pure(f) ? '<br>A force along an axis needs no trigonometry: all of it is on that axis.' : '');
+    }
+    function check() {
+      const msgs = checkCells(div, cells, c => c.axis === 'x' ? 'F<sub>x</sub>' : 'F<sub>y</sub>');
+      if (cells.every(c => S.ok[c.key])) { S.done[f.id] = true; save(); solved(); renderNav(); return; }
+      markWrong(f.id);
+      fb.className = 'fb show bad';
+      fb.innerHTML = '✗ Not yet.<ul style="margin:6px 0 0 20px">' + msgs.map(m => `<li>${m}</li>`).join('') + '</ul>';
+    }
+    btn.onclick = check; wireCells(div, check);
+    svg.innerHTML = forceSVG(f, false);
+    cells.forEach(c => { if (S.ok[c.key]) paintCell(div, c.key, 'ok'); });
+    if (S.done[f.id]) solved();
+    f.redraw = () => { svg.innerHTML = forceSVG(f, !!S.done[f.id]); };
+  });
+
+  // ══════════════════════ 4. FBD TABLES ══════════════════════
+  const FBDS = [
+    {id: 't1', title: 'Diagram 1 · A sled pulled with a rope 🛷',
+     scene: 'A child pulls a sled across the snow with a rope. The free-body diagram of the sled:',
+     forces: [
+       {sym: 'T', name: 'Tension of the rope', F: 80, phi: 30, ref: 'h', color: '--cT'},
+       {sym: 'W', name: 'Weight', F: 150, phi: 270, ref: 'h', color: '--text'},
+       {sym: 'N', name: 'Normal force of the snow', F: 110, phi: 90, ref: 'h', color: '--cY'},
+       {sym: 'f', name: 'Friction', F: 60, phi: 180, ref: 'h', color: '--red'}]},
+    {id: 't2', title: 'Diagram 2 · A sign hanging from two cables 🪧',
+     scene: 'A shop sign hangs at rest from two cables. The free-body diagram of the sign:',
+     forces: [
+       {sym: 'T₁', name: 'Left cable', F: 200, phi: 150, ref: 'h', color: '--cT'},
+       {sym: 'T₂', name: 'Right cable', F: 200, phi: 30, ref: 'h', color: '--cX'},
+       {sym: 'W', name: 'Weight', F: 200, phi: 270, ref: 'h', color: '--text'}]},
+    {id: 't3', title: 'Diagram 3 · A lawn mower pushed by its handle 🌱',
+     scene: 'A gardener pushes a lawn mower along the handle, which makes 50° with the <b>vertical</b>. The free-body diagram of the mower:',
+     forces: [
+       {sym: 'P', name: 'Push of the gardener', F: 90, phi: 320, ref: 'v', color: '--cT'},
+       {sym: 'W', name: 'Weight', F: 180, phi: 270, ref: 'h', color: '--text'},
+       {sym: 'N', name: 'Normal force of the ground', F: 238, phi: 90, ref: 'h', color: '--cY'},
+       {sym: 'f', name: 'Friction', F: 55, phi: 180, ref: 'h', color: '--red'}]},
+  ];
+  const AFTER = {
+    t1: {id: 't1q', label: 'Diagram 1', text: 'The sled weighs 150 N, but the snow pushes up with only 110 N. Use your table: why?',
+      opts: [{t: 'The snow is soft, so it pushes less.', fb: 'Look at the F<sub>y</sub> column of your table: which forces push up?'},
+             {t: 'The rope\'s vertical component (40 N) holds up part of the weight: 110 N + 40 N = 150 N.'},
+             {t: 'Friction lifts the sled a little.', fb: 'Friction is horizontal: its F<sub>y</sub> is 0 in your table.'},
+             {t: 'The normal force is always smaller than the weight.', fb: 'On a flat floor with nothing else pulling up, N equals the weight. Something here pulls up.'}],
+      correct: 1, why: 'The up components (N and T<sub>y</sub>) add to 150 N and balance the weight. Pulling at an angle makes the sled press less on the snow.'},
+    t2: {id: 't2q', label: 'Diagram 2', text: 'The sign is at rest. Add each column of your table. What are ΣF<sub>x</sub> and ΣF<sub>y</sub>?',
+      opts: [{t: 'ΣF<sub>x</sub> = 346.4 N and ΣF<sub>y</sub> = 400 N', fb: 'Use the signs: a part to the left is negative, a part down is negative.'},
+             {t: 'ΣF<sub>x</sub> = 0 N and ΣF<sub>y</sub> = 600 N', fb: '<span class="tag">VECTORS ADD LIKE NUMBERS</span> You added the sizes of the forces. Add the components in the F<sub>y</sub> column, with their signs.'},
+             {t: 'ΣF<sub>x</sub> = 0 N and ΣF<sub>y</sub> = 0 N'},
+             {t: 'ΣF<sub>x</sub> = 0 N and ΣF<sub>y</sub> = 200 N', fb: 'You forgot the weight in the F<sub>y</sub> column: −200 N.'}],
+      correct: 2, why: '−173.2 + 173.2 + 0 = 0 and 100 + 100 − 200 = 0. Both columns add to zero: the forces cancel, and the sign stays at rest.'},
+  };
+  FBDS.forEach((d, n) => {
+    ITEMS['s-fbd'].push(d.id);
+    const div = document.createElement('div');
+    div.className = 'q card';
+    LABEL[d.id] = {text: d.title.split(' · ')[0] + ': table', el: div};
+    div.innerHTML = `<div class="qtext" style="font-size:1.05rem">${d.title}<span data-qs="${d.id}"></span></div>
+      <p>${d.scene}</p>
+      <div class="fbd-wrap">
+        <svg viewBox="0 0 300 300" width="100%" style="max-width:300px"></svg>
+        <div>
+          <table class="comp"><thead><tr><th>Force</th><th>Size and direction</th><th class="x">F<sub>x</sub> (N)</th><th class="y">F<sub>y</sub> (N)</th></tr></thead><tbody>
+          ${d.forces.map((f, k) => `<tr><td><span class="fsym" style="color:var(${f.color})">${f.sym}</span> ${f.name}</td><td class="desc">${f.F} N, ${describe(f)}</td>
+            <td class="num">${cellInput(d.id + '.' + k + '.x')}</td><td class="num">${cellInput(d.id + '.' + k + '.y')}</td></tr>`).join('')}
+          </tbody></table>
+          <div class="row"><button class="btn">Check the table</button></div>
+          <div class="fb"></div>
+        </div>
+      </div>`;
+    $('fbd-qs').appendChild(div);
+    const svg = div.querySelector('svg'), fb = div.querySelector('.fb'), btn = div.querySelector('.btn');
+    const cells = d.forces.flatMap((f, k) => [{key: d.id + '.' + k + '.x', f, axis: 'x', k}, {key: d.id + '.' + k + '.y', f, axis: 'y', k}]);
+    function solved() {
+      cells.forEach(c => paintCell(div, c.key, 'ok')); btn.disabled = true;
+      fb.className = 'fb show ok';
+      fb.innerHTML = '✓ Correct table.<ul style="margin:6px 0 0 20px">' +
+        d.forces.map(f => `<li><b>${f.sym}:</b> ${worked(f, 'x')} &nbsp;·&nbsp; ${worked(f, 'y')}</li>`).join('') + '</ul>';
+    }
+    function check() {
+      const msgs = checkCells(div, cells, c => `${d.forces[c.k].sym}, ${c.axis === 'x' ? 'F<sub>x</sub>' : 'F<sub>y</sub>'}`);
+      if (cells.every(c => S.ok[c.key])) { S.done[d.id] = true; save(); solved(); renderNav(); return; }
+      markWrong(d.id);
+      const bad = cells.filter(c => !S.ok[c.key]).length;
+      fb.className = 'fb show bad';
+      fb.innerHTML = `✗ Not yet: ${bad} cell${bad > 1 ? 's are' : ' is'} wrong or empty (outlined in red).<ul style="margin:6px 0 0 20px">` +
+        msgs.slice(0, 5).map(m => `<li>${m}</li>`).join('') + '</ul>';
+    }
+    btn.onclick = check; wireCells(div, check);
+    svg.innerHTML = fbdSVG(d);
+    cells.forEach(c => { if (S.ok[c.key]) paintCell(div, c.key, 'ok'); });
+    if (S.done[d.id]) solved();
+    d.redraw = () => { svg.innerHTML = fbdSVG(d); };
+    if (AFTER[d.id]) {
+      const box = document.createElement('div');
+      div.appendChild(box);
+      renderMCQ(box, AFTER[d.id], 'Question.', 's-fbd');
+      LABEL[AFTER[d.id].id].text = d.title.split(' · ')[0] + ': question';
+    }
+  });
+
+  // ══════════════════════ 5. EXIT TICKET ══════════════════════
+  const EXIT = [
+    {id: 'x1', text: 'A 50 N force pulls at 30° above the horizontal, to the right. Its horizontal component is about…',
+     opts: ['25 N', '58 N', '43 N', '50 N'], correct: 2},
+    {id: 'x2', text: 'A 20 N force points 40° below the horizontal, to the left. Its components (F<sub>x</sub>, F<sub>y</sub>) are…',
+     opts: ['(15.3 N, −12.9 N)', '(−15.3 N, −12.9 N)', '(−12.9 N, −15.3 N)', '(−15.3 N, 12.9 N)'], correct: 1},
+    {id: 'x3', text: 'A 10 N force makes 25° with the <b>vertical</b> and points up and to the right. Its horizontal component is…',
+     opts: ['10 · cos 25°', '10 · tan 25°', '10 ÷ sin 25°', '10 · sin 25°'], correct: 3},
+    {id: 'x4', text: 'You pull a suitcase with a strap. If the strap becomes steeper (a bigger angle with the horizontal) and you pull just as hard, the horizontal component…',
+     opts: ['increases', 'decreases', 'stays the same', 'becomes negative'], correct: 1},
+  ];
+  const XL = $('exit-qs');
+  EXIT.forEach((q, n) => {
+    const d = document.createElement('div');
+    d.className = 'q';
+    d.innerHTML = `<div class="qtext"><span class="qnum">${n + 1}.</span>${q.text}</div>
+      <div class="opts">${q.opts.map((o, i) => `<button class="opt" data-q="${q.id}" data-i="${i}">${String.fromCharCode(65 + i)}. ${o}</button>`).join('')}</div>`;
+    XL.appendChild(d);
+  });
+  const wq = document.createElement('div');
+  wq.className = 'q';
+  wq.innerHTML = `<div class="qtext"><span class="qnum">5.</span>In one or two sentences: how do you decide whether a component uses sin or cos?</div>
+    <textarea id="exit-written" placeholder="I look at …"></textarea>`;
+  XL.appendChild(wq);
+
+  function refreshExit() {
+    const ex = S.exit;
+    if (API && named()) { ex.name = S.students.filter(n => String(n).trim()).join(' & '); $('exit-name').readOnly = true; }
+    $('exit-name').value = ex.name || '';
+    $('exit-written').value = ex.written || '';
+    XL.querySelectorAll('.opt').forEach(b => {
+      const q = EXIT.find(x => x.id === b.dataset.q), i = +b.dataset.i, a = ex.answers[q.id];
+      b.className = 'opt';
+      if (ex.submitted) {
+        b.disabled = true;
+        if (i === q.correct) b.classList.add('right');
+        else if (a === i) b.classList.add('wrong');
+      } else if (a === i) b.classList.add('picked');
+    });
+    $('exit-name').disabled = $('exit-written').disabled = $('exit-submit').disabled = ex.submitted;
+    $('exit-result').innerHTML = ex.submitted ? resultCard() : '';
+    if (ex.submitted) $('copy-res').onclick = () => {
+      try {
+        navigator.clipboard.writeText(resultText()).then(() => { $('copy-res').textContent = 'Copied ✓'; },
+          () => { $('copy-res').textContent = 'Copy blocked: select the text above'; });
+      } catch (e) { $('copy-res').textContent = 'Copy blocked: select the text above'; }
+    };
+  }
+  XL.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    if (S.exit.submitted) return;
+    S.exit.answers[b.dataset.q] = +b.dataset.i; save(); refreshExit();
+  });
+  $('exit-name').oninput = (e) => { S.exit.name = e.target.value; save(); };
+  $('exit-written').oninput = (e) => { S.exit.written = e.target.value; save(); };
+  $('exit-submit').onclick = () => {
+    const ex = S.exit, msg = $('exit-msg'), btn = $('exit-submit');
+    msg.style.color = 'var(--red)';
+    if (!ex.name.trim()) { msg.textContent = 'Write your name first.'; return; }
+    const missing = EXIT.filter(q => ex.answers[q.id] == null).length;
+    if (missing || ex.written.trim().length < 10) { msg.textContent = 'Answer all five questions before submitting.'; return; }
+    if (!btn.dataset.sure) {
+      btn.dataset.sure = '1'; btn.textContent = 'Yes, submit (no changes afterwards)';
+      msg.style.color = 'var(--muted)'; msg.textContent = 'Click again to confirm.';
+      return;
+    }
+    msg.textContent = '';
+    ex.submitted = true;
+    ex.score = EXIT.filter(q => ex.answers[q.id] === q.correct).length;
+    ex.time = new Date().toLocaleString();
+    ex.at = new Date().toISOString();
+    S.done.exit = true; save(); refreshExit(); renderNav(); sendNow();
+  };
+  function counts() {
+    const out = {};
+    STEPS.forEach(s => { out[s.id] = [ITEMS[s.id].filter(q => S.done[q]).length, ITEMS[s.id].length]; });
+    return out;
+  }
+  const plain = s => s.replace(/<sub>(.*?)<\/sub>/g, '$1').replace(/<[^>]+>/g, '');
+  function resultText() {
+    const ex = S.exit, c = counts();
+    return `Force Components — Exit ticket\nName: ${ex.name}\nSubmitted: ${ex.time}\n` +
+      `Exit ticket score: ${ex.score}/${EXIT.length} (answers: ${EXIT.map(q => String.fromCharCode(65 + ex.answers[q.id])).join('')})\n` +
+      `Progress: warm-up ${c['s-warm'][0]}/${c['s-warm'][1]}, force triangle ${c['s-explore'][0]}/${c['s-explore'][1]}, one force ${c['s-single'][0]}/${c['s-single'][1]}, free-body diagrams ${c['s-fbd'][0]}/${c['s-fbd'][1]}\n` +
+      `Q5: ${ex.written}`;
+  }
+  function resultCard() {
+    return `<div class="card result-card"><h3 style="margin-top:0">✓ Submitted · ${S.exit.score}/${EXIT.length}</h3>
+      <pre>${esc(resultText())}</pre>
+      <p style="font-size:.9rem;color:var(--muted)">Show this card to your teacher, or copy it where your teacher asks.</p>
+      <div class="row"><button class="btn" id="copy-res">Copy result</button></div></div>`;
+  }
+
+  // ══════════════════════ SENDING TO THE TEACHER'S SHEET ══════════════════════
+  // The teacher page reads p.items (every graded activity: label, section, state, failed checks),
+  // p.steps (done per section), p.step (the section open now) and p.exit (the graded exit ticket).
+  function itemsReport() {
+    const out = [];
+    STEPS.forEach(st => ITEMS[st.id].forEach(id => {
+      if (id === 'exit') return;
+      out.push({id, step: st.id, label: LABEL[id] ? LABEL[id].text : id, st: statusOf(id), ew: !!S.wrong[id], tr: S.tries[id] || 0});
+    }));
+    return out;
+  }
+  function payload() {
+    const c = counts(), ex = S.exit;
+    return {
+      schema: 1, lab: LAB_ID, id: S.id, session: S.session, mode: S.mode || (S.students[1] ? 'group' : 'individual'),
+      group: S.group, students: S.students, startedAt: S.startedAt, submittedAt: new Date().toISOString(), client: 'force_components_class/1',
+      p: {
+        step: S.step, steps: STEPS.map(st => ({id: st.id, label: st.label, done: c[st.id][0], of: c[st.id][1]})),
+        items: itemsReport(),
+        exit: ex.submitted ? {
+          score: ex.score, of: EXIT.length, at: ex.at || null, written: ex.written,
+          ans: EXIT.map(q => ({id: q.id, q: plain(q.text), a: ex.answers[q.id] == null ? null : q.opts[ex.answers[q.id]], ok: ex.answers[q.id] === q.correct})),
+        } : null,
+      },
+    };
+  }
+  function syncLine() {
+    const el = $('sync'); if (!el) return;
+    const all = STEPS.map(st => ITEMS[st.id]).flat(), n = all.filter(q => S.done[q]).length;
+    el.hidden = false;
+    el.className = 'sync ' + (!API || closedMsg ? 'warn' : S.lastSent && !dirty ? 'ok' : '');
+    el.innerHTML = `<b>${n}/${all.length} ✓</b> · ` + (!API ? 'not connected to your teacher' : closedMsg ? closedMsg
+      : sending ? 'sending…' : S.lastSent ? 'teacher updated ' + new Date(S.lastSent).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : 'not sent yet');
+  }
+  async function sendNow() {
+    if (!API || !named() || sending) return;
+    if (!dirty && S.lastSent) return;
+    sending = true; dirty = false; syncLine();
+    const body = JSON.stringify(payload());
+    let ok = false;
+    try {
+      const j = await (await fetch(API, {method: 'POST', body})).json();
+      if (j.closed) closedMsg = 'your teacher has closed this activity';
+      else if (j.ok) ok = true;
+      else dirty = true;
+    } catch (e) {
+      try { await fetch(API, {method: 'POST', mode: 'no-cors', body}); ok = true; } catch (e2) { dirty = true; }
+    }
+    sending = false;
+    if (ok) { S.lastSent = new Date().toISOString(); store.set(KEY, JSON.stringify(S)); }
+    syncLine();
+  }
+  setInterval(() => { if (dirty) sendNow(); }, 30000);   // retry a send that failed
+
+  function whoInit() {
+    const box = $('who');
+    box.hidden = !API || named();
+    document.body.classList.toggle('needs-who', !box.hidden);
+    $('wSession').value = S.session; $('wSession').readOnly = !!LINK_SESSION;
+    $('wGroup').value = S.group; $('wS1').value = S.students[0]; $('wS2').value = S.students[1];
+    const check = () => {
+      const miss = [['wSession', 'Session'], ['wGroup', 'Group / list number'], ['wS1', 'Student 1']].filter(([id]) => !$(id).value.trim());
+      $('wGo').disabled = !!miss.length;
+      $('wMsg').textContent = miss.length ? 'To start, fill in: ' + miss.map(m => m[1]).join(', ') : '';
+    };
+    ['wSession', 'wGroup', 'wS1', 'wS2'].forEach(id => $(id).addEventListener('input', check)); check();
+    $('wGo').onclick = () => {
+      S.session = $('wSession').value.trim(); S.group = $('wGroup').value.trim();
+      S.students = [$('wS1').value.trim(), $('wS2').value.trim()];
+      S.mode = LINK_MODE || (S.students[1] ? 'group' : 'individual');
+      S.startedAt = new Date().toISOString();   // the 45 minutes start now
+      box.hidden = true; document.body.classList.remove('needs-who');
+      save(); refreshExit(); sendNow();
+    };
+  }
+
+  // ══════════════════════ RESET + THEME + INIT ══════════════════════
+  $('reset-all').onclick = (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Click again to erase all answers'; return; }
+    store.del(KEY); S = null; location.reload();
+  };
+  function redrawAll() { drawExplorer(); SINGLE.forEach(f => f.redraw()); FBDS.forEach(d => d.redraw()); }
+  (function () {
+    const btn = $('theme-toggle'), icon = $('theme-icon');
+    if (store.get('theme') === 'light') { document.body.classList.add('light'); icon.textContent = '☽'; }
+    btn.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light');
+      icon.textContent = isLight ? '☽' : '☀';
+      store.set('theme', isLight ? 'light' : 'dark');
+      redrawAll();
+    });
+  })();
+
+  redrawAll();
+  refreshExit();
+  goStep(S.step);
+  whoInit();
+  syncLine();
+  if (typeof labPrivacy !== 'undefined') labPrivacy.init({api: API, live: true});
+  if (typeof labClosing !== 'undefined') labClosing.watch(API, LAB_ID, S.session);
+  if (API && named() && !S.lastSent) { dirty = true; sendNow(); }
+})();
+</script>
+</body>
+</html>

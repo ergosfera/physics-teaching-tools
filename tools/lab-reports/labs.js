@@ -69,6 +69,12 @@ const LAB_TOPICS = [
         teacher: 'mechanics/energy_bars_class_teacher.html',
       },
       {
+        id: 'force-components-class', icon: '📐', title: 'Force Components',
+        desc: 'Science 8 · 45 minutes in five sections that open in order: a right-triangle warm-up, a force-triangle explorer, single forces to split into horizontal and vertical parts with sin and cos, and free-body diagrams whose forces you list in a table of components. It ends with an exit ticket. Every activity is checked, and your teacher sees your progress live.',
+        student: 'mechanics/force_components_class.html',
+        teacher: 'mechanics/force_components_class_teacher.html',
+      },
+      {
         id: 'force-class', icon: '💪', title: 'Measuring Force',
         desc: '70 minutes of work on your own, in seven stations. Take a bathroom scale to the Moon, see forces as interactions, make 1 N on an air track, compare newtons and kilograms-force, open up a dynamometer, and read it with its uncertainty, without parallax or zero errors. It ends with an exit check. Your teacher sees each pair\'s progress live.',
         student: 'mechanics/measuring_force_class.html',
