@@ -1,6 +1,7 @@
 package net.ergosfera.stickynotes;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -65,6 +66,9 @@ final class Store {
         this.app = app;
         file = new File(app.getFilesDir(), "notes.json");
         load();
+        // The link is also kept on its own, so a damaged notes.json doesn't lose it
+        if (link == null) link = settings().getString("link", null);
+        else if (!settings().contains("link")) saveLink();
     }
 
     // MARK: Reading (main thread)
@@ -106,11 +110,19 @@ final class Store {
 
     synchronized boolean hasLink() { return link != null; }
 
+    synchronized String link() { return link; }
+
+    private SharedPreferences settings() { return app.getSharedPreferences("settings", Context.MODE_PRIVATE); }
+
+    private void saveLink() { settings().edit().putString("link", link).commit(); }
+
     // A new link (another script or another account) starts over with that Drive's notes,
     // keeping the edits that weren't sent yet
     synchronized void setLink(String newLink) {
         if (newLink.equals(link)) return;
         link = newLink;
+        saveLink();
+        lastSync = ""; // not synced with this link yet
         folderId = null;
         tagsVersion = -1;
         for (String id : new ArrayList<>(notes.keySet())) {

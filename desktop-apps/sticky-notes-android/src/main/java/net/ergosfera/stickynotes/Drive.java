@@ -18,7 +18,9 @@ import org.json.JSONObject;
 // The calls to your Sticky Notes script (apps-script/Code.gs), which reads and writes the note files
 // in your Google Drive. The link includes the script's secret key. Every call blocks: run them off the main thread.
 final class Drive {
-    // A call that failed; code is like an HTTP status (403 wrong key, 404 file gone)
+    // A call that failed; code is like an HTTP status (404 file gone), or one of these two
+    static final int BAD_KEY = 403;     // the script itself refused the key: only a new link helps
+    static final int NOT_REACHED = 401; // Google answered instead of the script: often passes by itself
     static final class Failure extends IOException {
         final int code;
         Failure(int code, String message) { super(message); this.code = code; }
@@ -142,7 +144,25 @@ final class Drive {
 
     private static Body op(String name) { return new Body().put("op", name); }
 
+    static long retryWait = 1500; // milliseconds before the second try; the third waits twice that
+
+    // Google now and then answers with an error page although the link is fine. Calls that only read
+    // are tried again; the others aren't, since the script may have done the work already.
     private JSONObject call(Body body) throws IOException {
+        String op = body.o.optString("op");
+        boolean reads = op.equals("folder") || op.equals("files") || op.equals("meta") || op.equals("get");
+        for (int attempt = 1; ; attempt++) {
+            try { return callOnce(body); }
+            catch (Failure f) {
+                boolean passing = f.code == NOT_REACHED || f.code == 429 || f.code >= 500;
+                if (!reads || !passing || attempt == 3) throw f;
+                try { Thread.sleep(retryWait * attempt); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); throw f; }
+            }
+        }
+    }
+
+    private JSONObject callOnce(Body body) throws IOException {
         byte[] answer = post(link, body.o.toString().getBytes(StandardCharsets.UTF_8));
         String text = new String(answer, StandardCharsets.UTF_8);
         JSONObject o;
@@ -152,7 +172,7 @@ final class Drive {
             java.util.regex.Matcher t = java.util.regex.Pattern.compile("(?is)<title>(.*?)</title>").matcher(text);
             String page = t.find() ? " Google answered with the page “" + t.group(1).trim() + "”." : "";
             if (text.contains("<html") || text.contains("<HTML") || text.contains("<!DOCTYPE"))
-                throw new Failure(401, "The link didn't reach the script." + page + " Check that the script is deployed as a "
+                throw new Failure(NOT_REACHED, "The link didn't reach the script." + page + " Check that the script is deployed as a "
                         + "web app with “Who has access: Anyone” (not “Anyone within…” or “Only myself”).");
             throw new IOException("Unexpected answer from the script: " + (text.length() > 120 ? text.substring(0, 120) + "…" : text));
         }
@@ -186,7 +206,9 @@ final class Drive {
             InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
             byte[] data = in == null ? new byte[0] : readAll(in);
             c.disconnect();
-            if (code == 404) throw new Failure(401, "Google doesn't know this link. Paste it again from the script's showLink.");
+            // These come from Google, not from the script (whose own errors are in its JSON answer)
+            if (code == 404) throw new Failure(NOT_REACHED, "Google doesn't know this link (404).");
+            if (code == 401 || code == 403) throw new Failure(NOT_REACHED, "Google didn't let the app reach the script (" + code + ").");
             if (code >= 400) throw new Failure(code, "The script answered " + code);
             return data;
         }
