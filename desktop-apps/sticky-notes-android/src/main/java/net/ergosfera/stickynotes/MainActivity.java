@@ -184,11 +184,14 @@ public class MainActivity extends Activity {
             syncing = false;
             if (error instanceof Store.NeedsLink) {
                 askLink(error.getMessage());
-            } else if (error instanceof Drive.Failure && (((Drive.Failure) error).code == 403 || ((Drive.Failure) error).code == 401)) {
-                String why = ((Drive.Failure) error).code == 403
-                        ? "The script refused this link: its key doesn't match. Run showLink in the script again and paste the new link."
-                        : error.getMessage();
-                askLink(why);
+            } else if (error instanceof Drive.Failure && ((Drive.Failure) error).code == Drive.BAD_KEY) {
+                askLink("The script refused this link: its key doesn't match. Run showLink in the script again and paste the new link.");
+            } else if (error instanceof Drive.Failure && ((Drive.Failure) error).code == Drive.NOT_REACHED) {
+                // A link that has worked before is most likely still good: don't ask for it again
+                if (store.lastSync().isEmpty()) askLink(error.getMessage());
+                else showMessage("Google couldn't reach your script just now. Your link is still saved, and your edits are kept "
+                        + "on the phone. If this goes on for hours, check the script's deployment, or change the link in \u22EE.\n\n"
+                        + error.getMessage(), "Try again", v -> sync(true));
             } else if (error != null) {
                 String why = error.getMessage() == null ? error.toString() : error.getMessage();
                 if (error instanceof java.net.UnknownHostException || error instanceof java.net.SocketTimeoutException
@@ -200,7 +203,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    // Shows the box for pasting the script's link
+    // Shows the box for pasting the script's link, with the saved one in it
     private void askLink(String why) {
         showMessage(why, "Connect", v -> {
             String pasted = linkField.getText().toString();
@@ -221,6 +224,8 @@ public class MainActivity extends Activity {
             message.setVisibility(View.GONE);
             sync(true);
         });
+        if (linkField.getText().length() == 0 && store.hasLink()) linkField.setText(store.link());
+        linkField.setSelectAllOnFocus(true); // pasting replaces it
         linkField.setVisibility(View.VISIBLE);
     }
 

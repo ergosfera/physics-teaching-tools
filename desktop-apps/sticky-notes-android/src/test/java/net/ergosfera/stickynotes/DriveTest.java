@@ -32,8 +32,11 @@ public class DriveTest {
     private final Map<String, String[]> files = new HashMap<>(); // id -> {name, text, version}
     private final Map<Integer, String> results = new HashMap<>();
     private final AtomicInteger next = new AtomicInteger();
+    private volatile int hiccups, hiccupCode = 200; // how many POSTs Google answers itself, and with what
+    private final AtomicInteger posts = new AtomicInteger();
 
     @Before public void start() throws Exception {
+        Drive.retryWait = 1;
         files.put("f1", new String[] { "20261101-100000-aaaa.txt", "color: pink\n---\n[ ] caf\u00E9 \u2713", "100" });
         files.put("t", new String[] { "tags.conf", "Urgent: red\n", "5" });
         server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
@@ -60,7 +63,13 @@ public class DriveTest {
         for (int got = 0; got < length; ) got += in.read(body, got, length - got);
         String method = start[0], path = start[1];
         OutputStream out = c.getOutputStream();
-        if (method.equals("POST") && path.startsWith("/macros/s/abc/exec")) {
+        if (method.equals("POST")) posts.incrementAndGet();
+        if (method.equals("POST") && hiccups > 0) {
+            hiccups--;
+            String page = "<!DOCTYPE html><html><title>Error</title></html>";
+            out.write(("HTTP/1.1 " + hiccupCode + " X\r\nContent-Length: " + page.length() + "\r\nConnection: close\r\n\r\n" + page)
+                    .getBytes(StandardCharsets.UTF_8));
+        } else if (method.equals("POST") && path.startsWith("/macros/s/abc/exec")) {
             String q = path.contains("?") ? path.substring(path.indexOf('?') + 1) : null;
             JSONObject res;
             if (q == null || !q.equals("key=0123456789abcdef0123")) res = new JSONObject().put("error", "bad key").put("code", 403);
@@ -146,6 +155,34 @@ public class DriveTest {
         catch (Drive.Failure f) { assertEquals(404, f.code); }
         try { new Drive(base + "/macros/s/abc/exec?key=ffffffffffffffffffff").findNotesFolder(); fail(); }
         catch (Drive.Failure f) { assertEquals(403, f.code); }
+    }
+
+    @Test public void readsAreTriedAgainWhenGoogleHiccups() throws Exception {
+        for (int code : new int[] { 200, 403, 404, 429, 500 }) {
+            hiccupCode = code;
+            hiccups = 2;
+            assertEquals("folder1", drive().findNotesFolder());
+        }
+    }
+
+    @Test public void googlesErrorsAreNotABadKey() throws Exception {
+        for (int code : new int[] { 200, 401, 403, 404 }) {
+            hiccupCode = code;
+            hiccups = 3;
+            try { drive().findNotesFolder(); fail(); }
+            catch (Drive.Failure f) { assertEquals(Drive.NOT_REACHED, f.code); }
+            assertEquals(0, hiccups);
+        }
+    }
+
+    @Test public void writesAndBadKeysAreTriedOnce() throws Exception {
+        hiccups = 1;
+        try { drive().create("folder1", "new.txt", "hi"); fail(); }
+        catch (Drive.Failure f) { assertEquals(Drive.NOT_REACHED, f.code); }
+        assertEquals(1, posts.get());
+        try { new Drive(base + "/macros/s/abc/exec?key=ffffffffffffffffffff").findNotesFolder(); fail(); }
+        catch (Drive.Failure f) { assertEquals(Drive.BAD_KEY, f.code); }
+        assertEquals(2, posts.get());
     }
 
     @Test public void recognizesTheLink() {
