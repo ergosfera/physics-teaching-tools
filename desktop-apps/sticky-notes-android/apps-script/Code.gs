@@ -72,8 +72,8 @@ function text_(f) {
 }
 
 // The notes folder the computers use. There can be several folders called StickyNotes (an old one in
-// My Drive, the one in a computer's backup under "Other computers"...): the one with the most recently
-// changed note wins. Remembered for 10 minutes so each request doesn't look again.
+// My Drive, the one in a computer's backup under "Other computers"...): the one used most recently wins.
+// Remembered for 10 minutes so each request doesn't look again.
 function notesFolder_() {
   var cache = CacheService.getScriptCache(), id = cache.get('folder');
   if (id) {
@@ -82,12 +82,21 @@ function notesFolder_() {
   var best = null, bestTime = -1, it = DriveApp.getFoldersByName(FOLDER);
   while (it.hasNext()) {
     var f = it.next();
-    if (f.isTrashed()) continue;
-    var t = newestNote_(f);
+    if (f.isTrashed() || f.getName() !== FOLDER) continue; // the search may ignore upper and lower case
+    var t = lastUse_(f);
     if (t > bestTime) { best = f; bestTime = t; }
   }
   if (best) cache.put('folder', best.getId(), 600);
   return best;
+}
+
+// When a folder was last used. Deleted notes and the tag list count too: otherwise, deleting every
+// note would make the phone switch to an old StickyNotes folder that still has some.
+function lastUse_(folder) {
+  var last = newestNote_(folder), trash = folder.getFoldersByName('Trash'), tags = folder.getFilesByName('tags.conf');
+  while (trash.hasNext()) last = Math.max(last, newestNote_(trash.next()));
+  while (tags.hasNext()) last = Math.max(last, tags.next().getLastUpdated().getTime());
+  return last;
 }
 
 function newestNote_(folder) {
@@ -106,7 +115,7 @@ function showFolder() {
   if (!f) { Logger.log('There is no folder called StickyNotes in this Google Drive.'); return; }
   var path = f.getName(), p = f.getParents();
   for (var i = 0; i < 8 && p.hasNext(); i++) { var up = p.next(); path = up.getName() + ' / ' + path; p = up.getParents(); }
-  Logger.log('The phone uses: ' + path + '\nNewest note: ' + new Date(newestNote_(f)));
+  Logger.log('The phone uses: ' + path + '\nLast used: ' + new Date(lastUse_(f)));
 }
 
 function handle_(r) {
