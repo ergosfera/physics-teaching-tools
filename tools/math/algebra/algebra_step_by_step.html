@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Algebra Step by Step</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪜</text></svg>">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:dark;--bg:#0f3166;--ink:#fff;--mut:#bfd2f0;--soft:#1d447f;--line:#4a6ea8;--acc:#ffd45e;--slab:#fff;--on:#0f3166}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+main,header{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding-block:clamp(20px,4vw,40px) clamp(18px,3vw,32px)}
+h1{font-size:clamp(34px,6vw,52px);line-height:1;letter-spacing:-.03em;font-weight:800;margin:0;max-width:9em;text-wrap:balance}
+.back{display:inline-block;color:var(--mut);text-decoration:none;padding:6px 0;margin-bottom:8px}.back:hover{color:var(--ink)}
+h2{font-size:24px;line-height:1.1;letter-spacing:-.02em;font-weight:800;margin:0 0 14px}
+main{display:grid;gap:40px clamp(32px,5vw,72px);align-items:start;padding-bottom:64px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+button,select{font:inherit;font-weight:500;color:var(--ink);background:var(--soft);border:0;border-radius:6px;min-height:44px;padding:8px 16px;cursor:pointer;transition:background .15s}
+button:hover,select:hover{background:var(--line)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.main{background:var(--ink);color:var(--bg);font-weight:600}.main:hover{background:var(--acc);color:var(--bg)}
+input,textarea{font:500 18px/1.4 "Inter Tight","Helvetica Neue",Arial,sans-serif;width:100%;background:var(--soft);color:var(--ink);border:0;border-bottom:2px solid var(--ink);border-radius:6px 6px 0 0;padding:11px 12px}
+input:focus,textarea:focus{outline:0;border-color:var(--acc)}
+textarea{resize:vertical;display:block}
+math{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif;font-size:1.2em}
+.hl{color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--bg))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div><a class="back" href="../../../index.html">← All tools</a><h1 id="t1">Algebra step by step</h1></div><button id="helpB" aria-expanded="false" style="flex:none">How to type</button></header>
+<main>
+<section aria-labelledby="t1">
+<style>
+.tabs{display:flex;border-bottom:2px solid var(--ink);margin-bottom:24px}
+.tabs button{flex:1;background:none;border-radius:0;padding:8px 2px;color:var(--mut);white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs [aria-selected=true]{color:var(--ink);font-weight:800;box-shadow:inset 0 -6px var(--acc)}
+label,.lb{display:block;margin:0 0 6px;font-weight:600}
+.f{margin-bottom:20px}
+.pv{min-height:44px;padding:10px 2px 0;overflow-x:auto;overflow-y:hidden}
+.pv math{text-align:left;width:max-content;margin:0}.pv math+math{margin-top:8px}
+.pv.bad{color:var(--acc)}
+.keys,.row,.pick{display:flex;flex-wrap:wrap;gap:8px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:0 0 20px}.keys button{padding:4px}
+.pick button{min-width:48px;padding:4px 14px}
+.vals{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px 20px}
+.vals label{display:grid;grid-template-columns:44px 1fr;align-items:center;margin:0;gap:4px}
+fieldset{border:0;border-top:1px solid var(--line);margin:24px 0 0;padding:12px 0 0;display:grid;gap:4px 20px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+legend{float:left;font-weight:800;grid-column:1/-1}
+fieldset label{display:flex;align-items:center;gap:10px;min-height:48px;margin:0;cursor:pointer;font-weight:500}
+fieldset select{margin-left:auto}
+input[type=checkbox]{width:22px;height:22px;flex:none;padding:0;accent-color:var(--acc)}
+#ex{width:100%}
+#help{background:var(--soft);border-radius:6px;padding:16px 18px;margin-bottom:24px}
+</style>
+<div>
+<div id="help" hidden>
+<b>Letters together multiply:</b> mv^2 is m · v². A number or _ after a letter makes a subscript: v0, v_f, m1.<br>
+<b>Powers and roots:</b> v^2 or v², sqrt(2gh) or √(2gh).<br>
+<b>Fractions:</b> use parentheses to be sure: (a+b)/(2c). The preview shows how I read it.<br>
+<b>Greek letters:</b> write theta, mu, omega, or use the buttons. Δx counts as one quantity, and so does Ug.<br>
+<b>Decimals:</b> 9.8 or 9,8. For powers of ten, 6.67e-11.<br>
+<b>Functions:</b> sin, cos, tan, asin, ln, log, exp, abs.
+</div>
+<div class="tabs" role="tablist" aria-label="What to do">
+<button role="tab" id="tab-ev" data-t="ev">Evaluate</button><button role="tab" id="tab-so" data-t="so">Solve for</button><button role="tab" id="tab-sy" data-t="sy">System</button><button role="tab" id="tab-re" data-t="re">Replace</button>
+</div>
+<div class="page">
+<div class="f"><label for="ex">Examples</label><select id="ex"></select></div>
+<div data-p="ev">
+<div class="f"><label for="ev-f">Formula or expression</label><input id="ev-f" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><div class="pv" id="ev-fp"></div></div>
+<div class="f"><div class="lb">Values. Leave empty the one you want to find.</div><div class="vals" id="ev-v"></div></div>
+</div>
+<div data-p="so">
+<div class="f"><label for="so-f">Equation</label><input id="so-f" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><div class="pv" id="so-fp"></div></div>
+<div class="f"><div class="lb">Solve for</div><div class="pick" id="so-x"></div></div>
+</div>
+<div data-p="sy">
+<div class="f"><label for="sy-f">Equations, one on each line</label><textarea id="sy-f" rows="3" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"></textarea><div class="pv" id="sy-fp"></div></div>
+<div class="f"><div class="lb" id="sy-l">Unknowns</div><div class="pick" id="sy-x"></div></div>
+</div>
+<div data-p="re">
+<div class="f"><label for="re-a">Main equation</label><input id="re-a" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><div class="pv" id="re-ap"></div></div>
+<div class="f"><label for="re-b">Equation to put into it</label><input id="re-b" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"><div class="pv" id="re-bp"></div></div>
+<div class="f"><div class="lb">Letter to replace</div><div class="pick" id="re-x"></div></div>
+<div class="f"><div class="lb">Then solve for (optional)</div><div class="pick" id="re-t"></div></div>
+</div>
+<div class="keys" id="keys" aria-label="Symbols"></div>
+<div class="row"><button class="main" id="go" style="flex:1">Show the steps</button><button id="clr">Clear</button></div>
+<fieldset><legend>Options</legend>
+<label><input type="checkbox" id="o-pos"> Positive quantities only</label>
+<label><input type="checkbox" id="o-one"> One step at a time</label>
+<label>Angles <select id="o-ang"><option value="deg">Degrees</option><option value="rad">Radians</option></select></label>
+<label>Significant figures <select id="o-sig"><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+</fieldset>
+</div>
+</div>
+</section>
+<section id="out" aria-labelledby="t2">
+<style>
+#ans{background:var(--slab);color:var(--on);border-radius:6px;padding:18px 20px}
+#ans .eq{font-size:22px}
+.eq{overflow-x:auto;overflow-y:hidden;padding:6px 2px}.eq math{width:max-content;margin:0}
+.or{color:var(--mut);font-size:15px}#ans .or{color:var(--on)}
+#st{list-style:none;margin:8px 0 0;padding:0}
+#st li{display:grid;grid-template-columns:52px minmax(0,1fr);padding:18px 0;border-bottom:1px solid var(--line)}
+#st li>*{grid-column:2}
+#st li>b{grid-column:1;grid-row:1/span 2;font-size:30px;line-height:1;font-weight:800;letter-spacing:-.03em}
+#st li:last-child>b{color:var(--acc)}
+#st .eq{display:flex;align-items:center;gap:14px;font-size:17px}
+.tag{color:var(--mut)}
+.stat{margin-top:16px;color:var(--mut);font-size:15px}
+.msg{font-weight:600;font-size:18px}
+#next{width:100%;margin-top:20px}
+.say math{font-size:1.1em}
+</style>
+<h2 id="t2">Answer and steps</h2>
+<div aria-live="polite">
+<div id="ans"></div>
+<ol id="st"></ol>
+<button id="next" class="main" hidden>Next step</button>
+<div class="row" style="margin-top:20px" id="acts"><button id="cp">Copy the steps</button><button id="toEv">Evaluate the answer</button><button id="toRe">Use it in Replace</button></div>
+<div class="stat" id="stat"></div>
+</div>
+</section>
+</main>
+<script>
+/* Algebra engine: exact arithmetic, parsing, step-by-step solving, MathML output.
+   Expressions (E):  n number | s symbol | + sum | * product | ^ power | f function
+   Display trees (D): what is drawn on screen, exactly as typed or as arranged. */
+const Alg = (() => {
+  const cfg = { pos: false, dec: false, deg: true, sig: 4 };
+  class MathError extends Error {}
+  const fail = m => { throw new MathError(m); };
+
+  /* ---------- exact fractions ---------- */
+  const abs = n => n < 0n ? -n : n;
+  const gcd = (a, b) => { a = abs(a); b = abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const Q = (n, d = 1n) => { if (d === 0n) fail('This leads to a division by zero.'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
+  const qa = (a, b) => Q(a.n * b.d + b.n * a.d, a.d * b.d), qm = (a, b) => Q(a.n * b.n, a.d * b.d), qi = a => Q(a.d, a.n);
+  const qf = q => { const s = q.n.toString().length, t = q.d.toString().length; if (s < 300 && t < 300) return Number(q.n) / Number(q.d); const k = BigInt(10) ** BigInt(Math.max(0, Math.min(s, t) - 20)); return Number(q.n / k) / Number(q.d / k); };
+  const isqrt = n => { if (n < 2n) return n; let x = BigInt(Math.floor(Math.sqrt(Number(n)))); while (x * x > n) x--; while ((x + 1n) * (x + 1n) <= n) x++; return x; };
+  /* n = out² · inn */
+  const squares = n => { let out = 1n; for (let p = 2n; p < 400n && p * p <= n; p++) while (n % (p * p) === 0n) { n /= p * p; out *= p; } if (n < 10n ** 30n) { const r = isqrt(n); if (r * r === n) return [out * r, 1n]; } return [out, n]; };
+
+  /* ---------- expressions ---------- */
+  const N = q => ({ t: 'n', q: typeof q === 'object' ? q : Q(BigInt(q)) });
+  const ZERO = N(0), ONE = N(1), TWO = N(2), HALF = N(Q(1n, 2n)), MINUS = N(-1);
+  const S = name => ({ t: 's', name });
+  const F = (f, x) => ({ t: 'f', f, x });
+  const isN = (e, v) => e.t === 'n' && (v === undefined || (e.q.d === 1n && e.q.n === BigInt(v)));
+  const isInt = e => e.t === 'n' && e.q.d === 1n;
+  const key = e => e.key || (e.key = e.t === 'n' ? e.q.n + '/' + e.q.d : e.t === 's' ? e.name : e.t === '+' ? '(+' + e.a.map(key).sort().join(' ') + ')' : e.t === '*' ? '(*' + e.c.n + '/' + e.c.d + ' ' + e.a.map(key).sort().join(' ') + ')' : e.t === '^' ? '(^' + key(e.b) + ' ' + key(e.e) + ')' : e.f + '(' + key(e.x) + ')');
+  const eq = (a, b) => key(a) === key(b);
+  const kids = e => e.t === '+' || e.t === '*' ? e.a : e.t === '^' ? [e.b, e.e] : e.t === 'f' ? [e.x] : [];
+  const has = (e, x) => e.t === 's' ? e.name === x : kids(e).some(k => has(k, x));
+  const count = (e, x) => e.t === 's' ? +(e.name === x) : kids(e).reduce((s, k) => s + count(k, x), 0);
+  const vars = (e, o = new Set()) => { if (e.t === 's') { if (e.name !== 'π') o.add(e.name); } else kids(e).forEach(k => vars(k, o)); return o; };
+  const size = e => e.t === 'n' ? (e.q.d === 1n ? 1 : 1.6) : e.t === '*' ? 0.5 + (e.c.n === e.c.d ? 0 : e.c.n === -e.c.d ? 0.3 : e.c.d === 1n ? 1 : 1.8) + e.a.reduce((s, k) => s + size(k), 0) : 1 + kids(e).reduce((s, k) => s + size(k), 0);
+  const split = e => e.t === 'n' ? [e.q, ONE] : e.t === '*' ? [e.c, e.a.length === 1 ? e.a[0] : { t: '*', c: ONE.q, a: e.a }] : [ONE.q, e];
+  const terms = e => e.t === '+' ? e.a : [e];
+  const factors = e => e.t === '*' ? (e.c.n === e.c.d ? e.a : [N(e.c), ...e.a]) : [e];
+
+  function add(...list) {
+    const m = new Map();
+    const put = (e, k) => {
+      if (e.t === '+') return e.a.forEach(x => put(x, k));
+      const [c, r] = split(e);
+      if (r.t === '+') return r.a.forEach(x => put(x, qm(k, c)));
+      const id = key(r), o = m.get(id), v = qm(k, c);
+      if (o) o.c = qa(o.c, v); else m.set(id, { c: v, r });
+    };
+    list.forEach(e => put(e, ONE.q));
+    const out = [...m.values()].filter(o => o.c.n !== 0n).map(o => isN(o.r, 1) ? N(o.c) : scale(o.c, o.r));
+    return out.length === 0 ? ZERO : out.length === 1 ? out[0] : { t: '+', a: out };
+  }
+  const scale = (c, r) => c.n === 0n ? ZERO : r.t === 'n' ? N(qm(c, r.q)) : c.n === 1n && c.d === 1n ? r : r.t === '*' ? (() => { const k = qm(c, r.c); return k.n === k.d && r.a.length === 1 ? r.a[0] : { t: '*', c: k, a: r.a }; })() : { t: '*', c, a: [r] };
+  function mul(...list) {
+    let c = ONE.q, rad = 1n; const m = new Map();
+    const put = e => {
+      if (e.t === 'n') { c = qm(c, e.q); return; }
+      if (e.t === '*') { c = qm(c, e.c); e.a.forEach(put); return; }
+      const [b, x] = e.t === '^' ? [e.b, e.e] : [e, ONE];
+      if (b.t === 'n' && isInt(b) && x.t === 'n' && x.q.d === 2n && x.q.n === 1n) { rad *= b.q.n; return; }
+      const id = key(b), o = m.get(id);
+      if (o) o.x = add(o.x, x); else m.set(id, { b, x });
+    };
+    list.forEach(put);
+    if (c.n === 0n) return ZERO;
+    let again = false; const out = [];
+    for (const { b, x } of m.values()) {
+      const p = pow(b, x);
+      if (p.t === 'n') c = qm(c, p.q); else if (p.t === '*') { again = true; out.push(p); } else out.push(p);
+    }
+    if (rad !== 1n) { const [o, i] = squares(rad); c = qm(c, Q(o)); if (i !== 1n) out.unshift({ t: '^', b: N(Q(i)), e: HALF }); }
+    if (again) return mul(N(c), ...out);
+    if (!out.length) return N(c);
+    if (out.length === 1 && c.n === c.d) return out[0];
+    if (out.length === 1 && out[0].t === '+' && c.n === -c.d) return add({ t: '*', c, a: out });
+    return { t: '*', c, a: out };
+  }
+  const neg = e => mul(MINUS, e), sub = (a, b) => add(a, neg(b)), div = (a, b) => mul(a, pow(b, MINUS));
+  function pow(b, e) {
+    if (isN(e, 0)) return ONE;
+    if (isN(e, 1)) return b;
+    if (isN(b, 1)) return ONE;
+    if (e.t === 'n') {
+      const { n, d } = e.q;
+      if (isN(b, 0)) return n > 0n ? ZERO : fail('This leads to a division by zero.');
+      if (b.t === 'n') {
+        if (d === 1n && abs(n) < 400n) { const q = n < 0n ? qi(b.q) : b.q, k = abs(n); return N(Q(q.n ** k, q.d ** k)); }
+        if (d === 2n && b.q.n > 0n) {
+          if (abs(n) !== 1n) { const w = n / 2n - (n < 0n ? 1n : 0n); return mul(pow(b, N(Q(w))), pow(b, HALF)); }
+          const q = n < 0n ? qi(b.q) : b.q, [o, i] = squares(q.n * q.d), c = N(Q(o, q.d));
+          return i === 1n ? c : scale(c.q, { t: '^', b: N(Q(i)), e: HALF });
+        }
+        if (d > 2n && d < 12n) {
+          const rt = v => { const r = BigInt(Math.round(Math.pow(Number(abs(v)), 1 / Number(d)))); return r ** d === abs(v) ? (v < 0n ? (d % 2n ? -r : null) : r) : null; };
+          const p = rt(b.q.n), r = rt(b.q.d); if (p !== null && r !== null) return pow(N(Q(p, r)), N(Q(n)));
+        }
+      }
+      if (b.t === '^' && (d === 1n || (cfg.pos && b.e.t === 'n'))) return pow(b.b, mul(b.e, e));
+      if (b.t === '*') {
+        if (d === 1n || cfg.pos && b.c.n > 0n) return mul(pow(N(b.c), e), ...b.a.map(x => pow(x, e)));
+        const k = N(Q(abs(b.c.n), b.c.d));
+        if (!isN(k, 1)) return mul(pow(k, e), pow(scale(Q(b.c.n < 0n ? -1n : 1n), { t: '*', c: ONE.q, a: b.a }), e));
+        if (b.a.length === 1 && b.c.n === b.c.d) return pow(b.a[0], e);
+      }
+      if (b.t === '+' && d === 2n) {
+        const [k, r] = content(b), [o] = squares(k.n), [u] = squares(k.d);
+        if (o !== 1n || u !== 1n) return mul(pow(N(Q(o, u)), mul(TWO, e)), { t: '^', b: scale2(Q(k.n / (o * o), k.d / (u * u)), r), e });
+      }
+    }
+    return { t: '^', b, e };
+  }
+  const scale2 = (c, r) => add(...terms(r).map(x => scale(c, x)));
+  const subs = (e, x, v) => !has(e, x) ? e : e.t === 's' ? v : rebuild(e, k => subs(k, x, v));
+  const rebuild = (e, f) => e.t === '+' ? add(...e.a.map(f)) : e.t === '*' ? mul(N(e.c), ...e.a.map(f)) : e.t === '^' ? pow(f(e.b), f(e.e)) : e.t === 'f' ? F(e.f, f(e.x)) : e;
+
+  /* numeric content of a sum (positive), and the sum without it */
+  function content(e) {
+    const cs = terms(e).map(x => split(x)[0]); let g = 0n, l = 1n;
+    cs.forEach(c => { g = gcd(g, c.n); l = l * c.d / gcd(l, c.d); });
+    const k = Q(g, 1n); let k2 = null; g = 0n; cs.forEach(c => g = gcd(g, c.n * (l / c.d))); k2 = Q(g, l);
+    return [k2, scale2(qi(k2), e)];
+  }
+  function expand(e) {
+    if (e.t === '+') return add(...e.a.map(expand));
+    if (e.t === 'f') return F(e.f, expand(e.x));
+    if (e.t === '^') {
+      const b = expand(e.b);
+      if (b.t === '+' && isInt(e.e) && e.e.q.n > 1n && e.e.q.n < 9n) { let r = b; for (let i = 1n; i < e.e.q.n; i++) r = times(r, b); return r; }
+      return pow(b, expand(e.e));
+    }
+    if (e.t === '*') return e.a.map(expand).reduce(times, N(e.c));
+    return e;
+  }
+  const times = (a, b) => add(...terms(a).flatMap(x => terms(b).map(y => mul(x, y))));
+
+  /* numerator and denominator */
+  function parts(e) {
+    if (e.t === 'n') return [N(Q(e.q.n)), N(Q(e.q.d))];
+    if (e.t === '^' && e.e.t === 'n') {
+      const { n, d } = e.e.q, k = N(Q(abs(n), d)); let r;
+      if (d === 1n) { const [p, q] = parts(e.b); r = [pow(p, k), pow(q, k)]; } else r = [pow(e.b, k), ONE];
+      return n < 0n ? [r[1], r[0]] : r;
+    }
+    if (e.t === '*') return e.a.map(parts).reduce(([a, b], [c, d]) => [mul(a, c), mul(b, d)], [N(Q(e.c.n)), N(Q(e.c.d))]);
+    if (e.t === '+') {
+      const ps = e.a.map(parts), L = ps.map(p => p[1]).reduce(lcm, ONE);
+      return [add(...ps.map(([p, q]) => expand(mul(p, div(L, q))))), L];
+    }
+    return [e, ONE];
+  }
+  function lcm(a, b) {
+    const [ca, ra] = split(a), [cb, rb] = split(b), m = new Map();
+    for (const r of [ra, rb]) for (const f of factors(r)) {
+      if (isN(f, 1)) continue;
+      const [bs, x] = f.t === '^' && f.e.t === 'n' ? [f.b, f.e.q] : [f, ONE.q], id = key(bs), o = m.get(id);
+      if (!o) m.set(id, { bs, x }); else if (qf(x) > qf(o.x)) o.x = x;
+    }
+    return mul(N(Q(ca.n * cb.n / gcd(ca.n, cb.n))), ...[...m.values()].map(o => pow(o.bs, N(o.x))));
+  }
+  /* take the common factor out of a sum */
+  function common(e) {
+    if (e.t !== '+') return e;
+    const [k, r] = content(e); let shared = null;
+    for (const t of r.a) {
+      const m = new Map();
+      for (const f of factors(split(t)[1])) { const [b, x] = f.t === '^' && f.e.t === 'n' ? [f.b, f.e.q] : [f, ONE.q]; if (b.t !== 'n') m.set(key(b), { b, x }); }
+      if (!shared) shared = m; else for (const [id, o] of [...shared]) { const p = m.get(id); if (!p) shared.delete(id); else if (qf(p.x) < qf(o.x)) shared.set(id, p); }
+    }
+    const g = mul(...[...shared.values()].map(o => pow(o.b, N(o.x))));
+    let rest = isN(g, 1) ? r : add(...r.a.map(t => div(t, g))), c = k;
+    if (split(terms(rest)[0])[0].n < 0n && terms(rest).filter(t => split(t)[0].n < 0n).length * 2 > terms(rest).length) { rest = scale2(MINUS.q, rest); c = qm(c, MINUS.q); }
+    return mul(N(c), g, rest);
+  }
+  /* exact polynomial division, or null */
+  function pdiv(a, b) {
+    const names = [...new Set([...vars(a), ...vars(b)])].sort();
+    const read = e => { const o = []; for (const t of terms(e)) { const [c, r] = split(t), v = names.map(() => 0); for (const f of factors(r)) { if (isN(f, 1)) continue; const [s, x] = f.t === '^' ? [f.b, f.e] : [f, ONE]; if (s.t !== 's' || s.name === 'π' || !isInt(x) || x.q.n < 0n) return null; v[names.indexOf(s.name)] = Number(x.q.n); } o.push({ c, v }); } return o; };
+    const cmp = (p, q) => { for (let i = 0; i < p.v.length; i++) if (p.v[i] !== q.v[i]) return q.v[i] - p.v[i]; return 0; };
+    let A = read(a); const B = read(b); if (!A || !B) return null; B.sort(cmp); const out = [];
+    for (let i = 0; A.length; i++) {
+      if (i > 60) return null; A.sort(cmp);
+      const v = A[0].v.map((x, j) => x - B[0].v[j]); if (v.some(x => x < 0)) return null;
+      const c = qm(A[0].c, qi(B[0].c)); out.push(mul(N(c), ...names.map((n, j) => pow(S(n), N(v[j])))));
+      for (const t of B) { const w = t.v.map((x, j) => x + v[j]), k = qm(qm(t.c, c), MINUS.q), o = A.find(z => z.v.every((x, j) => x === w[j])); if (o) o.c = qa(o.c, k); else A.push({ c: k, v: w }); }
+      A = A.filter(t => t.c.n !== 0n);
+    }
+    return add(...out);
+  }
+  function cancel(p, q) {
+    p = common(p); q = common(q); if (q.t === '+' && q.a.every(t => split(t)[0].n < 0n)) { p = neg(p); q = neg(q); }
+    const sp = factors(p).filter(f => f.t === '+'), sq = factors(q).filter(f => f.t === '+' || (f.t === '^' && f.b.t === '+' && isInt(f.e)));
+    for (const a of sp) for (const f of sq) { const b = f.t === '^' ? f.b : f; if (eq(a, b)) continue; const r = pdiv(a, b); if (r) return cancel(mul(div(p, a), r), div(q, b)); const s = pdiv(b, a); if (s) return cancel(div(p, a), mul(div(q, b), s)); }
+    const out = div(p, q);
+    if (out.t === '*' && out.c.n < 0n) { const i = out.a.findIndex(f => f.t === '+' && f.a.some(t => split(t)[0].n < 0n)); if (i >= 0) return mul(N(qm(out.c, MINUS.q)), ...out.a.map((f, j) => j === i ? scale2(MINUS.q, f) : f)); }
+    return out;
+  }
+  function simplify(e) {
+    if (e.t === 'n' || e.t === 's') return e;
+    e = rebuild(e, simplify);
+    let best = e, s = size(e);
+    const x = expand(e), list = [x]; const [p, q] = parts(x); list.push(cancel(p, q)); if (isN(q, 1)) list.push(common(x));
+    for (const c of list) if (size(c) < s - 1e-9) { best = c; s = size(c); }
+    return best;
+  }
+  function poly(e, x) {
+    const o = [];
+    for (const t of terms(expand(e))) {
+      let d = 0; const r = [];
+      for (const f of factors(t)) { if (!has(f, x)) r.push(f); else if (f.t === 's') d += 1; else if (f.t === '^' && f.b.t === 's' && isInt(f.e) && f.e.q.n > 0n && f.e.q.n < 40n) d += Number(f.e.q.n); else return null; }
+      (o[d] = o[d] || []).push(mul(...r));
+    }
+    for (let i = 0; i < o.length; i++) o[i] = o[i] ? add(...o[i]) : ZERO;
+    while (o.length && isN(o[o.length - 1], 0)) o.pop();
+    return o;
+  }
+
+  /* ---------- decimal evaluation ---------- */
+  const rad = () => cfg.deg ? Math.PI / 180 : 1;
+  const fns = {
+    sin: x => { const v = Math.sin(x * rad()); return Math.abs(v) < 1e-15 ? 0 : v; }, cos: x => { const v = Math.cos(x * rad()); return Math.abs(v) < 1e-15 ? 0 : v; },
+    tan: x => Math.abs(Math.cos(x * rad())) < 1e-15 ? NaN : Math.tan(x * rad()),
+    asin: x => Math.asin(x) / rad(), acos: x => Math.acos(x) / rad(), atan: x => Math.atan(x) / rad(),
+    ln: Math.log, log: Math.log10, exp: Math.exp, abs: Math.abs
+  };
+  const fpow = (b, e, d) => b < 0 && d && d % 2n === 1n && d !== 1n ? Math.sign(Math.pow(-1, Math.round(e * Number(d)))) * Math.pow(-b, e) : Math.pow(b, e);
+  const num = (e, env = {}) => e.t === 'n' ? qf(e.q) : e.t === 's' ? (e.name === 'π' ? Math.PI : e.name in env ? env[e.name] : NaN) : e.t === '+' ? e.a.reduce((s, k) => s + num(k, env), 0) : e.t === '*' ? e.a.reduce((s, k) => s * num(k, env), qf(e.c)) : e.t === '^' ? fpow(num(e.b, env), num(e.e, env), e.e.t === 'n' ? e.e.q.d : 0n) : fns[e.f](num(e.x, env));
+
+  /* ---------- reading what the person types ---------- */
+  const GREEK = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', eta: 'η', theta: 'θ', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', psi: 'ψ', omega: 'ω', Omega: 'Ω', Delta: 'Δ', Phi: 'Φ', pi: 'π' };
+  const FN = ['arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan', 'sqrt', 'sin', 'cos', 'tan', 'exp', 'log', 'abs', 'ln'];
+  const SUP = { '⁰': 0, '¹': 1, '²': 2, '³': 3, '⁴': 4, '⁵': 5, '⁶': 6, '⁷': 7, '⁸': 8, '⁹': 9, '⁻': '-' }, SUBD = '₀₁₂₃₄₅₆₇₈₉';
+  function lex(src) {
+    const s = src.replace(/\|([^|]+)\|/g, 'abs($1)').replace(/[₀-₉]/g, c => SUBD.indexOf(c)).replace(/[−–—]/g, '-').replace(/[×·⋅]/g, '*').replace(/÷/g, '/').replace(/½/g, '(1/2)').replace(/¼/g, '(1/4)').replace(/\*\*/g, '^').replace(/∆/g, 'Δ').replace(/\[|\{/g, '(').replace(/\]|\}/g, ')');
+    const out = []; let i = 0, m;
+    while (i < s.length) {
+      const r = s.slice(i);
+      if (m = /^\s+/.exec(r)) { i += m[0].length; continue; }
+      if (m = /^(\d+([.,]\d+)?|[.,]\d+)([eE][+-]?\d+(?![A-Za-z]))?/.exec(r)) { out.push({ k: 'num', v: m[0].replace(',', '.') }); i += m[0].length; continue; }
+      if (m = /^[⁰¹²³⁴-⁹⁻]+/.exec(r)) { out.push({ k: '^' }, { k: '(' }); const v = [...m[0]].map(c => SUP[c]).join(''); if (v[0] === '-') out.push({ k: '-' }); out.push({ k: 'num', v: v.replace('-', '') }, { k: ')' }); i += m[0].length; continue; }
+      if (r[0] === '√') { out.push({ k: 'fn', v: 'sqrt' }); i++; continue; }
+      const f = FN.find(n => r.startsWith(n)); if (f) { out.push({ k: 'fn', v: f.replace('arc', 'a') }); i += f.length; continue; }
+      const g = Object.keys(GREEK).sort((a, b) => b.length - a.length).find(n => r.startsWith(n));
+      let name = null, len = 0;
+      if (g) { name = GREEK[g]; len = g.length; } else if (/^[A-Za-zΑ-Ωα-ω]/.test(r)) { name = r[0]; len = 1; }
+      if (name === 'Δ') { const t = r.slice(len).replace(/^\s+/, m0 => { len += m0.length; return ''; }); const g2 = Object.keys(GREEK).find(n => t.startsWith(n)); if (g2) { name += GREEK[g2]; len += g2.length; } else if (/^[A-Za-zα-ω]/.test(t)) { name += t[0]; len++; } }
+      if (name) {
+        const t = r.slice(len);
+        if (name === 'π') { out.push({ k: 'sym', v: 'π' }); i += len; continue; }
+        if (name === 'U' && /^[gs](?![a-zA-Z_])/.test(t)) { name += '_' + t[0]; len++; } else if (m = /^_\(?([A-Za-z0-9]+)\)?/.exec(t)) { name += '_' + m[1]; len += m[0].length; } else if (m = /^\d+(?![.,]\d)/.exec(t)) { name += '_' + m[0]; len += m[0].length; }
+        out.push({ k: 'sym', v: name }); i += len; continue;
+      }
+      if ('+-*/^()='.includes(r[0])) { out.push({ k: r[0] }); i++; continue; }
+      fail(`I can't read the character "${r[0]}".`);
+    }
+    return out;
+  }
+  const lit = s => { const [m, x = '0'] = s.toLowerCase().split('e'), [a, b = ''] = m.split('.'); if (/[.e]/i.test(s)) cfg.dec = true; if (Math.abs(+x) > 300) fail('That exponent is too large.'); const p = BigInt(+x) - BigInt(b.length), v = BigInt((a || '0') + b); return p >= 0n ? Q(v * 10n ** p) : Q(v, 10n ** -p); };
+  function parseExpr(tk) {
+    let i = 0; const at = k => tk[i] && tk[i].k === k, eat = k => at(k) ? tk[i++] : fail(k === ')' ? 'A closing parenthesis is missing.' : `I expected "${k}".`);
+    const sum = () => {
+      const a = []; let ng = false; while (at('+') || at('-')) if (tk[i++].k === '-') ng = !ng;
+      a.push({ neg: ng, x: prod() });
+      while (at('+') || at('-')) { let n = false; while (at('+') || at('-')) if (tk[i++].k === '-') n = !n; a.push({ neg: n, x: prod() }); }
+      return a.length > 1 ? { k: 'sum', a } : a[0].neg ? { k: 'neg', a: a[0].x } : a[0].x;
+    };
+    const starts = () => tk[i] && ['num', 'sym', 'fn', '('].includes(tk[i].k);
+    const join = (x, y) => ({ k: 'prod', a: [...(x.k === 'prod' ? x.a : [x]), y] });
+    const chain = () => { let x = unary(); while (starts()) x = join(x, power()); return x; };   /* 2ad, mv² */
+    const prod = () => {
+      let x = chain();
+      for (;;) {
+        if (at('*')) { i++; const y = chain(); x = y.k === 'prod' ? y.a.reduce(join, x) : join(x, y); }
+        else if (at('/')) { i++; let y = unary(); if (y.k !== 'num') while (starts() && !at('(')) y = join(y, power()); else if (starts() && !at('num')) { x = { k: 'frac', a: x, b: y }; while (starts()) x = join(x, power()); continue; } x = { k: 'frac', a: x, b: y }; }
+        else return x;
+      }
+    };
+    const unary = () => { if (at('-')) { i++; return { k: 'neg', a: unary() }; } if (at('+')) { i++; return unary(); } return power(); };
+    const power = () => { const b = atom(); if (at('^')) { i++; return { k: 'pow', a: b, b: unary() }; } return b; };
+    const atom = () => {
+      if (at('num')) { const v = tk[i++].v; return { k: 'num', q: lit(v), src: v }; }
+      if (at('sym')) return { k: 'sym', n: tk[i++].v };
+      if (at('(')) { i++; const x = sum(); eat(')'); return x; }
+      if (at('fn')) {
+        const f = tk[i++].v; let p = null; if (at('^') && f !== 'sqrt') { i++; p = atom(); }
+        let x; if (at('(')) { i++; x = sum(); eat(')'); } else if (starts()) { x = power(); if (f !== 'sqrt') while (at('sym') ) x = join(x, power()); } else fail(`"${f}" needs something after it.`);
+        const r = f === 'sqrt' ? { k: 'root', a: x } : { k: 'fn', f, a: x };
+        return p ? { k: 'pow', a: r, b: p } : r;
+      }
+      fail(tk[i] ? `There is something missing before "${tk[i].v || tk[i].k}".` : 'The expression ends too early.');
+    };
+    const r = sum(); if (i < tk.length) fail(tk[i].k === ')' ? 'There is an extra closing parenthesis.' : `I can't read what comes at "${tk[i].v || tk[i].k}".`);
+    return r;
+  }
+  function parse(src) { if (!src.trim()) fail('Write something first.'); if (src.length > 400) fail('That is too long for me.'); return parseExpr(lex(src)); }
+  function parseEq(src) {
+    if (!src.trim()) fail('Write an equation first.');
+    const tk = lex(src), at = tk.map((t, i) => t.k === '=' ? i : -1).filter(i => i >= 0);
+    if (at.length !== 1) fail(at.length ? 'Write only one "=" in each equation.' : `An equation needs an "=" sign.`);
+    if (!at[0] || at[0] === tk.length - 1) fail('One side of the equation is empty.');
+    const L = parseExpr(tk.slice(0, at[0])), R = parseExpr(tk.slice(at[0] + 1));
+    return { L, R, l: toE(L), r: toE(R) };
+  }
+  const toE = d => {
+    switch (d.k) {
+      case 'num': return N(d.q); case 'sym': return S(d.n); case 'sum': return add(...d.a.map(t => t.neg ? neg(toE(t.x)) : toE(t.x)));
+      case 'neg': return neg(toE(d.a)); case 'prod': return mul(...d.a.map(toE)); case 'frac': return div(toE(d.a), toE(d.b));
+      case 'pow': return pow(toE(d.a), toE(d.b)); case 'root': return pow(toE(d.a), HALF); case 'fn': return F(d.f, toE(d.a)); case 'hl': return toE(d.a);
+    }
+  };
+
+  /* ---------- arranging expressions for display ---------- */
+  const dn = q => ({ k: 'num', q });
+  function toD(e) {
+    if (e.t === 'n') return e.q.n < 0n ? { k: 'neg', a: toD(N(Q(-e.q.n, e.q.d))) } : e.q.d === 1n || cfg.dec || e.q.d > 99999n ? dn(e.q) : { k: 'frac', a: dn(Q(e.q.n)), b: dn(Q(e.q.d)) };
+    if (e.t === 's') return { k: 'sym', n: e.name };
+    if (e.t === 'f') return { k: 'fn', f: e.f, a: toD(e.x) };
+    if (e.t === '+') { let a = e.a.map(t => { const d = toD(t); return d.k === 'neg' ? { neg: true, x: d.a } : { neg: false, x: d }; }); if (a[0].neg) { const i = a.findIndex(t => !t.neg); if (i > 0) a = [a[i], ...a.slice(0, i), ...a.slice(i + 1)]; } return { k: 'sum', a }; }
+    if (e.t === '^' && !(e.e.t === 'n' && (e.e.q.n < 0n || e.e.q.d === 2n && e.e.q.n === 1n))) return e.e.t === 'n' && e.e.q.d > 2n && e.e.q.n === 1n ? { k: 'root', a: toD(e.b), n: Number(e.e.q.d) } : { k: 'pow', a: toD(e.b), b: toD(e.e) };
+    const c = e.t === '*' ? e.c : ONE.q, up = [], dw = [], ru = [], rd = [];
+    for (const f of e.t === '*' ? e.a : [e]) {
+      if (f.t === '^' && f.e.t === 'n') { const { n, d } = f.e.q; if (d === 2n && abs(n) === 1n) { (n > 0n ? ru : rd).push(f.b); continue; } if (d === 2n) { (n > 0n ? ru : rd).push(pow(f.b, N(Q(abs(n))))); continue; } if (n < 0n) { dw.push(pow(f.b, N(Q(-n, d)))); continue; } }
+      up.push(f);
+    }
+    const P = (n, list) => { const a = list.map(toD); if (n) a.unshift(n); return a.length === 0 ? dn(ONE.q) : a.length === 1 ? a[0] : { k: 'prod', a }; };
+    const raw = a => a.length === 1 ? a[0] : { t: '*', c: ONE.q, a };
+    const root = a => ({ k: 'root', a: rootBody(a) });
+    const rootBody = a => { const nums = a.filter(x => x.t === 'n').reduce((s, x) => qm(s, x.q), ONE.q); return toD(mul(N(nums), ...a.filter(x => x.t !== 'n'))); };
+    const rk = f => f.t === 's' ? (f.name === 'π' ? 0 : 1) : f.t === '^' && f.b.t === 's' ? (f.b.name === 'π' ? 0 : 1) : 2; up.sort((a, b) => rk(a) - rk(b)); dw.sort((a, b) => rk(a) - rk(b));
+    const ups = up.map(toD), dws = dw.map(toD);
+    if (ru.length && rd.length) ups.push({ k: 'root', a: toD(mul(...ru, ...rd.map(x => pow(x, MINUS)))) }); else if (ru.length) ups.push(root(ru)); else if (rd.length) dws.push(root(rd));
+    const an = abs(c.n), dec = cfg.dec && c.d !== 1n; let cn = dec ? Q(an, c.d) : Q(an), cd = dec ? ONE.q : Q(c.d);
+    const J = (q, a) => { a = a.flatMap(x => x.k === 'prod' ? x.a : [x]); if (q.n !== q.d || !a.length) a = [dn(q), ...a]; return a.length === 1 ? a[0] : { k: 'prod', a }; };
+    const top = J(cn, ups), bot = J(cd, dws), r = bot.k === 'num' && bot.q.n === bot.q.d ? top : { k: 'frac', a: top, b: bot };
+    return c.n < 0n ? { k: 'neg', a: r } : r;
+  }
+  /* put D trees in place of a symbol, without simplifying */
+  const putD = (d, map) => { switch (d.k) { case 'sym': return Object.hasOwn(map, d.n) ? { k: 'hl', a: map[d.n] } : d; case 'num': return d; case 'sum': return { k: 'sum', a: d.a.map(t => ({ neg: t.neg, x: putD(t.x, map) })) }; case 'prod': return { k: 'prod', a: d.a.map(x => putD(x, map)) }; case 'frac': case 'pow': case 'pmsum': return { ...d, a: putD(d.a, map), b: putD(d.b, map) }; default: return { ...d, a: putD(d.a, map) }; } };
+
+  /* ---------- number formatting ---------- */
+  function fmt(x, sig = cfg.sig) {
+    if (!isFinite(x)) return { m: '—' }; if (x === 0) return { m: '0' };
+    const a = Math.abs(x);
+    if (a >= 1e6 || a < 1e-3) { let [m, e] = a.toExponential(sig - 1).split('e'); if (m.includes('.')) m = m.replace(/\.?0+$/, ''); return { neg: x < 0, m, e: +e }; }
+    let m = a.toPrecision(sig); if (m.includes('e')) m = String(Number(m)); if (m.includes('.')) m = m.replace(/\.?0+$/, ''); return { neg: x < 0, m };
+  }
+  const numText = d => {
+    if (d.v !== undefined) return fmt(d.v, d.sig);
+    if (d.q.d === 1n && abs(d.q.n) < 10n ** 9n) return { neg: d.q.n < 0n, m: String(abs(d.q.n)) };
+    if (d.src && !/e/i.test(d.src) && d.src.length < 9) return { m: d.src[0] === '.' ? '0' + d.src : d.src };
+    return fmt(qf(d.q), 6);
+  };
+  const isSci = d => d.k === 'num' && numText(d).e !== undefined, isNeg = d => d.k === 'neg' || (d.k === 'num' && !!numText(d).neg);
+
+  /* ---------- MathML and plain text ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const bare = d => d.k === 'hl' ? bare(d.a) : d;
+  const ml = d => {
+    switch (d.k) {
+      case 'num': { const f = numText(d); return (f.neg ? '<mo form="prefix">−</mo>' : '') + `<mn>${f.m}</mn>` + (f.e !== undefined ? `<mo>×</mo><msup><mn>10</mn><mn>${String(f.e).replace('-', '−')}</mn></msup>` : ''); }
+      case 'sym': { const [a, b] = d.n.split('_'), base = a.length > 1 && a[0] !== 'Δ' ? `<mtext>${esc(a)}</mtext>` : a.length > 1 ? `<mrow><mi mathvariant="normal">${esc(a[0])}</mi><mi>${esc(a.slice(1))}</mi></mrow>` : `<mi>${esc(a)}</mi>`; return b ? `<msub>${base}<mrow><mi mathvariant="normal">${esc(b)}</mi></mrow></msub>` : base; }
+      case 'sum': return d.a.map((t, i) => (t.neg ? `<mo${i ? '' : ' form="prefix"'}>−</mo>` : i ? '<mo>+</mo>' : '') + (bare(t.x).k === 'sum' || isNeg(bare(t.x)) ? wrap(t.x) : ml(t.x))).join('');
+      case 'neg': return '<mo form="prefix">−</mo>' + (['sum', 'neg'].includes(bare(d.a).k) || isNeg(bare(d.a)) ? wrap(d.a) : ml(d.a));
+      case 'prod': return d.a.map((x, i) => { const b = bare(x), p = i && bare(d.a[i - 1]), w = b.k === 'sum' || isNeg(b) || isSci(b), first = b.k === 'pow' ? bare(b.a) : b; const dot = i && !w && (first.k === 'num' || (b.k === 'frac' && p.k === 'num') || (b.k === 'frac' && p.k === 'frac')); return (dot ? '<mo>·</mo>' : i ? (p.k === 'fn' ? '<mspace width=".2em"/>' : '<mspace width=".08em"/>') : '') + (w ? wrap(x) : ml(x)); }).join('');
+      case 'frac': return `<mfrac><mrow>${ml(d.a)}</mrow><mrow>${ml(d.b)}</mrow></mfrac>`;
+      case 'pow': { const b = bare(d.a); if (b.k === 'fn') return `<msup><mi>${fnName(b.f)}</mi><mrow>${ml(d.b)}</mrow></msup>` + wrap(b.a); return `<msup><mrow>${['sym'].includes(b.k) || (b.k === 'num' && !isSci(b) && !isNeg(b)) ? ml(d.a) : wrap(d.a)}</mrow><mrow>${ml(d.b)}</mrow></msup>`; }
+      case 'root': return d.n ? `<mroot><mrow>${ml(d.a)}</mrow><mn>${d.n}</mn></mroot>` : `<msqrt><mrow>${ml(d.a)}</mrow></msqrt>`;
+      case 'fn': return d.f === 'abs' ? `<mo>|</mo>${ml(d.a)}<mo>|</mo>` : (/^a/.test(d.f) ? `<msup><mi>${d.f.slice(1)}</mi><mrow><mo form="prefix">−</mo><mn>1</mn></mrow></msup>` : `<mi>${fnName(d.f)}</mi>`) + wrap(d.a);
+      case 'pm': return '<mo form="prefix">±</mo>' + (bare(d.a).k === 'sum' ? wrap(d.a) : ml(d.a));
+      case 'pmsum': return ml(d.a) + '<mo>±</mo>' + ml(d.b);
+      case 'hl': return `<mrow class="hl">${ml(d.a)}</mrow>`;
+    }
+  };
+  const fnName = f => f;
+  const wrap = d => `<mrow><mo>(</mo>${ml(d)}<mo>)</mo></mrow>`;
+  const math = d => `<math>${ml(d.t ? toD(d) : d)}</math>`;
+  const mathEq = (l, r, op = '=') => `<math display="block"><mrow>${ml(l.t ? toD(l) : l)}<mo>${op}</mo>${ml(r.t ? toD(r) : r)}</mrow></math>`;
+  const tx = d => {
+    if (d.t) d = toD(d); const w = x => '(' + tx(x) + ')', at = x => ['num', 'sym', 'fn', 'root'].includes(bare(x).k) && !isNeg(bare(x)) && !isSci(bare(x)) ? tx(x) : w(x);
+    switch (d.k) {
+      case 'num': { const f = numText(d); return (f.neg ? '-' : '') + f.m + (f.e !== undefined ? 'e' + f.e : ''); }
+      case 'sym': return d.n; case 'hl': return tx(d.a); case 'pm': return '±' + at(d.a); case 'pmsum': return tx(d.a) + ' ± ' + tx(d.b);
+      case 'sum': return d.a.map((t, i) => (t.neg ? (i ? ' - ' : '-') : i ? ' + ' : '') + (bare(t.x).k === 'sum' || isNeg(bare(t.x)) ? w(t.x) : tx(t.x))).join('');
+      case 'neg': return '-' + (bare(d.a).k === 'sum' || isNeg(bare(d.a)) ? w(d.a) : tx(d.a));
+      case 'prod': return d.a.map(x => bare(x).k === 'sum' || bare(x).k === 'frac' || isNeg(bare(x)) ? w(x) : tx(x)).join('*');
+      case 'frac': return (['sum', 'pmsum'].includes(bare(d.a).k) || isNeg(bare(d.a)) || bare(d.a).k === 'frac' ? w(d.a) : tx(d.a)) + '/' + (bare(d.b).k === 'pow' ? tx(d.b) : at(d.b));
+      case 'pow': return at(d.a) + '^' + at(d.b); case 'root': return d.n ? w(d.a) + '^(1/' + d.n + ')' : 'sqrt(' + tx(d.a) + ')';
+      case 'fn': return d.f + '(' + tx(d.a) + ')';
+    }
+  };
+
+  /* ---------- solving ---------- */
+  /* a step is { say:[text or expression…], eqs:[[left,right,op]…], sub:true for a detail } */
+  const step = (st, say, ...eqs) => st.push({ say, eqs });
+  const both = (verb, u) => { const [c, r] = split(u); return verb === 'add' ? (c.n < 0n && u.t !== '+' ? ['Subtract ', neg(u), ' from both sides.'] : ['Add ', u, ' to both sides.']) : verb === 'sub' ? (c.n < 0n && u.t !== '+' ? ['Add ', neg(u), ' to both sides.'] : ['Subtract ', u, ' from both sides.']) : verb === 'mul' ? ['Multiply both sides by ', u, '.'] : isN(u, -1) ? ['Change the sign of both sides.'] : ['Divide both sides by ', u, '.']; };
+  const NOREAL = 'A square cannot be negative, so there is no real solution here.';
+  function rootPM(e, n) { const p = cfg.pos; cfg.pos = true; try { return pow(rebuild(e, k => k), N(Q(1n, BigInt(n)))); } finally { cfg.pos = p; } }
+
+  /* x appears once: undo the operations around it, one at a time */
+  function isolate(L, R, x, st, ctx) {
+    if (!has(L, x)) { [L, R] = [R, L]; if (L.t !== 's') step(st, ['Swap the sides, so that ', S(x), ' is on the left.'], [L, R]); else { return [R]; } }
+    for (let g = 0; g < 40; g++) {
+      if (L.t === 's') return [R];
+      if (L.t === '+') { const r = add(...L.a.filter(t => !has(t, x))), l = add(...L.a.filter(t => has(t, x))); R = simplify(sub(R, r)); L = l; step(st, both('sub', r), [L, R]); continue; }
+      if (L.t === '*') {
+        const fx = L.a.find(f => has(f, x)), rest = div(L, fx);
+        if (fx.t === '^' && fx.e.t === 'n' && fx.e.q.n < 0n) {
+          if (R.t === '+') { const [a, b] = parts(R); if (!isN(b, 1)) { const w = cancel(a, b); if (!eq(w, R)) { R = w; step(st, ['Write the right side as a single fraction.'], [L, R]); } } } const u = pow(fx, MINUS); if (isN(R, 0)) { step(st, ['A fraction is zero only when its numerator is zero, so there is no solution.']); return []; }
+          const l2 = mul(R, u); step(st, [...both('mul', u).slice(0, -1), ', to take ', S(x), ' out of the denominator.'], [l2, rest]); L = l2; R = rest; continue;
+        }
+        const isRt = f => f.t === '^' && f.b.t === 'n' && eq(f.e, HALF);
+        if (fx.t === '^' && eq(fx.e, HALF) && factors(rest).some(isRt)) {
+          const out = mul(...factors(rest).filter(f => !isRt(f)));
+          if (!isN(out, 1)) { L = div(L, out); R = simplify(div(R, out)); step(st, both('div', out), [L, R]); }
+          if (R.t === 'n' && R.q.n < 0n) { step(st, ['A square root cannot be negative, so there is no real solution.']); return []; }
+          ctx.check = true; L = pow(L, TWO); R = simplify(pow(R, TWO)); step(st, ['Square both sides.'], [L, R]); continue;
+        }
+        const [p, q] = parts(rest);
+        if (!isN(q, 1) && !(cfg.dec && q.t === 'n')) { L = mul(p, fx); R = simplify(mul(R, q)); step(st, both('mul', q), [L, R]); continue; }
+        if (p.t !== 'n') ctx.nz.set(key(p), p);
+        const k = cfg.dec ? rest : p; L = div(L, k); R = simplify(div(R, k)); step(st, both('div', k), [L, R]); continue;
+      }
+      if (L.t === '^' && !has(L.e, x) && L.e.t === 'n') {
+        const { n, d } = L.e.q;
+        if (n < 0n) { if (isN(R, 0)) { step(st, ['A fraction is zero only when its numerator is zero, so there is no solution.']); return []; } const u = pow(L, MINUS); const l2 = mul(R, u); step(st, [...both('mul', u).slice(0, -1), ', to take ', S(x), ' out of the denominator.'], [l2, ONE]); L = l2; R = ONE; continue; }
+        if (d !== 1n) { if (R.t === 'n' && R.q.n < 0n && d % 2n === 0n) { step(st, ['A square root cannot be negative, so there is no real solution.']); return []; } ctx.check = true; L = pow(L.b, N(Q(n))); R = simplify(pow(R, N(Q(d)))); step(st, [d === 2n ? 'Square both sides.' : `Raise both sides to the power ${d}.`], [L, R]); continue; }
+        const k = Number(n), nm = k === 2 ? 'square root' : k === 3 ? 'cube root' : `${k}th root`;
+        if (n % 2n) { L = L.b; R = R.t === 'n' && R.q.n < 0n ? neg(pow(neg(R), N(Q(1n, n)))) : simplify(pow(R, N(Q(1n, n)))); step(st, [`Take the ${nm} of both sides.`], [L, R]); continue; }
+        if (vars(R).size === 0 && num(R) < 0) { step(st, [k === 2 ? NOREAL : 'An even power cannot be negative, so there is no real solution here.']); return []; }
+        if (isN(R, 0)) { L = L.b; step(st, [`Take the ${nm} of both sides.`], [L, R]); continue; }
+        const r = rootPM(simplify(R), k); L = L.b;
+        if (cfg.pos && L.t === 's') { step(st, [`Take the ${nm} of both sides. We keep the positive value.`], [L, r]); return [r]; }
+        step(st, [`Take the ${nm} of both sides. There are two possible signs.`], [L, { k: 'pm', a: toD(r) }]);
+        if (L.t === 's') return [r, neg(r)];
+        const out = []; for (const [w, v] of [['positive', r], ['negative', neg(r)]]) { step(st, [`With the ${w} sign:`], [L, v]); out.push(...isolate(L, v, x, st, ctx)); } return out;
+      }
+      if (L.t === '^' && has(L.e, x) && !has(L.b, x)) { if (R.t === 'n' && R.q.n <= 0n) { step(st, ['A power of a positive number is never zero or negative, so there is no real solution.']); return []; } const e = L.e; R = R.t === 'n' && L.b.t === 'n' ? exactLog(R, L.b) : div(F('ln', R), F('ln', L.b)); step(st, ['Take the natural logarithm of both sides, and divide by ', F('ln', L.b), '.'], [e, R]); L = e; continue; }
+      if (L.t === 'f') {
+        const f = L.f, inv = { sin: 'asin', cos: 'acos', tan: 'atan', asin: 'sin', acos: 'cos', atan: 'tan', ln: 'exp', exp: 'ln' }[f];
+        if (f === 'abs') { if (R.t === 'n' && R.q.n < 0n) { step(st, ['An absolute value cannot be negative, so there is no solution.']); return []; } ctx.check = true; const out = []; step(st, ['The value inside the bars can have either sign.'], [L.x, { k: 'pm', a: toD(R) }]); for (const [w, v] of [['positive', R], ['negative', neg(R)]]) { if (L.x.t !== 's') step(st, [`With the ${w} sign:`], [L.x, v]); out.push(...isolate(L.x, v, x, st, ctx)); } return out; }
+        if (['sin', 'cos'].includes(f) && vars(R).size === 0 && Math.abs(num(R)) > 1 + 1e-12) { step(st, [`${f} is never greater than 1 or less than −1, so there is no real solution.`]); return []; }
+        L = L.x; R = f === 'log' ? pow(N(10), R) : F(inv, R);
+        if (['sin', 'cos', 'tan'].includes(f)) ctx.notes.push(`This is the main angle that the inverse ${f} gives. Other angles can satisfy the equation too.`);
+        step(st, [f === 'log' ? 'Raise 10 to each side.' : f === 'ln' ? 'Apply the exponential to both sides.' : f === 'exp' ? 'Take the natural logarithm of both sides.' : f[0] === 'a' ? `Apply ${inv} to both sides.` : `Apply the inverse ${f} to both sides.`], [L, R]); ctx.check = true; continue;
+      }
+      break;
+    }
+    return null;
+  }
+  const exactLog = (r, b) => { const v = Math.log(qf(r.q)) / Math.log(qf(b.q)), k = Math.round(v); return Math.abs(v - k) < 1e-9 && eq(pow(b, N(k)), r) ? N(k) : div(F('ln', r), F('ln', b)); };
+
+  const QF = (a, b, c) => ({ k: 'frac', a: { k: 'pmsum', a: { k: 'neg', a: { k: 'sym', n: b } }, b: { k: 'root', a: { k: 'sum', a: [{ x: { k: 'pow', a: { k: 'sym', n: b }, b: dn(Q(2n)) } }, { neg: true, x: { k: 'prod', a: [dn(Q(4n)), { k: 'sym', n: a }, { k: 'sym', n: c }] } }] } } }, b: { k: 'prod', a: [dn(Q(2n)), { k: 'sym', n: a }] } });
+  function solveRaw(L, R, x, st, ctx, depth = 0) {
+    if (depth > 6) return null;
+    const n = count(L, x) + count(R, x);
+    if (n === 0) return eq(simplify(sub(L, R)), ZERO) ? 'all' : [];
+    if (n === 1) return isolate(L, R, x, st, ctx);
+    /* clear denominators */
+    let [p, q] = parts(add(L, neg(R)));
+    if (cfg.dec) q = split(q)[1];
+    if (!isN(q, 1) && !(q.t === 'n' && !poly(sub(L, R), x))) { const m = q, l = expand(cancelAll(L, m)), r = expand(cancelAll(R, m)); if (has(m, x)) ctx.check = true; step(st, ['Multiply both sides by ', m, ', to clear the denominators.'], [l, r]); L = l; R = r; }
+    else { const l = expand(L), r = expand(R); if (!eq(l, L) || !eq(r, R)) { L = l; R = r; step(st, ['Expand the products.'], [L, R]); } }
+    if (count(L, x) + count(R, x) === 1) return isolate(L, R, x, st, ctx);
+    const D = sub(L, R); let P = poly(D, x);
+    if (P) {
+      const X = S(x);
+      if (P.length <= 1) { const c = P[0] || ZERO; step(st, ['The terms with ', X, ' cancel out.'], [neg(ZERO), c]); return eq(simplify(c), ZERO) ? 'all' : []; }
+      const used = P.map((c, i) => isN(c, 0) ? -1 : i).filter(i => i > 0), deg = P.length - 1;
+      if (used.length === 1) {
+        const rx = add(...terms(R).filter(t => has(t, x))); if (!isN(rx, 0)) { L = sub(L, rx); R = sub(R, rx); step(st, both('sub', rx), [L, R]); }
+        const lc = add(...terms(L).filter(t => !has(t, x))); if (!isN(lc, 0)) { L = sub(L, lc); R = sub(R, lc); step(st, both('sub', lc), [L, R]); }
+        let A = P[deg], B = neg(P[0]);
+        if (A.t === '+' && A.a.every(t => split(t)[0].n < 0n)) { A = neg(A); B = neg(B); L = neg(L); R = neg(R); step(st, ['Change the sign of both sides.'], [L, R]); }
+        const xt = pow(X, N(deg)), l = add(...terms(A).map(t => mul(t, xt)));
+        if (A.t === '+') step(st, ['Take out ', xt, ' as a common factor.'], [{ k: 'prod', a: [toD(xt), toD(A)] }, B]);
+        if (!isN(A, 1)) { const v = simplify(div(B, A)); if (A.t !== 'n') ctx.nz.set(key(A), A); step(st, both('div', A), [xt, v]); B = v; }
+        return deg === 1 ? [B] : isolate(xt, B, x, st, ctx);
+      }
+      if (split(terms(P[deg])[0])[0].n < 0n) P = P.map(neg);
+      if (P.every(c => c.t === 'n') && !cfg.dec) { const [k] = content({ t: '+', a: P.filter(c => !isN(c, 0)) }); P = P.map(c => N(qm(c.q, qi(k)))); }
+      const full = poly2(P, x); if (!(isN(R, 0) && eq(full, L))) step(st, ['Move everything to one side.'], [full, ZERO]);
+      if (isN(P[0], 0)) {
+        let k = 0; while (isN(P[k], 0)) k++; const rest = P.slice(k), re = poly2(rest, x), xk = pow(X, N(k));
+        step(st, ['Take out ', xk, ' as a common factor. A product is zero when one of its factors is zero.'], [{ k: 'prod', a: [toD(xk), toD(re)] }, ZERO]);
+        step(st, ['First factor:'], [X, ZERO]); step(st, ['Second factor:'], [re, ZERO]);
+        const r = solveRaw(re, ZERO, x, st, ctx, depth + 1); return r === null ? null : [ZERO, ...(Array.isArray(r) ? r : [])];
+      }
+      if (deg === 2) return quadratic(P, x, st, ctx);
+      if (P.every(c => c.t === 'n')) return higher(P, x, st, ctx, depth);
+      return null;
+    }
+    /* one square root: isolate it, then square */
+    const ts = terms(D), isR = t => factors(t).some(f => f.t === '^' && f.e.t === 'n' && f.e.q.d === 2n && has(f, x)), rt = ts.filter(isR);
+    if (rt.length === 1) {
+      let l = rt[0], r = neg(add(...ts.filter(t => t !== rt[0]))); if (split(l)[0].n < 0n) { l = neg(l); r = neg(r); }
+      if (!(eq(l, L) && eq(r, R))) step(st, ['Leave the square root alone on one side.'], [l, r]);
+      const l2 = simplify(pow(l, TWO)), r2 = { k: 'pow', a: toD(r), b: dn(Q(2n)) }; ctx.check = true;
+      step(st, ['Square both sides. This can create false solutions, so we check them at the end.'], [l2, r2]);
+      return solveRaw(l2, pow(r, TWO), x, st, ctx, depth + 1);
+    }
+    return null;
+  }
+  const cancelAll = (e, m) => add(...terms(expand(e)).map(t => { const [p, q] = parts(t); return mul(p, div(m, q)); }));
+  const poly2 = (P, x) => add(...P.map((c, i) => times(c, pow(S(x), N(i)))).reverse());
+  function quadratic(P, x, st, ctx) {
+    const [c, b, a] = P, X = S(x), up = ['a', 'b', 'c'].some(n => n === x || P.some(e => has(e, n))), [A, B, C] = up ? ['A', 'B', 'C'] : ['a', 'b', 'c'], qf0 = QF(A, B, C);
+    step(st, ['This is a quadratic equation in ', X, '. Its coefficients are:'], [S(A), a], [S(B), b], [S(C), c]);
+    step(st, ['Use the quadratic formula.'], [X, qf0]);
+    step(st, ['Replace the coefficients.'], [X, putD(qf0, { [A]: toD(a), [B]: toD(b), [C]: toD(c) })]);
+    const d = simplify(expand(sub(pow(b, TWO), mul(N(4), a, c)))), two = mul(TWO, a), dv = vars(d).size ? null : num(d);
+    if (a.t !== 'n') ctx.nz.set(key(a), a);
+    if (dv !== null && dv < -1e-12) { step(st, ['The value inside the square root is ', d, '. It is negative, so there is no real solution.']); return []; }
+    if (isN(d, 0)) { const r = simplify(div(neg(b), two)); step(st, ['The value inside the square root is 0, so there is only one solution.'], [X, r]); return [r]; }
+    const s = simplify(pow(d, HALF)), was = tx(st[st.length - 1].eqs[0][1]), now = (isN(b, 0) ? { k: 'pm', a: toD(simplify(div(s, two))) } : { k: 'frac', a: { k: 'pmsum', a: toD(neg(b)), b: toD(s) }, b: toD(two) }); if (tx(now) !== was) step(st, ['Simplify.'], [X, now]);
+    return [simplify(div(add(neg(b), s), two)), simplify(div(sub(neg(b), s), two))];
+  }
+  function higher(P, x, st, ctx, depth) {
+    const X = S(x), out = []; let cur = P;
+    const all = P.map(c => c.q), l = all.reduce((s, q) => s * q.d / gcd(s, q.d), 1n); cur = all.map(q => N(Q(q.n * (l / q.d))));
+    const divs = n => { n = abs(n); const o = []; for (let i = 1n; i <= n && i <= 300n; i++) if (n % i === 0n) o.push(i); return o; };
+    while (cur.length > 3) {
+      let r = null; outer: for (const p of divs(cur[0].q.n)) for (const q of divs(cur[cur.length - 1].q.n)) for (const s of [1n, -1n]) { const v = Q(s * p, q); if (cur.reduceRight((t, c) => qa(qm(t, v), c.q), ZERO.q).n === 0n) { r = v; break outer; } }
+      if (!r) break;
+      const nx = []; let t = ZERO.q; for (let i = cur.length - 1; i > 0; i--) { t = qa(qm(t, r), cur[i].q); nx[i - 1] = N(t); }
+      out.push(N(r)); cur = nx; const fac = add(X, neg(N(r)));
+      step(st, ['Trying simple values, ', N(r), ' satisfies the equation, so ', fac, ' is a factor.'], [{ k: 'prod', a: [toD(fac), toD(poly2(cur, x))] }, ZERO]);
+      if (isN(cur[0], 0)) break;
+    }
+    if (cur.length <= 3 || isN(cur[0], 0)) { step(st, ['Now solve the other factor.'], [poly2(cur, x), ZERO]); const r = solveRaw(poly2(cur, x), ZERO, x, st, ctx, depth + 1); if (r === null) return null; return uniq([...out, ...(Array.isArray(r) ? r : [])]); }
+    ctx.found = out; return null;
+  }
+  const uniq = a => { const s = new Set(); return a.filter(e => !s.has(key(e)) && s.add(key(e))); };
+
+  /* does a set of values satisfy the original equations? true, false, or null when it can't tell */
+  function check(eqs, sol) {
+    const names = new Set(); eqs.forEach(([l, r]) => { vars(l, names); vars(r, names); }); Object.values(sol).forEach(e => vars(e, names));
+    let ok = 0, bad = 0;
+    for (let k = 0; k < 24; k++) {
+      const env = {}; for (const n of names) if (!(n in sol)) env[n] = 0.4 + 3.1 * ((Math.sin(k * 12.9 + [...n].reduce((s, c) => s + c.charCodeAt(0), 0) * 78.2) * 43758.5) % 1 + 1) % 3.1;
+      const v = {}; for (const n in sol) v[n] = num(sol[n], env); Object.assign(env, v);
+      const ds = eqs.map(([l, r]) => { const a = num(l, env), b = num(r, env); return isFinite(a) && isFinite(b) ? Math.abs(a - b) / (1e-9 + sizeOf(l, env) + sizeOf(r, env)) : NaN; });
+      if (ds.some(isNaN)) continue; ds.every(d => d < 1e-7) ? ok++ : bad++;
+    }
+    return ok ? true : bad || [...names].every(n => n in sol) ? false : null;
+  }
+  const sizeOf = (e, env) => terms(e).reduce((s, t) => s + Math.abs(num(t, env)), 0);
+  function scan(l, r, x) {
+    const f = v => { const e = { [x]: v }; return num(l, e) - num(r, e); }, out = [], a = -100, n = 40000, h = 200 / n + 1e-7;
+    let p = f(a); for (let i = 1; i <= n && out.length < 12; i++) { const u = a + (i - 1) * h, w = a + i * h, c = f(w); if (p === 0) out.push(u); else if (isFinite(p) && isFinite(c) && p * c < 0) { let lo = u, hi = w, fl = p; for (let k = 0; k < 80; k++) { const m = (lo + hi) / 2, fm = f(m); if (fl * fm <= 0) hi = m; else { lo = m; fl = fm; } } const v = (lo + hi) / 2; if (Math.abs(f(v)) < 1e-4 * (1 + Math.abs(p))) out.push(v); } p = c; }
+    return out;
+  }
+  /* full solution of one equation */
+  function solve(l, r, x, raw) {
+    const st = [], ctx = { nz: new Map(), notes: [], check: false };
+    if (!has(l, x) && !has(r, x)) fail(`The letter ${x.replace('_', '')} is not in the equation.`);
+    if (raw) { step(st, ['Start with the equation.'], [raw.L, raw.R]); if (tx(raw.L) !== tx(l) || tx(raw.R) !== tx(r)) { const t = s => tx(s).replace(/[()*\s]/g, '').split('').sort().join(''); if (t(raw.L) !== t(l) || t(raw.R) !== t(r)) step(st, ['Simplify each side.'], [l, r]); } }
+    let s = solveRaw(l, r, x, st, ctx);
+    if (s === 'all') return { status: 'all', sols: [], st, notes: ['Both sides are always equal, so every value works.'] };
+    if (s === null) {
+      const others = new Set([...vars(l), ...vars(r)]); others.delete(x);
+      if (others.size) return { status: 'fail', sols: [], st, notes: [] };
+      const v = scan(l, r, x).filter(v => !cfg.pos || v >= 0); step(st, ["There is no simple formula for this one, so I look for values numerically between −100 and 100."]);
+      return { status: v.length ? 'num' : 'none', sols: [], approx: v, st, notes: v.length ? ['These are decimal approximations. There may be other solutions outside that range.'] : ['I found no solution between −100 and 100, but that is not a proof that none exists.'] };
+    }
+    s = uniq(s); const good = [], bad = [], ver = [];
+    for (const e of s) { let c = check([[l, r]], { [x]: e }); if (raw && !vars(e).size && [l, r].every(k => [...vars(k)].every(n => n === x)) && ![raw.L, raw.R].every(d => isFinite(valD(d, { [x]: num(e) })))) c = false; if (c === false) bad.push(e); else if (cfg.pos && !vars(e).size && num(e) < 0) ctx.dropped = true; else { good.push(e); ver.push(c); } }
+    bad.forEach(e => step(st, ['Check: this value does not satisfy the original equation, so we discard it.'], [S(x), e]));
+    const notes = [...new Set(ctx.notes)]; if (ctx.dropped) notes.push('A negative solution was left out, because "Positive quantities only" is on.');
+    const nz = [...ctx.nz.values()].filter(e => vars(e).size).flatMap(e => factors(e)).map(f => f.t === '^' && f.e.t === 'n' ? f.b : f).filter(f => f.t !== 'n' && vars(f).size);
+    return { status: good.length ? 'ok' : 'none', sols: good, st, notes, nz: uniq(nz), verified: ver.length > 0 && ver.every(v => v === true) };
+  }
+
+  /* ---------- systems, by substitution ---------- */
+  function system(eqs, unk) {
+    const st = [], ctx = { nz: new Map(), notes: [], free: false };
+    step(st, ['Number the equations.'], ...eqs.map((e, i) => [e.L, e.R, '=', i + 1]));
+    const go = (list, un, depth) => {
+      const keep = [];
+      for (const q of list) { const d = simplify(sub(q.l, q.r)); if (isN(d, 0)) { step(st, [`Equation (${q.i}) is always true now, so it gives nothing new.`]); continue; } if (!un.some(u => has(q.l, u) || has(q.r, u))) { if (vars(d).size === 0 && Math.abs(num(d)) < 1e-10) continue; step(st, [`Equation (${q.i}) says something impossible, so this path has no solution.`], [q.l, q.r]); return []; } keep.push(q); }
+      list = keep; if (!un.length) return [{}]; if (!list.length) { ctx.free = true; return [{}]; }
+      const best = [];
+      for (const q of list) { const here = un.filter(u => has(q.l, u) || has(q.r, u)); for (const u of here) { const P = poly(parts(sub(q.l, q.r))[0], u); let c = 0; if (here.length === 1) c -= 100; if (!P) c += 80 + 20 * (count(q.l, u) + count(q.r, u)); else if (P.length === 2) { const k = P[1]; c += un.some(v => has(k, v)) ? 25 : isN(k, 1) ? 0 : isN(k, -1) ? 1 : k.t === 'n' ? 3 : 6; c += size(P[0]) / 10; } else c += 45 * (P.length - 1); if (q.l.t === 's' && q.l.name === u && !has(q.r, u)) c -= 5; best.push({ q, u, c }); } }
+      best.sort((a, b) => a.c - b.c);
+      for (const { q, u } of best.slice(0, 3)) {
+        const mark = st.length, c2 = { nz: ctx.nz, notes: ctx.notes }; let s;
+        const solved = q.l.t === 's' && q.l.name === u && !has(q.r, u);
+        step(st, solved ? [`Equation (${q.i}) already gives `, S(u), '.'] : [`Take equation (${q.i}) and solve it for `, S(u), '.'], [q.l, q.r]);
+        s = solved ? [q.r] : solveRaw(q.l, q.r, u, st, c2);
+        if (s === null || s === 'all') { st.length = mark; continue; }
+        s = uniq(s); const others = list.filter(o => o !== q), left = un.filter(v => v !== u), out = []; let bad = false;
+        for (const [i, e] of s.entries()) {
+          if (s.length > 1) step(st, [`Case ${i + 1} for `, S(u), ':'], [S(u), e]);
+          if (check([[q.l, q.r]], { [u]: e }) === false) { step(st, ['This value does not satisfy the equation, so we discard it.']); continue; }
+          const nx = others.map(o => { if (!has(o.l, u) && !has(o.r, u)) return o; const l = simplify(subs(o.l, u, e)), r = simplify(subs(o.r, u, e)), m = { [u]: toD(e) }; step(st, ['Replace ', S(u), ` in equation (${o.i}).`], [putD(toD(o.l), m), putD(toD(o.r), m)]); if (tx(putD(toD(o.l), m)) !== tx(l) || tx(putD(toD(o.r), m)) !== tx(r)) step(st, ['Simplify.'], [l, r]); return { l, r, i: o.i }; });
+          const sub1 = go(nx, left, depth + 1); if (sub1 === null) { bad = true; break; }
+          for (const m of sub1) { let v = e; const ks = Object.keys(m).filter(k => has(e, k)); if (ks.length) { ks.forEach(k => v = subs(v, k, m[k])); v = simplify(v); step(st, ['Now go back and find ', S(u), '.'], [S(u), putD(toD(e), Object.fromEntries(ks.map(k => [k, toD(m[k])])))], [S(u), v]); } out.push({ ...m, [u]: v }); }
+        }
+        if (bad) { st.length = mark; continue; }
+        return out;
+      }
+      return null;
+    };
+    const r = go(eqs.map((e, i) => ({ l: e.l, r: e.r, i: i + 1 })), unk, 0);
+    if (r === null) return { status: 'fail', st, sols: [], notes: [] };
+    const src = eqs.map(e => [e.l, e.r]), ck = r.map(m => check(src, m)); let sols = r.filter((m, i) => ck[i] !== false);
+    const n0 = sols.length; if (cfg.pos) sols = sols.filter(m => !Object.values(m).some(e => !vars(e).size && num(e) < 0));
+    if (n0 > sols.length) ctx.notes.push('Solutions with negative values were left out, because "Positive quantities only" is on.');
+    if (ctx.free) ctx.notes.push('The equations are not enough to fix every unknown, so there are infinitely many solutions.');
+    return { status: sols.length ? 'ok' : 'none', st, sols, notes: [...new Set(ctx.notes)], verified: sols.length > 0 && ck.filter(c => c !== false).every(c => c === true) };
+  }
+
+  /* ---------- numbers into a formula, one layer at a time ---------- */
+  const val = d => d.k === 'num' ? (d.v !== undefined ? d.v : qf(d.q)) : d.k === 'hl' ? val(d.a) : d.k === 'neg' ? (v => v === null ? null : -v)(val(d.a)) : d.k === 'sym' && d.n === 'π' ? Math.PI : null;
+  function layer(d) {
+    const nv = v => ({ k: 'num', v, sig: Math.max(cfg.sig, 6) });
+    switch (d.k) {
+      case 'num': return d; case 'sym': return d; case 'hl': return layer(d.a);
+      case 'neg': return val(d.a) !== null ? d : { ...d, a: layer(d.a) };
+      case 'sum': { const v = d.a.map(t => val(t.x)); return v.every(x => x !== null) ? nv(v.reduce((s, x, i) => s + (d.a[i].neg ? -x : x), 0)) : { k: 'sum', a: d.a.map(t => ({ neg: t.neg, x: layer(t.x) })) }; }
+      case 'prod': { const v = d.a.map(val); return v.every(x => x !== null) ? nv(v.reduce((s, x) => s * x, 1)) : { k: 'prod', a: d.a.map(layer) }; }
+      case 'frac': { const a = val(d.a), b = val(d.b); return a !== null && b !== null ? nv(b === 0 ? NaN : a / b) : { ...d, a: layer(d.a), b: layer(d.b) }; }
+      case 'pow': { const a = val(d.a), b = val(d.b); return a !== null && b !== null ? nv(Math.pow(a, b)) : { ...d, a: layer(d.a), b: b !== null ? d.b : layer(d.b) }; }
+      case 'root': { const a = val(d.a); return a !== null ? nv(d.n ? (d.n % 2 && a < 0 ? -Math.pow(-a, 1 / d.n) : Math.pow(a, 1 / d.n)) : Math.sqrt(a)) : { ...d, a: layer(d.a) }; }
+      case 'fn': { const a = val(d.a); return a !== null ? nv(fns[d.f](a)) : { ...d, a: layer(d.a) }; }
+    }
+  }
+  const valD = (d, env) => { let c = putD(d, Object.fromEntries(Object.entries(env).map(([k, v]) => [k, { k: 'num', v }]))); for (let i = 0; i < 30 && val(c) === null; i++) c = layer(c); const v = val(c); return v === null ? NaN : v; };
+  function compute(left, d, map, st) {
+    let c = Object.keys(map).length ? putD(d, map) : d; const eqs = []; if (Object.keys(map).length) step(st, ['Replace the letters with their values.'], [left, c]);
+    for (let i = 0; i < 30 && val(c) === null; i++) { c = layer(c); eqs.push([left, c]); }
+    const v = val(c); if (v === null || !isFinite(v)) { step(st, ['With these values the operation is not possible in the real numbers.']); return null; }
+    if (eqs.length) step(st, ['Work out the operations, from the inside to the outside.'], ...eqs); return v;
+  }
+
+  return { cfg, MathError, N, S, Q, parse, parseEq, toE, toD, putD, vars: e => [...vars(e)], has, count, subs, simplify, expand, eq, num, solve, system, compute, math, mathEq, text: tx, fmt, size, check, valD, numD: v => ({ k: 'num', v, sig: 6 }), step };
+})();
+</script>
+<script>
+{
+const $ = id => document.getElementById(id), A = Alg, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const EX = {
+  ev: [['Kinetic energy', { f: 'K = 1/2 m v^2', v: { m: '80', v: '9' } }], ['Speed from the kinetic energy', { f: 'K = 1/2 m v^2', v: { K: '3240', m: '80' } }], ['Time of a fall with initial speed', { f: 'Δy = v0 Δt + 1/2 a Δt^2', v: { 'Δy': '-20', v_0: '5', a: '-9.8' } }], ['Gravitational force', { f: 'F = G M m / r^2', v: { G: '6.674e-11', M: '5.97e24', m: '70', r: '6.37e6' } }], ["Snell's law", { f: 'n1 sin(θ1) = n2 sin(θ2)', v: { n_1: '1', 'θ_1': '40', n_2: '1.33' } }]],
+  so: [['Displacement, solved for the time', { f: 'Δx = v0 Δt + 1/2 a Δt^2', x: 'Δt' }], ['Thin lens', { f: '1/f = 1/a + 1/b', x: 'b' }], ['Pendulum', { f: 'T = 2π√(L/g)', x: 'g' }], ['Linear equation', { f: '3(x - 2) + 5 = 2x + 7', x: 'x' }], ['Quadratic equation', { f: '2x^2 - 3x - 5 = 0', x: 'x' }], ['A false solution appears', { f: '√(x + 2) = x', x: 'x' }]],
+  sy: [['Atwood machine', { f: 'T - m1 g = m1 a\nm2 g - T = m2 a', u: ['T', 'a'] }], ['Two linear equations', { f: '2x + 3y = 12\nx - y = 1', u: ['x', 'y'] }], ['Three linear equations', { f: 'x + y + z = 6\n2x - y + z = 3\nx + 2y - z = 2', u: ['x', 'y', 'z'] }], ['A line and a circle', { f: 'x + y = 7\nx^2 + y^2 = 25', u: ['x', 'y'] }], ['Elastic collision', { f: 'm1 u = m1 v + m2 w\nm1 u^2 = m1 v^2 + m2 w^2', u: ['v', 'w'] }]],
+  re: [["Kepler's third law", { a: 'G M m / r^2 = m v^2 / r', b: 'v = 2π r / T', x: 'v', t: 'T' }], ['Kinetic energy with momentum', { a: 'K = 1/2 m v^2', b: 'p = m v', x: 'v', t: '' }], ['Speed at the bottom of a hill', { a: 'Ug = m g h', b: 'Ug = 1/2 m v^2', x: 'U_g', t: 'v' }], ['Motion without the time', { a: 'Δx = v0 Δt + 1/2 a Δt^2', b: 'v = v0 + a Δt', x: 'Δt', t: '' }]]
+};
+let S = { tab: 're', ev: EX.ev[0][1], so: EX.so[0][1], sy: EX.sy[0][1], re: EX.re[0][1], pos: false, one: false, ang: 'deg', sig: '4' };
+S = JSON.parse(JSON.stringify(S));
+let out = null, shown = 0, focus = null;
+const nm = n => A.math(A.S(n)), cfg = () => { A.cfg.dec = false; A.cfg.pos = S.pos; A.cfg.deg = S.ang === 'deg'; A.cfg.sig = +S.sig; };
+const save = () => { try { localStorage.setItem('algebra-steps', JSON.stringify(S)); } catch (e) {} };
+const quiet = (f, z) => { try { return f(); } catch (e) { return z; } };
+const letters = (...src) => { const o = new Set(); src.forEach(s => quiet(() => { const e = s.includes('=') ? A.parseEq(s) : { l: A.toE(A.parse(s)) }; (function w(d) { if (!d || typeof d !== 'object') return; if (d.k === 'sym' && d.n !== 'π') o.add(d.n); Object.values(d).forEach(w); })(e.L ? [e.L, e.R] : A.parse(s)); })); return [...o]; };
+const lines = () => S.sy.f.split('\n').filter(l => l.trim());
+
+/* ---------- input side ---------- */
+function preview(id, src) {
+  const p = $(id); cfg(); p.className = 'pv';
+  if (!src.trim()) { p.textContent = ''; return; }
+  try { p.innerHTML = src.split('\n').filter(l => l.trim()).map(l => { if (l.includes('=')) { const e = A.parseEq(l); return A.mathEq(e.L, e.R); } if (id !== 'ev-fp') throw new A.MathError('An equation needs an "=" sign.'); return A.math(A.parse(l)); }).join(''); }
+  catch (e) { p.className = 'pv bad'; p.textContent = e instanceof A.MathError ? e.message : 'I cannot read that yet.'; }
+}
+const picks = (id, ls, on, extra = '') => $(id).innerHTML = extra + ls.map(l => `<button data-v="${esc(l)}" aria-pressed="${on(l)}">${nm(l)}</button>`).join('') || '<span class="or">Write an equation first.</span>';
+function side() {
+  preview('ev-fp', S.ev.f); preview('so-fp', S.so.f); preview('sy-fp', S.sy.f); preview('re-ap', S.re.a); preview('re-bp', S.re.b);
+  const ev = letters(S.ev.f), box = $('ev-v');
+  if (box.dataset.k !== ev.join()) { box.dataset.k = ev.join(); box.innerHTML = ev.map(l => `<label>${nm(l)}<input id="v-${esc(l)}" data-l="${esc(l)}" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Value of ${esc(l.replace('_', ' '))}"></label>`).join(''); }
+  box.querySelectorAll('input').forEach(i => { const v = S.ev.v[i.dataset.l] ?? ''; if (i.value !== v) i.value = v; });
+  const so = letters(S.so.f); if (so.length && !so.includes(S.so.x)) S.so.x = so.includes('x') ? 'x' : so[0]; picks('so-x', so, l => l === S.so.x);
+  const sy = letters(...lines()), n = lines().length; S.sy.u = S.sy.u.filter(u => sy.includes(u)); if (!S.sy.u.length && sy.length <= n) S.sy.u = [...sy]; picks('sy-x', sy, l => S.sy.u.includes(l)); $('sy-l').textContent = n ? `Unknowns: choose ${n}, one for each equation (${S.sy.u.length} chosen)` : 'Unknowns';
+  const a = letters(S.re.a), b = letters(S.re.b), c = b.filter(l => a.includes(l)); if (c.length && !c.includes(S.re.x)) S.re.x = c[0]; $('re-x').innerHTML = '';
+  if (c.length) picks('re-x', c, l => l === S.re.x); else $('re-x').innerHTML = '<span class="or">The two equations need a letter in common.</span>';
+  const t = [...new Set([...a, ...b])].filter(l => l !== S.re.x); if (!t.includes(S.re.t)) S.re.t = ''; picks('re-t', t, l => l === S.re.t, `<button data-v="" aria-pressed="${!S.re.t}">No</button>`);
+}
+function fill() {
+  $('ev-f').value = S.ev.f; $('so-f').value = S.so.f; $('sy-f').value = S.sy.f; $('sy-f').rows = Math.max(3, S.sy.f.split('\n').length); $('re-a').value = S.re.a; $('re-b').value = S.re.b;
+  $('o-pos').checked = S.pos; $('o-one').checked = S.one; $('o-ang').value = S.ang; $('o-sig').value = S.sig; tab();
+}
+function tab() {
+  document.querySelectorAll('[data-t]').forEach(b => { b.setAttribute('aria-selected', b.dataset.t === S.tab); b.tabIndex = b.dataset.t === S.tab ? 0 : -1; });
+  document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== S.tab);
+  $('ex').innerHTML = '<option value="">Choose an example…</option>' + EX[S.tab].map((e, i) => `<option value="${i}">${esc(e[0])}</option>`).join(''); focus = null; side();
+}
+
+/* ---------- the four jobs ---------- */
+const isolated = (e, x) => e.L.k === 'sym' && e.L.n === x && !A.has(e.r, x) ? e.R : e.R.k === 'sym' && e.R.n === x && !A.has(e.l, x) ? e.L : null;
+const readVal = (l, s) => { const v = A.num(A.toE(A.parse(s))); if (!isFinite(v)) throw new A.MathError(`The value of ${l.replace('_', '')} is not a number.`); return v; };
+const JOB = {
+  ev() {
+    const src = S.ev.f, st = [];
+    const ls = letters(src), given = {}, exact = {}; if (!src.includes('=')) A.parse(src); else A.parseEq(src);
+    for (const l of ls) { const v = (S.ev.v[l] ?? '').trim(); if (v) { given[l] = readVal(l, v); exact[l] = A.toE(A.parse(v)); } }
+    const miss = ls.filter(l => !(l in given)), D = Object.fromEntries(Object.entries(given).map(([l, v]) => { const e = exact[l]; return [l, e.t === 'n' ? A.toD(e) : A.numD(v)]; }));
+    if (!src.includes('=')) {
+      if (miss.length) throw new A.MathError('Give a value to every letter of the expression.');
+      const d = A.parse(src), y = { k: 'sym', n: 'Result' }; A.step(st, ['Start with the expression.'], [y, d]); const v = A.compute(y, d, D, st);
+      return { st, ans: v === null ? [] : [[y, A.numD(v)]], none: 'No real value.', final: true };
+    }
+    const e = A.parseEq(src); if (miss.length > 1) throw new A.MathError(`Leave only one box empty. Now there are ${miss.length}.`);
+    A.step(st, ['Start with the formula.'], [e.L, e.R]);
+    if (!miss.length) { const a = A.compute({ k: 'sym', n: 'Left' }, e.L, D, st), b = A.compute({ k: 'sym', n: 'Right' }, e.R, D, st), ok = a !== null && b !== null && Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b), 1e-300); return { st, text: ok ? 'The two sides are equal with these values.' : 'The two sides are not equal with these values.', stat: a !== null && b !== null ? `Left: ${a.toPrecision(6)}  Right: ${b.toPrecision(6)}` : '' }; }
+    const x = miss[0], X = A.S(x), iso = isolated(e, x), used = Object.fromEntries(Object.entries(D));
+    if (iso) { const v = A.compute(X, iso, used, st); return { st, ans: v === null ? [] : [[X, A.numD(v)]], none: 'No real value.', final: true }; }
+    if (A.count(e.l, x) + A.count(e.r, x) === 1) {
+      const r = A.solve(e.l, e.r, x); r.st.forEach(s => st.push(s)); if (r.status !== 'ok') return done(r, x, st);
+      const vs = []; r.sols.forEach((s, i) => { if (r.sols.length > 1) A.step(st, [`Solution ${i + 1}:`], [X, s]); const v = A.compute(X, A.toD(s), used, st); if (v !== null && !(S.pos && v < 0)) vs.push(v); });
+      const u = vs.filter((v, i) => vs.findIndex(w => Math.abs(w - v) < 1e-12 * Math.abs(v)) === i);
+      return { st, ans: u.map(v => [X, A.numD(v)]), none: 'There is no real solution with these values.', final: true, notes: r.notes };
+    }
+    let l = e.l, r = e.r; for (const k in exact) { l = A.subs(l, k, exact[k]); r = A.subs(r, k, exact[k]); }
+    A.step(st, [X, ' appears more than once, so I put the numbers in first.'], [A.putD(e.L, D), A.putD(e.R, D)]); A.step(st, ['Simplify.'], [l, r]);
+    const q = A.solve(l, r, x); q.st.forEach(s => st.push(s)); const o = done(q, x, st); o.final = true; o.ans = (o.ans || []).map(p => p[1].t ? [p[0], A.numD(A.num(p[1]))] : p); return o;
+  },
+  so() { const e = A.parseEq(S.so.f); return done(A.solve(e.l, e.r, S.so.x, e), S.so.x); },
+  sy() {
+    const es = lines().map((l, i) => { try { return A.parseEq(l); } catch (x) { throw x instanceof A.MathError ? new A.MathError(`Line ${i + 1}: ${x.message}`) : x; } });
+    if (es.length < 2) throw new A.MathError('Write at least two equations, one on each line.'); if (es.length > 5) throw new A.MathError('Five equations is my limit.');
+    if (!S.sy.u.length) throw new A.MathError('Choose the unknowns first.');
+    const u = letters(...lines()).filter(l => S.sy.u.includes(l)), r = A.system(es, u);
+    return { st: r.st, sets: r.sols.map(m => u.filter(k => k in m).map(k => [A.S(k), m[k]])), none: r.status === 'fail' ? "I can't solve this system with the methods I know." : 'This system has no real solution.', fail: r.status === 'fail', notes: r.notes, ok: r.verified };
+  },
+  re() {
+    const a = A.parseEq(S.re.a), b = A.parseEq(S.re.b), x = S.re.x, X = A.S(x), st = [];
+    if (!A.has(a.l, x) && !A.has(a.r, x) || !A.has(b.l, x) && !A.has(b.r, x)) throw new A.MathError('The two equations need a letter in common.');
+    A.step(st, ['These are the two equations.'], [a.L, a.R, '=', 1], [b.L, b.R, '=', 2]);
+    let ways, nz = []; const iso = isolated(b, x);
+    if (iso) { ways = [[iso, A.toE(iso)]]; A.step(st, ['Equation (2) already gives ', X, '.'], [X, iso]); }
+    else { A.step(st, ['Solve equation (2) for ', X, '.'], [b.L, b.R]); const r = A.solve(b.l, b.r, x); r.st.forEach(s => st.push(s)); if (r.status !== 'ok') return { st, ans: [], none: "I can't solve equation (2) for that letter. Try another one.", fail: true }; ways = r.sols.map(s => [A.toD(s), s]); nz = r.nz; }
+    const res = [], seen = new Set();
+    ways.forEach(([d, e], i) => { const m = { [x]: d }; A.step(st, [ways.length > 1 ? `Option ${i + 1}: put it into equation (1).` : 'Put it into equation (1).'], [A.putD(a.L, m), A.putD(a.R, m)]); const l = A.simplify(A.subs(a.l, x, e)), r = A.simplify(A.subs(a.r, x, e)); A.step(st, ['Simplify.'], [l, r]); const k = A.text(l) + '=' + A.text(r); if (!seen.has(k)) { seen.add(k); res.push([l, r]); } else A.step(st, ['It is the same equation as before.']); });
+    if (!S.re.t) return { st, ans: res, notes: [], nz, link: res[0] };
+    let all = null; const t = S.re.t;
+    for (const [l, r] of res) { if (!A.has(l, t) && !A.has(r, t)) return { st, ans: res, notes: [`${t.replace('_', '')} cancels out, so this equation can't be solved for it.`] }; A.step(st, ['Now solve for ', A.S(t), '.'], [l, r]); const q = done(A.solve(l, r, t), t, st); q.st = st; if (!all) all = q; else if (q.ans) all.ans = [...(all.ans || []), ...q.ans.filter(p => !all.ans.some(z => A.text(z[1]) === A.text(p[1])))]; }
+    all.nz = [...(all.nz || []), ...nz]; return all;
+  }
+};
+function done(r, x, st) {
+  const X = A.S(x); if (st && st !== r.st && !st.includes(r.st[0])) r.st.forEach(s => st.push(s));
+  const o = { st: st || r.st, notes: r.notes, nz: r.nz, ok: r.verified };
+  if (r.status === 'all') o.text = 'Every value works.'; else if (r.status === 'num') { o.ans = r.approx.map(v => [X, A.numD(v), '≈']); }
+  else { o.ans = r.sols.map(s => A.cfg.dec && !A.vars(s).length && s.t !== 'n' ? [X, A.numD(A.num(s)), '≈'] : [X, s]); o.fail = r.status === 'fail'; o.none = o.fail ? "I don't know how to solve this one yet." : 'There is no real solution.'; }
+  return o;
+}
+
+/* ---------- answer and steps ---------- */
+const eqH = ([l, r, op, tag]) => `<div class="eq">${A.mathEq(l, r, op || '=')}${tag ? `<span class="tag">(${tag})</span>` : ''}</div>`;
+const say = a => a.map(p => typeof p === 'string' ? esc(p) : A.math(p)).join('');
+const approx = e => { if (!e.t || A.vars(e).length || e.t === 'n' && e.q.d === 1n) return ''; const v = A.num(e); return isFinite(v) && !(e.t === 'n' && A.cfg.dec) ? ` <span class="or">≈ ${A.math({ k: 'num', v, sig: A.cfg.sig })}</span>` : ''; };
+const ansEq = p => { const r = p[1].k === 'num' && p[1].v !== undefined ? { k: 'num', v: p[1].v, sig: A.cfg.sig } : p[1]; return `<div class="eq" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${A.mathEq(p[0], r, p[2] || '=')}${approx(p[1])}</div>`; };
+const box = t => `<div class="msg">${esc(t)}</div>`;
+function run(jump) {
+  cfg(); shown = 0;
+  try { out = JOB[S.tab](); } catch (e) { out = { err: e instanceof A.MathError ? e.message : 'This one is beyond what I can do. Try writing it in a simpler way.' }; }
+  if (!out.err) shown = S.one ? 1 : out.st.length; draw(); save();
+  if (jump) $('out').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+}
+function draw() {
+  const o = out, end = !o.err && shown >= o.st.length; $('st').hidden = !!o.err; $('next').hidden = o.err || end; $('acts').hidden = !!o.err || !end; $('stat').hidden = !!o.err;
+  if (o.err) { $('ans').innerHTML = box(o.err); return; }
+  $('st').innerHTML = o.st.slice(0, shown).map((s, i) => `<li><b>${i + 1}</b><div class="say">${say(s.say)}</div>${s.eqs.map(eqH).join('')}</li>`).join('');
+  if (!end) { $('ans').innerHTML = 'What would you do next? Decide it before you press the button.'; $('stat').textContent = `Step ${shown}`; return; }
+  let h = '';
+  if (o.sets) h = o.sets.length ? o.sets.map((s, i) => (o.sets.length > 1 ? `<div class="or">Solution ${i + 1}</div>` : '') + s.map(ansEq).join('')).join('') : box(o.none);
+  else if (o.text) h = esc(o.text); else h = o.ans.length ? o.ans.map(ansEq).join('<div class="or">or</div>') : box(o.none);
+  $('ans').innerHTML = h + (o.notes || []).map(n => `<div class="or" style="margin-top:8px">${esc(n)}</div>`).join('');
+  const seen = new Set(), nz = (o.nz || []).filter(e => { const k = A.text(e); return !seen.has(k) && seen.add(k); });
+  $('stat').innerHTML = [o.ok ? 'Checked: the answer satisfies the ' + (o.sets ? 'original equations.' : S.tab === 're' ? 'combined equation.' : 'original equation.') : '', nz.length ? 'Valid when ' + nz.map(e => A.math(e)).join(', ') + (nz.length > 1 ? ' are not zero.' : ' is not zero.') : '', o.stat ? esc(o.stat) : ''].filter(Boolean).join(' ') || `${o.st.length} steps`;
+  const one = o.sets ? null : (o.ans || [])[0]; $('toEv').hidden = !one || !!o.final || o.fail; $('toRe').hidden = !one || !!o.final || o.fail; $('cp').textContent = 'Copy the steps';
+}
+const plain = () => { const E = p => A.text(p[0]) + ` ${p[2] || '='} ` + A.text(p[1]) + (p[3] ? `   (${p[3]})` : ''), V = a => a.map(p => typeof p === 'string' ? p : A.text(p)).join(''); return out.st.map((s, i) => `${i + 1}. ${V(s.say)}\n` + s.eqs.map(p => '   ' + E(p) + '\n').join('')).join('') + '\nAnswer: ' + (out.sets ? out.sets.map(s => s.map(E).join(', ')).join('  or  ') || out.none : out.text || out.ans.map(E).join('  or  ') || out.none); };
+
+/* ---------- events ---------- */
+$('keys').innerHTML = [['x²', '^2', 'Squared'], ['xⁿ', '^', 'Power'], ['√', '√()', 'Square root'], ['a/b', '/', 'Fraction'], ['x₀', '_', 'Subscript'], ['(', '(', 'Open parenthesis'], [')', ')', 'Close parenthesis'], ['=', '=', 'Equals'], ['Δ', 'Δ', 'Delta'], ['θ', 'θ', 'Theta'], ['π', 'π', 'Pi'], ['μ', 'μ', 'Mu'], ['ω', 'ω', 'Omega']].map(k => `<button data-k="${k[1]}" aria-label="${k[2]}">${k[0]}</button>`).join('');
+$('keys').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('keys').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const f = focus && focus.isConnected && focus.offsetParent ? focus : $({ ev: 'ev-f', so: 'so-f', sy: 'sy-f', re: 're-a' }[S.tab]), k = b.dataset.k; f.focus();
+  const i = f.selectionStart ?? f.value.length, j = f.selectionEnd ?? i; f.setRangeText(k, i, j, 'end'); if (k === '√()') f.setSelectionRange(i + 2, i + 2); f.dispatchEvent(new Event('input', { bubbles: true }));
+});
+document.addEventListener('focusin', e => { if (e.target.matches('input:not([type=checkbox]),textarea')) focus = e.target; });
+const bind = (id, set) => { $(id).addEventListener('input', e => { set(e.target.value); side(); save(); }); $(id).addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey)) { e.preventDefault(); run(true); } }); };
+bind('ev-f', v => S.ev.f = v); bind('so-f', v => S.so.f = v); bind('sy-f', v => S.sy.f = v); bind('re-a', v => S.re.a = v); bind('re-b', v => S.re.b = v);
+$('ev-v').addEventListener('input', e => { S.ev.v[e.target.dataset.l] = e.target.value; save(); }); $('ev-v').addEventListener('keydown', e => { if (e.key === 'Enter') run(true); });
+const pick = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; f(b.dataset.v); side(); save(); [...$(id).children].find(c => c.dataset.v === b.dataset.v)?.focus(); });
+pick('so-x', v => S.so.x = v); pick('re-x', v => S.re.x = v); pick('re-t', v => S.re.t = v); pick('sy-x', v => { const i = S.sy.u.indexOf(v); i < 0 ? S.sy.u.push(v) : S.sy.u.splice(i, 1); });
+document.querySelectorAll('[data-t]').forEach(b => { b.addEventListener('click', () => { S.tab = b.dataset.t; tab(); run(); }); b.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: 3 }[e.key]; if (!d) return; const T = ['ev', 'so', 'sy', 're'], n = T[(T.indexOf(S.tab) + d) % 4]; $('tab-' + n).click(); $('tab-' + n).focus(); }); });
+$('ex').addEventListener('change', e => { if (e.target.value === '') return; const i = e.target.value; S[S.tab] = JSON.parse(JSON.stringify(EX[S.tab][i][1])); $('ev-v').dataset.k = ''; fill(); $('ex').value = i; run(); });
+$('go').addEventListener('click', () => run(true));
+$('clr').addEventListener('click', () => { S[S.tab] = { ev: { f: '', v: {} }, so: { f: '', x: '' }, sy: { f: '', u: [] }, re: { a: '', b: '', x: '', t: '' } }[S.tab]; fill(); save(); $({ ev: 'ev-f', so: 'so-f', sy: 'sy-f', re: 're-a' }[S.tab]).focus(); });
+$('o-pos').addEventListener('change', e => { S.pos = e.target.checked; run(); }); $('o-one').addEventListener('change', e => { S.one = e.target.checked; run(); }); $('o-ang').addEventListener('change', e => { S.ang = e.target.value; run(); }); $('o-sig').addEventListener('change', e => { S.sig = e.target.value; run(); });
+$('next').addEventListener('click', () => { shown++; draw(); $('st').lastElementChild.scrollIntoView({ block: 'nearest' }); });
+$('helpB').addEventListener('click', e => { const h = $('help'); h.hidden = !h.hidden; $('helpB').setAttribute('aria-expanded', !h.hidden); });
+$('cp').addEventListener('click', async () => { try { await navigator.clipboard.writeText(plain()); $('cp').textContent = 'Copied'; } catch (e) { $('cp').textContent = 'Could not copy'; } });
+const ansText = () => { const p = out.ans[0]; return A.text(p[0]) + ' = ' + A.text(p[1]); };
+$('toEv').addEventListener('click', () => { S.ev = { f: ansText(), v: {} }; S.tab = 'ev'; fill(); save(); out = { err: 'Now give a value to each letter, and leave empty the one you want to find.' }; draw(); $('ev-f').scrollIntoView({ block: 'center' }); });
+$('toRe').addEventListener('click', () => { S.re = { a: ansText(), b: '', x: '', t: '' }; S.tab = 're'; fill(); save(); out = { err: 'Now write the equation that you want to put into this one.' }; draw(); $('re-b').focus(); });
+
+const start = () => { let old = null; try { old = JSON.parse(localStorage.getItem('algebra-steps')); } catch (e) {} if (old && old.ev && old.so && old.sy && old.re) S = { ...S, ...old }; fill(); run(); };
+start();
+}
+</script>
+</body>
+</html>
