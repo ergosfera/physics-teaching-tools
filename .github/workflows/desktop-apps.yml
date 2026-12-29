@@ -14,6 +14,7 @@
 #   "disk-led":           DiskLED.dmg (Mac) and DiskLED.exe (Windows)
 #   "signal-studio":      SignalStudio-mac-arm64.dmg (Apple Silicon Mac) and SignalStudio-win-x64.exe (Windows)
 # Pull requests only build the apps, so a broken build shows up before it reaches main.
+# Only the apps whose files changed are built (see .github/changed-apps.sh); "Run workflow" builds them all.
 name: Desktop apps
 
 on:
@@ -23,11 +24,13 @@ on:
       - 'desktop-apps/**'
       - 'tools/teaching/notebook_calculator.html'
       - '.github/workflows/desktop-apps.yml'
+      - '.github/changed-apps.sh'
   pull_request:
     paths:
       - 'desktop-apps/**'
       - 'tools/teaching/notebook_calculator.html'
       - '.github/workflows/desktop-apps.yml'
+      - '.github/changed-apps.sh'
   workflow_dispatch:
 
 # A newer push cancels the runs still going, so an old build never publishes over a newer one
@@ -36,7 +39,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which apps to build. On main, compares with the last run that succeeded, not just the last push:
+  # an app whose build failed or was cancelled is built again at the next push.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: pick
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          base=all
+          if [ "$EVENT" = pull_request ]; then
+            base=$(git rev-parse HEAD^1) # HEAD is the pull request merged into main
+          elif [ "$EVENT" = push ]; then
+            shas=$(gh api "repos/$REPO/actions/workflows/desktop-apps.yml/runs?branch=main&status=success&per_page=100" \
+              --jq '.workflow_runs[] | select(.event != "pull_request") | .head_sha')
+            for sha in $shas; do
+              if git merge-base --is-ancestor "$sha" HEAD 2> /dev/null; then base=$sha; break; fi
+            done
+          fi
+          apps=$(bash .github/changed-apps.sh "$base")
+          echo "Compared with: $base. Building: $apps" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
   timer-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'timer')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +87,8 @@ jobs:
           path: desktop-apps/countdown-timer-mac/build/CountdownTimer.dmg
 
   timer-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'timer')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -57,6 +99,8 @@ jobs:
           path: desktop-apps/countdown-timer/CountdownTimer.exe
 
   calc-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'calc')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -67,6 +111,8 @@ jobs:
           path: desktop-apps/physics-calculator/mac/build/PhysicsCalculator.dmg
 
   calc-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'calc')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +125,8 @@ jobs:
   # A phone calculator page with the engine of the web calculator (tools/teaching/notebook_calculator.html).
   # Signed with the Sticky Notes release key, so new versions install over old ones.
   calc-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'calc')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +156,8 @@ jobs:
           path: desktop-apps/physics-calculator/android/build/PhysicsCalculator.apk
 
   field-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'field')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -118,6 +168,8 @@ jobs:
           path: desktop-apps/field-timer/mac/build/Field.dmg
 
   field-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'field')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -128,6 +180,8 @@ jobs:
           path: desktop-apps/field-timer/windows/Field.exe
 
   notes-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'notes')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -138,6 +192,8 @@ jobs:
           path: desktop-apps/sticky-notes-mac/build/StickyNotes.dmg
 
   notes-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'notes')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -148,6 +204,8 @@ jobs:
           path: desktop-apps/sticky-notes/StickyNotes.exe
 
   notes-android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'notes')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -179,6 +237,8 @@ jobs:
           path: desktop-apps/sticky-notes-android/build/StickyNotes.apk
 
   ruler-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'ruler')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -189,6 +249,8 @@ jobs:
           path: desktop-apps/screen-ruler/mac/build/ScreenRuler.dmg
 
   ruler-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'ruler')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -199,6 +261,8 @@ jobs:
           path: desktop-apps/screen-ruler/windows/ScreenRuler.exe
 
   shapes-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'shapes')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -209,6 +273,8 @@ jobs:
           path: desktop-apps/screen-shapes/mac/build/ScreenShapes.dmg
 
   shapes-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'shapes')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -219,6 +285,8 @@ jobs:
           path: desktop-apps/screen-shapes/windows/ScreenShapes.exe
 
   reading-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'reading')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -229,6 +297,8 @@ jobs:
           path: desktop-apps/reading-window/mac/build/ReadingWindow.dmg
 
   reading-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'reading')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -239,6 +309,8 @@ jobs:
           path: desktop-apps/reading-window/windows/ReadingWindow.exe
 
   netleds-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'netleds')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -249,6 +321,8 @@ jobs:
           path: desktop-apps/net-leds/mac/build/NetLEDs.dmg
 
   netleds-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'netleds')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -259,6 +333,8 @@ jobs:
           path: desktop-apps/net-leds/windows/NetLEDs.exe
 
   clockbar-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'clockbar')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -273,6 +349,8 @@ jobs:
           path: desktop-apps/clock-bar/windows/bar-preview.png
 
   clockbar-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'clockbar')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -287,6 +365,8 @@ jobs:
           path: desktop-apps/clock-bar/mac/build/bar-preview.png
 
   notepad-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'notepad')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -297,6 +377,8 @@ jobs:
           path: desktop-apps/notepad-95/mac/build/Notepad95.dmg
 
   paint-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'paint')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -307,6 +389,8 @@ jobs:
           path: desktop-apps/paint-95/mac/build/Paint95.dmg
 
   citorio-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'citorio')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -317,6 +401,8 @@ jobs:
           path: desktop-apps/citorio/mac/build/Citorio.dmg
 
   citorio-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'citorio')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -327,6 +413,8 @@ jobs:
           path: desktop-apps/citorio/windows/Citorio.exe
 
   diskled-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'diskled')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -337,6 +425,8 @@ jobs:
           path: desktop-apps/disk-led/mac/build/DiskLED.dmg
 
   diskled-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'diskled')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -347,6 +437,8 @@ jobs:
           path: desktop-apps/disk-led/windows/DiskLED.exe
 
   signal-mac:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'signal')
     runs-on: macos-latest
     defaults:
       run:
@@ -369,6 +461,8 @@ jobs:
           path: desktop-apps/signal-studio/dist/*.dmg
 
   signal-windows:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.apps), 'signal')
     runs-on: windows-latest
     defaults:
       run:
