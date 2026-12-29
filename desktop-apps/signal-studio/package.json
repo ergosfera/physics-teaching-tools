@@ -32,7 +32,8 @@
     "artifactName": "SignalStudio-${os}-${arch}.${ext}",
     "mac": {
       "category": "public.app-category.education",
-      "identity": null
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "win": {
       "target": [
